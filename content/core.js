@@ -60,51 +60,172 @@ var BetterAnnotations = {
     return [...this.rainbowSort(pal.colors.filter((c, i) => i !== this.GRAY_SLOT)), gray].filter(Boolean);
   },
 
-  DEFAULT_SETTINGS: {
-    language: "auto",
-    instantTooltip: true,
-    menuLimit: 8,
-    popupLayout: "flow",
-    popupColumns: 8,
-    popupFixedColumns: 9,
-    showMenuEntry: true,
-    showPopupButton: true,
-    hideProfileTags: true,
-    showToolbarButton: true,
-    // Zotero's tools in the reader toolbar above the middle of the document
-    centerReaderTools: true,
-    statsDescriptions: false,
-    keepToolColor: true,
-    showItemPaneSection: true,
-    sidenavPlacement: "group", // "group": with Zotero's sections; "separate": own group with dividers
-    statsSharedHint: true,
-    panelSharedHint: true,
-    panelShowOthers: false, // item pane: also list the other profiles of the document
-    sectionDescriptions: true,
-    popoutDescriptions: true,
-    tagsEnabled: false,
-    tagPrefix: "",
-    paletteOrder: "rainbow",
-    recentColors: [],
-    scopeSubcollections: true,
-    exportFormat: "xlsx",
-    exportSort: "doc",
-    exportImages: true,
-    exportLabeledOnly: false,
-    exportDescriptions: true,
-    // Advanced functions, off by default (tab “Advanced”)
-    descriptionsEnabled: false,
-    profilesPerDocument: false,
-    profileTagColor: true,
-    profileFilterDefault: false,
-    tipProfilesShown: false,
+  /**
+   * Every setting with its default, type and level (design system “Better
+   * for Zotero”, “Basic and advanced settings”). advanced: shown only while
+   * “Show advanced settings” is on. view: a state switched at the element
+   * itself (item pane, color picker); it is not shown on the settings page
+   * and does not count for ↺. internal: never shown.
+   */
+  SCHEMA: {
+    language: { def: "auto", type: "lang" },
+    // Colors and Profiles → Descriptions
+    descriptionsEnabled: { def: false, type: "bool" },
+    sectionDescriptions: { def: true, type: "bool" },
+    popoutDescriptions: { def: true, type: "bool" },
+    statsDescriptions: { def: false, type: "bool" },
+    // Colors and Profiles → Profile per Document
+    profilesPerDocument: { def: false, type: "bool" },
+    profileFilterDefault: { def: false, type: "bool" },
+    hideProfileTags: { def: true, type: "bool", advanced: true },
+    profileTagColor: { def: true, type: "bool", advanced: true },
+    // Appearance → Selection Popup
+    popupLayout: { def: "flow", type: "enum", values: ["flow", "fixed"] },
+    popupFixedColumns: { def: 9, type: "int", min: 4, max: 17 },
+    popupColumns: { def: 8, type: "int", min: 4, max: 16, advanced: true },
+    showPopupButton: { def: true, type: "bool" },
+    // Appearance → Context Menu and Color Menu
+    menuLimit: { def: 8, type: "int", min: 1, max: 20 },
+    // Appearance → Section in the Item Pane
+    showItemPaneSection: { def: true, type: "bool" },
+    sidenavPlacement: { def: "group", type: "enum", values: ["group", "separate"], advanced: true },
+    panelSharedHint: { def: true, type: "bool", advanced: true },
+    // Appearance → Reader Toolbar
+    showToolbarButton: { def: true, type: "bool" },
+    statsSharedHint: { def: true, type: "bool", advanced: true },
+    // Appearance → Zotero's Tools above the Middle
+    centerReaderTools: { def: true, type: "bool" },
+    // Library → Labels as Tags
+    tagsEnabled: { def: false, type: "bool" },
+    tagPrefix: { def: "", type: "string", max: 40, advanced: true },
+    // Area of recoloring, export and assignment (input of the actions, not reset by ↺)
+    scopeSubcollections: { def: true, type: "bool", internal: true },
+    // Export
+    exportFormat: { def: "xlsx", type: "enum", values: ["xlsx", "csv", "html"] },
+    exportSort: { def: "doc", type: "enum", values: ["doc", "label"] },
+    exportImages: { def: true, type: "bool" },
+    exportDescriptions: { def: true, type: "bool" },
+    exportLabeledOnly: { def: false, type: "bool" },
+    // General → Timing and Animations: one delay for everything that appears on hover
+    hoverDelay: { def: 250, type: "int", min: 0, max: 1000 },
+    delaysSeparate: { def: false, type: "bool", advanced: true },
+    tooltipDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
+    statsDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
+    hideDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
+    animations: { def: true, type: "bool" },
+    animationDuration: { def: 120, type: "int", min: 50, max: 400, advanced: true },
+    // Animate even if the system asks for reduced motion (a notice says so once)
+    ignoreReducedMotion: { def: true, type: "bool" },
+    // General → Menus: every entry the plugin adds to Zotero's menus
+    menuAnnotationCustomize: { def: true, type: "bool" },
+    menuColorCustomize: { def: true, type: "bool" },
+    menuSectionPopout: { def: true, type: "bool" },
+    menuSectionPlacement: { def: true, type: "bool" },
+    menuSectionRemove: { def: true, type: "bool" },
+    // States switched at the element itself
+    keepToolColor: { def: true, type: "bool", view: true },
+    panelShowOthers: { def: false, type: "bool", view: true }, // item pane: also list the other profiles of the document
+    paletteOrder: { def: "rainbow", type: "enum", values: ["rainbow", "zotero"], view: true },
+    // Internal
+    uiTab: { def: "colors", type: "enum", values: ["colors", "display", "library", "export", "general", "about"], internal: true },
+    uiAdvanced: { def: false, type: "bool", internal: true },
+    recentColors: { def: [], type: "colors", internal: true },
+    tipProfilesShown: { def: false, type: "bool", internal: true },
     // Request for feedback (see Feedback): first start, next date, done
-    firstUse: "",
-    feedbackDue: "",
-    feedbackDone: false,
+    firstUse: { def: "", type: "date", internal: true },
+    feedbackDue: { def: "", type: "date", internal: true },
+    feedbackDone: { def: false, type: "bool", internal: true },
     // Other plugins for annotation colors (see Conflicts): warning closed for, dialog shown for
-    conflictDismissed: [],
-    conflictWarned: [],
+    conflictDismissed: { def: [], type: "list", internal: true },
+    conflictWarned: { def: [], type: "list", internal: true },
+    motionNoticeShown: { def: false, type: "bool", internal: true },
+  },
+
+  get DEFAULT_SETTINGS() {
+    const out = {};
+    for (const [key, rule] of Object.entries(this.SCHEMA)) {
+      out[key] = Array.isArray(rule.def) ? rule.def.slice() : rule.def;
+    }
+    return out;
+  },
+
+  /** A value checked against its rule; undefined if it does not fit. */
+  cleanSetting(key, v) {
+    const rule = this.SCHEMA[key];
+    if (!rule) {
+      return undefined;
+    }
+    switch (rule.type) {
+      case "bool":
+        return typeof v === "boolean" ? v : undefined;
+      case "int": {
+        const n = parseInt(v, 10);
+        return Number.isFinite(n) ? Math.max(rule.min, Math.min(rule.max, n)) : undefined;
+      }
+      case "enum":
+        return rule.values.includes(v) ? v : undefined;
+      case "lang":
+        return v === "auto" || this.LANGUAGES.some(([code]) => code === v) ? v : undefined;
+      case "string":
+        return typeof v === "string" ? v.slice(0, rule.max || 200) : undefined;
+      case "date":
+        return typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : undefined;
+      case "list":
+        return Array.isArray(v) ? v.filter(x => typeof x === "string").slice(0, 50) : undefined;
+      case "colors":
+        return Array.isArray(v) ? v.map(c => this.normalize(c)).filter(Boolean).filter((c, i, a) => a.indexOf(c) === i).slice(0, 12) : undefined;
+      default:
+        return undefined;
+    }
+  },
+
+  /** Delay before an element appears on hover, in ms: the common delay or the element's own. kind: tooltip | stats. */
+  delay(kind) {
+    const key = { tooltip: "tooltipDelay", stats: "statsDelay" }[kind];
+    return this.setting("delaysSeparate") && key ? this.setting(key) : this.setting("hoverDelay");
+  },
+
+  /** Whether animations may run in a window: setting “Animations” and the system's “reduced motion”. */
+  motionAllowed(win) {
+    if (!this.setting("animations")) {
+      return false;
+    }
+    return !this.systemReducesMotion(win) || this.setting("ignoreReducedMotion");
+  },
+
+  /** Duration of an animation in ms, 0 when animations are off. */
+  animationMs(win) {
+    return this.motionAllowed(win) ? this.setting("animationDuration") : 0;
+  },
+
+  systemReducesMotion(win) {
+    try {
+      return !!(win || Zotero.getMainWindow()).matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+    catch (e) {
+      return false;
+    }
+  },
+
+  /**
+   * Once after the installation or the update: the plugin animates although
+   * the system asks for reduced motion. Say so and where to change it.
+   */
+  motionNotice(win) {
+    try {
+      if (this.setting("motionNoticeShown")) {
+        return;
+      }
+      // Only once the situation arises: a system that asks for reduced motion later still gets the notice
+      if (!(this.setting("animations") && this.setting("ignoreReducedMotion") && this.systemReducesMotion(win))) {
+        return;
+      }
+      this.Store.setSetting("motionNoticeShown", true).catch(e => this.logError(e));
+      this.setTimeout(() => this.notify(this.S("motionNotice")), 2500);
+    }
+    catch (e) {
+      this.logError(e);
+    }
   },
 
   // ---------------------------------------------------------------------
@@ -298,6 +419,8 @@ var BetterAnnotations = {
       this.logError(e);
     }
     this.Conflicts.init().catch(e => this.logError(e));
+    // Once: the plugin animates although the system asks for reduced motion (design system, “Timing”)
+    Promise.resolve(Zotero.uiReadyPromise).then(() => this.motionNotice(Zotero.getMainWindow())).catch(e => this.logError(e));
 
     this.log("started, version " + version);
   },
@@ -430,6 +553,22 @@ var BetterAnnotations = {
       return s < 0.15 ? 1000 + (1 - this.hexToHsv(c).v) : h;
     };
     return colors.slice().sort((a, b) => key(a) - key(b));
+  },
+
+  /** Light colors get ink, dark colors white on top of them (check marks, text on a fill). */
+  isLightColor(color) {
+    const hex = this.normalize(color);
+    if (!hex) {
+      return true;
+    }
+    const n = parseInt(hex.slice(1), 16);
+    const lin = (v) => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+    // Contrast with white below about 3:1 means the color is light
+    return L > 0.3;
   },
 
   uid(prefix) {
@@ -643,9 +782,11 @@ BetterAnnotations.Icons = {
   /**
    * Line icon in the current text color. kind: funnel, funnel-plus,
    * funnel-one, keep, describe, tune, edit, marker, profiles, globe, close, chevron,
-   * bars. size: displayed size in px (the grid is 16 units, chevron 8, bars 20).
+   * bars, up, down. size: displayed size in px (the grid is 16 units, chevron 8,
+   * bars 20). weight: line width on screen in px (1 as Zotero's icons; the
+   * close cross of the design system uses 1.5).
    */
-  make(doc, kind, size) {
+  make(doc, kind, size, weight = 1) {
     const NS = "http://www.w3.org/2000/svg";
     const svg = doc.createElementNS(NS, "svg");
     const grid = kind === "chevron" ? 8 : kind === "bars" ? 20 : 16;
@@ -656,7 +797,7 @@ BetterAnnotations.Icons = {
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("data-bac-icon", kind);
     // One pixel on screen at every size, as in Zotero's icons
-    const stroke = Math.round((grid / px) * 1000) / 1000;
+    const stroke = Math.round((grid / px) * weight * 1000) / 1000;
     const line = (d) => {
       const el = doc.createElementNS(NS, "path");
       el.setAttribute("d", d);
@@ -717,6 +858,12 @@ BetterAnnotations.Icons = {
         break;
       case "close":
         line("M4.5 4.5l7 7M11.5 4.5l-7 7");
+        break;
+      case "up":
+        line("M8 13.5v-11M3.5 7 8 2.5 12.5 7");
+        break;
+      case "down":
+        line("M8 2.5v11M3.5 9 8 13.5 12.5 9");
         break;
       case "chevron":
         line("M1 2.75 4 5.75 7 2.75");
@@ -803,7 +950,19 @@ BetterAnnotations.Store = {
     const { raw, data } = await this.readJSON(this.path);
     if (data) {
       this._lastRaw = raw;
+      // Before the settings move to a new structure: keep the old file once
+      if (!(data.version >= 5)) {
+        try {
+          await Zotero.File.putContentsAsync(this.path.replace(/\.json$/, "") + ".before-v5.json", raw);
+        }
+        catch (e) {
+          this.SB.logError(e);
+        }
+      }
       this.data = this.sanitize(data);
+      if (!(data.version >= 5)) {
+        await this.persist();
+      }
       return;
     }
     // First start: create new data. Existing annotations are not changed.
@@ -834,7 +993,7 @@ BetterAnnotations.Store = {
   sanitize(input) {
     const SB = this.SB;
     const out = {
-      version: 4,
+      version: 5,
       activeProfileId: "standard",
       settings: Object.assign({}, SB.DEFAULT_SETTINGS),
       profiles: [],
@@ -848,58 +1007,33 @@ BetterAnnotations.Store = {
       out.activeProfileId = "standard";
       return out;
     }
-    const s = input.settings && typeof input.settings === "object" ? input.settings : {};
-    if (s.language === "auto" || SB.LANGUAGES.some(([code]) => code === s.language)) {
-      out.settings.language = s.language;
-    }
-    if (typeof s.uiTab === "string") {
-      out.settings.uiTab = s.uiTab;
-    }
-    out.settings.recentColors = (Array.isArray(s.recentColors) ? s.recentColors : [])
-      .map(c => SB.normalize(c)).filter(Boolean).filter((c, i, a) => a.indexOf(c) === i).slice(0, 12);
-    for (const key of ["instantTooltip", "showMenuEntry", "showPopupButton", "hideProfileTags",
-      "showToolbarButton", "showItemPaneSection", "statsSharedHint", "panelSharedHint", "panelShowOthers",
-      "statsDescriptions", "keepToolColor", "sectionDescriptions", "popoutDescriptions", "tagsEnabled",
-      "descriptionsEnabled", "profilesPerDocument", "profileTagColor", "profileFilterDefault",
-      "tipProfilesShown", "feedbackDone"]) {
-      if (typeof s[key] === "boolean") {
-        out.settings[key] = s[key];
+    const s = Object.assign({}, input.settings && typeof input.settings === "object" ? input.settings : {});
+    // Version 5 (design system “Better for Zotero”): settings in the new structure
+    if (!(input.version >= 5)) {
+      // One entry “Customize Annotations…” per menu (General → Menus)
+      if (typeof s.showMenuEntry === "boolean") {
+        s.menuAnnotationCustomize = s.showMenuEntry;
+        s.menuColorCustomize = s.showMenuEntry;
+      }
+      // Labels in the selection popup: Zotero's own tooltip chosen → an own, slower delay
+      if (s.instantTooltip === false) {
+        s.delaysSeparate = true;
+        s.tooltipDelay = 500;
+      }
+      // The tab “Advanced” no longer exists; its functions are on the pages of their family
+      if (s.uiTab === "advanced") {
+        s.uiTab = "colors";
       }
     }
-    for (const key of ["firstUse", "feedbackDue"]) {
-      if (typeof s[key] === "string" && /^\d{4}-\d{2}-\d{2}/.test(s[key])) {
-        out.settings[key] = s[key].slice(0, 10);
+    for (const key of Object.keys(SB.SCHEMA)) {
+      const v = SB.cleanSetting(key, s[key]);
+      if (v !== undefined) {
+        out.settings[key] = v;
       }
     }
     // 1.0.0-beta.2: one toolbar button instead of two; hidden only if both were hidden
     if (typeof s.showToolbarButton !== "boolean" && s.showToolbarProfile === false && s.showToolbarStats === false) {
       out.settings.showToolbarButton = false;
-    }
-    if (s.sidenavPlacement === "group" || s.sidenavPlacement === "separate") {
-      out.settings.sidenavPlacement = s.sidenavPlacement;
-    }
-    if (s.popupLayout === "flow" || s.popupLayout === "fixed") {
-      out.settings.popupLayout = s.popupLayout;
-    }
-    if (s.paletteOrder === "rainbow" || s.paletteOrder === "zotero") {
-      out.settings.paletteOrder = s.paletteOrder;
-    }
-    if (typeof s.tagPrefix === "string") {
-      out.settings.tagPrefix = s.tagPrefix.slice(0, 40);
-    }
-    out.settings.menuLimit = this.clampInt(s.menuLimit, 1, 20, SB.DEFAULT_SETTINGS.menuLimit);
-    out.settings.popupColumns = this.clampInt(s.popupColumns, 4, 16, SB.DEFAULT_SETTINGS.popupColumns);
-    out.settings.popupFixedColumns = this.clampInt(s.popupFixedColumns, 4, 17, SB.DEFAULT_SETTINGS.popupFixedColumns);
-    for (const key of ["scopeSubcollections", "exportImages", "exportLabeledOnly", "exportDescriptions"]) {
-      if (typeof s[key] === "boolean") {
-        out.settings[key] = s[key];
-      }
-    }
-    if (["xlsx", "csv", "html"].includes(s.exportFormat)) {
-      out.settings.exportFormat = s.exportFormat;
-    }
-    if (s.exportSort === "doc" || s.exportSort === "label") {
-      out.settings.exportSort = s.exportSort;
     }
 
     const names = new Set();
@@ -1169,7 +1303,24 @@ BetterAnnotations.Store = {
   },
 
   async setSetting(key, value) {
-    this.data.settings[key] = value;
+    const SB = this.SB;
+    if (!SB.SCHEMA[key]) {
+      throw new Error("unknown setting " + key);
+    }
+    const v = SB.cleanSetting(key, value);
+    this.data.settings[key] = v === undefined ? SB.DEFAULT_SETTINGS[key] : v;
+    await this.persist();
+    this.emit("settings");
+  },
+
+  /** Reset some settings to their defaults (a card or a page of the settings). */
+  async resetKeys(keys) {
+    const defs = this.SB.DEFAULT_SETTINGS;
+    for (const key of keys) {
+      if (key in defs) {
+        this.data.settings[key] = defs[key];
+      }
+    }
     await this.persist();
     this.emit("settings");
   },
