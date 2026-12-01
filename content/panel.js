@@ -237,9 +237,17 @@ BetterAnnotations.Panel = {
           return;
         }
         const separate = SB.setting("sidenavPlacement") === "separate";
+        // Entries switched off under General → Menus disappear; the separator goes with the last of them
+        let any = false;
         for (const item of menu.querySelectorAll("menuitem.bac-menu-own")) {
           const entry = this.ownMenuEntries().find(x => x.id === item.dataset.bacEntry);
           item.setAttribute("label", entry ? entry.label() : "");
+          item.hidden = !entry || SB.setting(entry.key) === false;
+          any = any || !item.hidden;
+        }
+        const sepEl = menu.querySelector("menuseparator.bac-menu-own");
+        if (sepEl) {
+          sepEl.hidden = !any;
         }
         if (separate) {
           // Zotero moves sections only within its own group of buttons
@@ -255,19 +263,21 @@ BetterAnnotations.Panel = {
     tryAdd(0);
   },
 
-  /** Entries shared by the header menu and the menu of the side navigation button. */
+  /** Entries shared by the header menu and the menu of the side navigation button; key: their setting under General → Menus. */
   ownMenuEntries() {
     const SB = this.SB;
     const S = k => SB.S(k);
     return [
-      { id: "popout", label: () => S("menuOpenPopout"), run: () => this.openPopout({ collapse: this.inReaderTab() }) },
+      { id: "popout", key: "menuSectionPopout", label: () => S("menuOpenPopout"), run: () => this.openPopout({ collapse: this.inReaderTab() }) },
       {
         id: "placement",
+        key: "menuSectionPlacement",
         label: () => S(SB.setting("sidenavPlacement") === "separate" ? "menuSidenavJoin" : "menuSidenavSeparate"),
         run: () => SB.Store.setSetting("sidenavPlacement", SB.setting("sidenavPlacement") === "separate" ? "group" : "separate"),
       },
       {
         id: "remove",
+        key: "menuSectionRemove",
         label: () => S("menuRemoveSection"),
         run: () => {
           SB.Store.setSetting("showItemPaneSection", false);
@@ -459,16 +469,23 @@ BetterAnnotations.Panel = {
               nav.pinnedPane = key;
             }
           });
-          menu.append(pin, doc.createXULElement("menuseparator"));
+          menu.append(pin);
         }
       }
       catch (err) {}
     }
-    for (const entry of this.ownMenuEntries()) {
+    const entries = this.ownMenuEntries().filter(x => this.SB.setting(x.key) !== false);
+    if (entries.length && menu.childElementCount) {
+      menu.append(doc.createXULElement("menuseparator"));
+    }
+    for (const entry of entries) {
       const item = doc.createXULElement("menuitem");
       item.setAttribute("label", entry.label());
       item.addEventListener("command", () => entry.run());
       menu.append(item);
+    }
+    if (!menu.childElementCount) {
+      return;
     }
     menu.openPopupAtScreen(e.screenX, e.screenY, true);
   },
@@ -1712,7 +1729,7 @@ BetterAnnotations.PanelView = class {
   margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--fill-secondary, GrayText); }
 .bac-p-icon[aria-pressed="true"], .bac-p-icon.bac-p-step { background: var(--fill-quinary, rgba(127,127,127,.2)); }
 .bac-p-menu:focus-visible, .bac-p-icon:focus-visible, .bac-p-row:focus-visible, .bac-p-edit-btn:focus-visible {
-  outline: var(--width-focus-border, 2px) solid var(--color-focus-border, var(--accent-blue, #2e7bd1)); outline-offset: -1px; }
+  outline: var(--width-focus-border, 2px) solid ${UI.accent}; outline-offset: -1px; }
 .bac-p-fallback { display: flex; flex-direction: column; margin: 0 0 6px; padding: 4px 0; border: 1px solid var(--fill-quinary, #ccc); border-radius: 6px; }
 .bac-p-fallback button { appearance: none; border: 0; background: none; text-align: start; padding: 3px 10px; font: inherit; color: inherit; }
 .bac-p-doc { font-weight: 600; margin: 2px 0 8px; overflow-wrap: anywhere; }
@@ -1724,8 +1741,8 @@ BetterAnnotations.PanelView = class {
 .bac-p-click:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 .bac-p-click { cursor: default; user-select: none; -moz-user-select: none; }
 .bac-p-ghost { position: fixed; top: -10px; left: -10px; width: 1px; height: 1px; pointer-events: none; }
-.bac-p-row.bac-p-active { background: color-mix(in srgb, var(--accent-blue, #2e7bd1) 14%, transparent); border-color: color-mix(in srgb, var(--accent-blue, #2e7bd1) 45%, transparent); }
-.bac-p-dot { width: 12px; height: 12px; border-radius: 3px; box-sizing: border-box; border: 1px solid rgba(0,0,0,.15); }
+.bac-p-row.bac-p-active { background: color-mix(in srgb, ${UI.accent} 14%, transparent); border-color: color-mix(in srgb, ${UI.accent} 45%, transparent); }
+.bac-p-dot { width: 12px; height: 12px; border-radius: 3px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
 .bac-p-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bac-p-name i { color: var(--fill-secondary, GrayText); }
 .bac-p-n { font-variant-numeric: tabular-nums; color: var(--fill-secondary, GrayText); }
@@ -1748,7 +1765,7 @@ BetterAnnotations.PanelView = class {
 textarea.bac-p-desc-field { -moz-appearance: none; appearance: none; padding: 3px 7px; margin-top: 1px; resize: none; overflow: hidden;
   color: var(--fill-primary, FieldText); background: var(--material-background, Field);
   border: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); border-radius: 5px;
-  outline: 2px solid color-mix(in srgb, var(--accent-blue, #2e7bd1) 55%, transparent); outline-offset: 0; }
+  outline: 2px solid color-mix(in srgb, ${UI.accent} 55%, transparent); outline-offset: 0; }
 textarea.bac-p-desc-field::placeholder { color: var(--fill-secondary, GrayText); font-style: italic; opacity: .75; }
 /* Below the lists: total (line above), hints 4 px apart, warning (line above) */
 .bac-p-hint { margin-top: 4px; padding-inline: 7px; color: var(--fill-secondary, GrayText); font-size: .92em; line-height: 1.4; }
@@ -1771,11 +1788,11 @@ textarea.bac-p-desc-field::placeholder { color: var(--fill-secondary, GrayText);
 .bac-p-line::after { top: -1px; }
 .bac-p-bar::after { bottom: 0; }
 .bac-p-warn::before { content: "⚠ "; color: var(--accent-orange, #d97706); }
-.bac-p-link { -moz-appearance: none; appearance: none; border: none; background: none; padding: 0; margin: 0; color: var(--accent-blue, LinkText); font: inherit;
+.bac-p-link { -moz-appearance: none; appearance: none; border: none; background: none; padding: 0; margin: 0; color: ${UI.accent}; font: inherit;
   line-height: inherit; vertical-align: baseline; cursor: pointer; text-decoration: underline; }
 /* Firefox draws an inner focus border in buttons; it would make the line taller */
 .bac-p-link::-moz-focus-inner { border: 0; padding: 0; }
-.bac-p-link:focus-visible { outline: 2px solid var(--color-focus-border, Highlight); outline-offset: 1px; border-radius: 2px; }
+.bac-p-link:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: 1px; border-radius: 2px; }
 `;
     return st;
   }

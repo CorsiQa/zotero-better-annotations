@@ -196,7 +196,8 @@ BetterAnnotations.Reader = {
       r.setAttribute("height", "6");
       r.setAttribute("rx", "1.5");
       // color via style instead of the fill attribute, so the row is not taken for a color row
-      r.setAttribute("style", "fill:" + (colors[i] || "rgba(127,127,127,.35)"));
+      // A free place: the gray of Zotero's lines
+      r.setAttribute("style", "fill:" + (colors[i] || "var(--fill-quinary, GrayText)"));
       svg.append(r);
     });
     return svg;
@@ -259,6 +260,7 @@ BetterAnnotations.Reader = {
     this.buildColorMenu(reader, append, {
       current,
       readOnly,
+      entryKey: "menuAnnotationCustomize",
       command: color => this.setAnnotationColor(reader, ids, color),
     });
   },
@@ -275,6 +277,7 @@ BetterAnnotations.Reader = {
     this.buildColorMenu(reader, append, {
       current,
       readOnly: false,
+      entryKey: "menuColorCustomize",
       command: color => this.setToolColor(reader, color),
     });
   },
@@ -290,7 +293,8 @@ BetterAnnotations.Reader = {
       colors: [],
       settingsLabel: SB.S("menuCustomize"),
       limit: SB.setting("menuLimit"),
-      showEntry: SB.setting("showMenuEntry"),
+      // “Customize Annotations…” per menu (General → Menus)
+      showEntry: SB.setting(opts.entryKey) !== false,
     };
     const items = [];
     if (!profile.standard) {
@@ -731,7 +735,7 @@ BetterAnnotations.Reader = {
         }
         hideTimer = win.setTimeout(() => {
           fly.style.display = "none";
-        }, 250);
+        }, this.SB.setting("hideDelay"));
       },
     };
     moreRow.addEventListener("mouseenter", api.show);
@@ -948,7 +952,6 @@ BetterAnnotations.Reader = {
   enhancePopup(doc, popup, reader) {
     const SB = this.SB;
     const profile = SB.Profiles.profileForReader(reader);
-    const instant = SB.setting("instantTooltip") !== false;
     const fixedLayout = SB.setting("popupLayout") === "fixed";
     const columns = Math.max(1, (fixedLayout ? SB.setting("popupFixedColumns") : SB.setting("popupColumns")) || 8);
     const showButton = SB.setting("showPopupButton") !== false;
@@ -1000,8 +1003,8 @@ BetterAnnotations.Reader = {
     grid.style.alignItems = "center";
     grid.style.gap = gap;
 
-    const buttons = entries.map(entry => this.makePopupButton(doc, popup, template, entry, stockByColor.get(entry.color), instant));
-    const gear = showButton ? this.makeSettingsButton(doc, template, instant) : null;
+    const buttons = entries.map(entry => this.makePopupButton(doc, popup, template, entry, stockByColor.get(entry.color)));
+    const gear = showButton ? this.makeSettingsButton(doc, template) : null;
     grid.append(...buttons);
     if (gear) {
       grid.append(gear);
@@ -1051,7 +1054,7 @@ BetterAnnotations.Reader = {
   },
 
   /** One color button in the popup, styled like Zotero's own. */
-  makePopupButton(doc, popup, template, entry, stockButton, instant) {
+  makePopupButton(doc, popup, template, entry, stockButton) {
     const label = entry.label;
     const shown = label && label.trim() ? label : "";
     let b;
@@ -1086,9 +1089,6 @@ BetterAnnotations.Reader = {
       b.setAttribute("aria-description", desc);
     }
     b.setAttribute("data-bac-color", entry.color);
-    if (!instant && shown) {
-      b.setAttribute("title", this.SB.tooltipText(shown, entry.description));
-    }
     b.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -1102,7 +1102,8 @@ BetterAnnotations.Reader = {
         this.createAnnotation(state.reader, state.params.annotation, entry.color);
       }
     });
-    if (instant && shown) {
+    // Own tooltip after the delay of “Timing and Animations” (General)
+    if (shown) {
       b.addEventListener("mouseenter", () => this.showTip(doc, b, shown, entry.color, desc));
       b.addEventListener("mouseleave", () => this.hideTip());
     }
@@ -1112,12 +1113,12 @@ BetterAnnotations.Reader = {
   makeSwatch(doc, color) {
     const s = doc.createElement("span");
     s.style.cssText = "display:inline-block;width:16px;height:16px;border-radius:3px;"
-      + "border:1px solid rgba(0,0,0,.12);box-sizing:border-box;background:" + color + ";";
+      + "box-shadow:inset 0 0 0 1px " + this.SB.Design.UI.swatchLine + ";box-sizing:border-box;background:" + color + ";";
     return s;
   },
 
   /** Button the size of a color button with the “Customize” icon. */
-  makeSettingsButton(doc, template, instant) {
+  makeSettingsButton(doc, template) {
     const SB = this.SB;
     const label = SB.S("menuCustomize");
     let b;
@@ -1136,32 +1137,46 @@ BetterAnnotations.Reader = {
     b.setAttribute("tabindex", "-1");
     b.setAttribute("aria-label", label);
     b.setAttribute("data-bac-settings", "1");
-    if (!instant) {
-      b.setAttribute("title", label);
-    }
     b.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
       this.hideTip();
       SB.openPrefs();
     });
-    if (instant) {
-      b.addEventListener("mouseenter", () => this.showTip(doc, b, label, null));
-      b.addEventListener("mouseleave", () => this.hideTip());
-    }
+    b.addEventListener("mouseenter", () => this.showTip(doc, b, label, null));
+    b.addEventListener("mouseleave", () => this.hideTip());
     return b;
   },
 
   // -------------------------------------------------------------------
-  // Instant tooltip
+  // Own tooltip (labels in the selection popup)
   // -------------------------------------------------------------------
 
+  /** Show the tooltip after the delay set under General → Timing and Animations. */
   showTip(doc, el, text, color, description) {
     this.hideTip();
     const win = doc.defaultView;
     if (!win || !doc.body) {
       return;
     }
+    const delay = this.SB.delay("tooltip");
+    if (delay > 0) {
+      const wait = win.setTimeout(() => {
+        if (this._tip && this._tip.wait === wait) {
+          this._tip = null;
+          if (el.isConnected && el.matches(":hover")) {
+            this.placeTip(doc, el, text, color, description);
+          }
+        }
+      }, delay);
+      this._tip = { wait, win };
+      return;
+    }
+    this.placeTip(doc, el, text, color, description);
+  },
+
+  placeTip(doc, el, text, color, description) {
+    const win = doc.defaultView;
     const tip = doc.createElement("div");
     tip.setAttribute("data-bac-tip", "1");
     this.ensureReaderStyle(doc);
@@ -1211,6 +1226,7 @@ BetterAnnotations.Reader = {
       return;
     }
     try {
+      t.win.clearTimeout(t.wait);
       t.win.clearInterval(t.timer);
     }
     catch (e) {}
@@ -1230,6 +1246,9 @@ BetterAnnotations.Reader = {
     }
     const style = doc.createElement("style");
     style.id = "bac-reader-style";
+    // Values of the design system (content/design-tokens.js): accent, swatch line, shadows, brand violet of the profile label
+    const D = this.SB.Design;
+    const UI = D.UI;
     style.textContent = `${this.SB.COUNT_CSS}
 /* Profile label in the card head: page left, label and icons right */
 header[data-bac-chip] > .start { flex: 0 1 auto; }
@@ -1237,16 +1256,19 @@ header[data-bac-chip] > .end { flex: 1 1 0; min-width: 0; }
 header[data-bac-chip] .custom-sections { flex: 0 1 auto; min-width: 0; }
 header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
 .bac-chip { display: inline-flex; flex: 0 1 auto; min-width: 2.5em; max-width: 100%; overflow: hidden; white-space: pre; box-sizing: border-box;
-  font-size: 10.5px; line-height: 16px; padding: 0 6px; border-radius: 8px; color: #4a3bc2; background: rgba(107, 91, 214, .14);
+  font-size: 10.5px; line-height: 16px; padding: 0 6px; border-radius: 9px;
+  color: color-mix(in srgb, ${D.color("brand")} 70%, CanvasText); background: color-mix(in srgb, ${D.color("brand")} 14%, transparent);
   margin-inline-end: 4px; /* with the gap of the container: as far from the next icon as the icons from each other */ }
 .bac-chip-h { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .bac-chip-t { flex: none; }
-@media (prefers-color-scheme: dark) { .bac-chip { color: #cfc8f8; background: rgba(179, 168, 242, .2); } }
+/* Brand violet: the documented exception for the profile label (decision F2 of 2026-12-01) */
+@media (prefers-color-scheme: dark) { .bac-chip { color: color-mix(in srgb, ${D.color("brand", "dark")} 80%, CanvasText);
+  background: color-mix(in srgb, ${D.color("brand", "dark")} 20%, transparent); } }
 .tags .tag[data-bac-hidden] { display: none; }
 .tags .tag[data-bac-last]::after { content: none; }
 .tags[data-bac-only]::before { content: attr(data-bac-placeholder); }
 .preview.expanded0 .tags[data-bac-only], .preview.read-only .tags[data-bac-only], .preview:not([class*="expanded"]) .tags[data-bac-only] { display: none !important; }
-[data-bac-drop] { outline: 2px solid var(--bac-drop-color, #6B5BD6) !important; outline-offset: -2px; }
+[data-bac-drop] { outline: 2px solid var(--bac-drop-color, ${UI.accent}) !important; outline-offset: -2px; }
 /* Own buttons in the selection popup: the size of Zotero's color buttons */
 .selection-popup .bac-color-button { width: 20px; height: 20px; padding: 0; display: flex; align-items: center; justify-content: center; }
 .selection-popup .bac-color-button > svg { flex: none; }
@@ -1272,7 +1294,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
   padding: 4px 0; border-radius: 6px; box-sizing: border-box;
   font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
   background: var(--material-background, Canvas); color: var(--fill-primary, CanvasText);
-  border: 1px solid var(--fill-quinary, rgba(127,127,127,.35)); box-shadow: 0 6px 20px rgba(0,0,0,.22); }
+  border: 1px solid var(--fill-quinary, rgba(127,127,127,.35)); box-shadow: ${D.shared.shadow["shadow-float"]}; }
 /* Statistics: between 260 and 340 px; names are shortened, hints wrap */
 [data-bac-panel="stats"] { min-width: 260px; max-width: 340px; }
 /* Head with title and buttons, a line below it (as in the item pane) */
@@ -1283,7 +1305,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
   margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--fill-secondary, GrayText); cursor: default; }
 [data-bac-panel] .bac-head-btn:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 [data-bac-panel] .bac-head-btn[aria-pressed="true"] { background: var(--fill-quinary, rgba(127,127,127,.2)); }
-[data-bac-panel] .bac-head-btn:focus-visible { outline: 2px solid var(--color-focus-border, #2e7bd1); outline-offset: -1px; }
+[data-bac-panel] .bac-head-btn:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: -1px; }
 /* Heading per profile: the size of the rows, bold and muted */
 [data-bac-panel] .bac-group { display: flex; align-items: baseline; min-width: 0; padding: 8px 12px 2px; font-weight: 600; color: var(--fill-secondary, GrayText); }
 [data-bac-panel] .bac-group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1293,7 +1315,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
 [data-bac-panel] .bac-menu-warn { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); }
 [data-bac-panel] .bac-menu-warn::before { content: "⚠ "; color: var(--accent-orange, #d97706); }
 [data-bac-panel] .bac-stat { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; padding: 3px 12px; }
-[data-bac-panel] .bac-dot { width: 12px; height: 12px; border-radius: 3px; box-sizing: border-box; border: 1px solid rgba(0,0,0,.15); }
+[data-bac-panel] .bac-dot { width: 12px; height: 12px; border-radius: 3px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
 [data-bac-panel] .bac-stat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-bac-panel] .bac-stat-name i { opacity: .6; }
 [data-bac-panel] .bac-stat-n { font-variant-numeric: tabular-nums; opacity: .8; }
@@ -1311,8 +1333,8 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
   /* Opaque: the menu colour of Zotero over a solid ground (menus may be translucent) */
   background-color: Canvas; background-image: linear-gradient(var(--material-menu, Canvas), var(--material-menu, Canvas));
   color: var(--fill-primary, CanvasText);
-  border: var(--material-border-quarternary, 1px solid rgba(127,127,127,.35)); box-shadow: 0 4px 12px rgba(0,0,0,.18); }
-.bac-tip-dot { flex: none; width: 10px; height: 10px; border-radius: 2px; box-sizing: border-box; border: 1px solid rgba(0,0,0,.15); }
+  border: var(--material-border-quarternary, 1px solid rgba(127,127,127,.35)); box-shadow: ${UI.tip}; }
+.bac-tip-dot { flex: none; width: 10px; height: 10px; border-radius: 3.5px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
 .bac-tip-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 310px; }
 .bac-tip-desc .bac-tip-label { font-weight: 600; }
 .bac-tip-text { flex-basis: 100%; white-space: pre-line; color: var(--fill-secondary, GrayText); padding-bottom: 1px; }
@@ -1325,6 +1347,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
   // -------------------------------------------------------------------
 
   _toolbars: new Set(),
+  _statsBlur: new WeakMap(),
 
   /** An icon of the plugin's shared set (UI guidelines 7.6) in the size used in the reader. */
   makeIcon(doc, kind) {
@@ -1462,12 +1485,12 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
           return;
         }
         this.closePanel(doc, "stats");
-      }, 300);
+      }, this.SB.setting("hideDelay"));
     };
     statsBtn.addEventListener("mouseenter", () => {
       win.clearTimeout(closeTimer);
       if (!isOpen()) {
-        openTimer = win.setTimeout(open, 150);
+        openTimer = win.setTimeout(open, this.SB.delay("stats"));
       }
     });
     statsBtn.addEventListener("mouseleave", () => {
@@ -1486,6 +1509,21 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
         closeSoon();
       }
     });
+    // Focus moves to another document or window: the statistics close, also when pinned (design system, “Menus and popovers”)
+    // One handler per reader window: the toolbar can be built again
+    const onBlur = () => {
+      win.clearTimeout(openTimer);
+      if (isOpen()) {
+        pinned = false;
+        this.closePanel(doc, "stats");
+      }
+    };
+    const previous = this._statsBlur.get(win);
+    if (previous) {
+      win.removeEventListener("blur", previous);
+    }
+    this._statsBlur.set(win, onBlur);
+    win.addEventListener("blur", onBlur);
     statsBtn.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -2294,9 +2332,9 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
       ghost = doc.createElementNS("http://www.w3.org/1999/xhtml", "div");
       ghost.style.cssText = "position:fixed;z-index:2147483647;pointer-events:none;display:flex;align-items:center;gap:6px;"
         + "padding:3px 8px;border-radius:5px;font:12px system-ui,-apple-system,'Segoe UI',sans-serif;white-space:nowrap;"
-        + "background:Canvas;color:CanvasText;border:1px solid rgba(127,127,127,.45);box-shadow:0 3px 10px rgba(0,0,0,.22);";
+        + "background:Canvas;color:CanvasText;border:1px solid var(--fill-quinary, GrayText);box-shadow:" + this.SB.Design.UI.tip + ";";
       const dot = doc.createElementNS("http://www.w3.org/1999/xhtml", "span");
-      dot.style.cssText = "width:10px;height:10px;border-radius:2px;flex:none;border:1px solid rgba(0,0,0,.15);background:" + drag.color;
+      dot.style.cssText = "width:10px;height:10px;border-radius:3.5px;flex:none;box-shadow:inset 0 0 0 1px " + this.SB.Design.UI.swatchLine + ";background:" + drag.color;
       const text = doc.createElementNS("http://www.w3.org/1999/xhtml", "span");
       text.textContent = drag.label;
       ghost.append(dot, text);

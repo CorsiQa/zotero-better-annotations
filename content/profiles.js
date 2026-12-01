@@ -45,7 +45,10 @@ BetterAnnotations.Profiles = {
   PREFIX: "ZBA: ",
 
   /** Color of profile tags in Zotero (brand color). */
-  TAG_COLOR: "#6B5BD6",
+  // Brand violet (design token annotations-brand): the documented exception for the profile tag (decision F2)
+  get TAG_COLOR() {
+    return BetterAnnotations.Design.color("brand").toUpperCase();
+  },
 
   async init() {
     const Store = this.Store;
