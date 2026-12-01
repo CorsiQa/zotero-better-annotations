@@ -234,6 +234,9 @@ BetterAnnotations.Design = {
     raise: "0 1px 3px rgba(0,0,0,.15)",
     knob: "0 1px 2px rgba(0,0,0,.3)",
     bar: "0 -4px 14px rgba(0,0,0,.12)",
+    // Own tooltips (labels in the selection popup, preview): smaller than
+    // floating menus (design system, “Tooltips”)
+    tip: "0 4px 12px rgba(0,0,0,.18)",
   }),
 
   color(name, theme = "light") {
@@ -257,6 +260,7 @@ BetterAnnotations.Design = {
   --bac-space-1: ${s["space-1"]}; --bac-space-2: ${s["space-2"]}; --bac-space-4: ${s["space-4"]};
   --bac-shadow-float: ${DESIGN_SHARED.shadow["shadow-float"]};
   --bac-swatch-line: ${ui.swatchLine}; --bac-swatch-line-hover: ${ui.swatchLineHover}; --bac-on-accent: ${ui.onAccent};
-  --bac-accent: ${ui.accent}; --bac-shadow-raise: ${ui.raise}; --bac-shadow-knob: ${ui.knob}; --bac-shadow-bar: ${ui.bar}; }`;
+  --bac-accent: ${ui.accent}; --bac-shadow-raise: ${ui.raise}; --bac-shadow-knob: ${ui.knob}; --bac-shadow-bar: ${ui.bar};
+  --bac-shadow-tip: ${ui.tip}; --bac-ink: ${DESIGN_SHARED.color.ink.light}; }`;
   },
 };

@@ -91,6 +91,7 @@ BetterAnnotations.PaneController = class {
   /** Native Zotero button (XUL), matching the rest of the settings. */
   button(label, onCommand, { disabled = false, tooltip = null } = {}) {
     const b = this.doc.createXULElement("button");
+    b.classList.add("bac-xbtn");
     b.setAttribute("label", label);
     if (tooltip) {
       b.setAttribute("tooltiptext", tooltip);
@@ -219,6 +220,8 @@ BetterAnnotations.PaneController = class {
         }
       }, 250);
     });
+    // Tabs and preview stay at the top; their height can change with the width of the window
+    this.win.addEventListener("resize", () => this.updateSticky());
     // Ask before the settings window closes with unsaved changes
     this.win.addEventListener("close", (e) => this.onWindowClose(e));
     this.win.addEventListener("unload", () => {
@@ -286,6 +289,7 @@ BetterAnnotations.PaneController = class {
   async loadUsage() {
     this.usage = await this.SB.Library.getColorUsage(null, this.SB.Profiles.enabled() ? this.baseId : null);
     this.updateUsage();
+    this.refreshPreviews();
     if (this.recolorBox) {
       this.renderRecolor();
     }
@@ -294,25 +298,32 @@ BetterAnnotations.PaneController = class {
   // -------------------------------------------------------------------
   // Rendering
   // -------------------------------------------------------------------
+  /** The pages of the settings, in this order (design system “Better for Zotero”, structure agreed on 2026-12-01). */
+  get TABS() {
+    return [["colors", "tabColors"], ["display", "tabDisplay"], ["library", "tabLibrary"], ["export", "tabExport"],
+      ["general", "tabGeneral"], ["about", "tabAbout"]];
+  }
+
   render() {
     this.closePicker(false);
     this.closePopover();
+    this.hidePvTip();
+    const scroller = this.pageScroller();
+    const scrollTop = scroller ? scroller.scrollTop : 0;
     const style = this.root.querySelector("style");
     this.root.replaceChildren();
     if (style) {
       this.root.append(style);
     }
-    const S = (k, a) => this.S(k, a);
-    const SB = this.SB;
+    this.previews = [];
     const settings = this.Store.data.settings;
-    const set = (key, value, after) => this.own(() => this.Store.setSetting(key, value)).then(after || (() => {}));
+    this.applyMotion();
 
-    // --- Header: name, version, update status, language -------------------
+    // --- Header: name, version, update status, language, advanced settings
     this.root.append(this.renderHeader());
 
-    // --- Tabs -----------------------------------------------------------
-    const tabs = [["colors", "tabColors"], ["display", "tabDisplay"], ["library", "tabLibrary"], ["export", "tabExport"],
-      ["advanced", "tabAdvanced"], ["about", "tabAbout"]];
+    // --- Pages ------------------------------------------------------------
+    const tabs = this.TABS;
     if (!tabs.some(([id]) => id === this.tab)) {
       this.tab = tabs.some(([id]) => id === settings.uiTab) ? settings.uiTab : "colors";
     }
@@ -325,7 +336,7 @@ BetterAnnotations.PaneController = class {
         role: "tab",
         "data-tab": id,
         on: { click: () => this.showTab(id) },
-      }, S(key));
+      }, this.h("span", { class: "bac-tab-label", text: this.S(key) }));
       this.tabButtons.set(id, b);
       nav.append(b);
       this.panels.set(id, this.h("div", { class: "bac-panel", role: "tabpanel", "data-tab": id }));
@@ -335,198 +346,24 @@ BetterAnnotations.PaneController = class {
     this.conflictEl = null;
     this.renderConflictWarning();
 
-    // --- Tab “Colors & Profiles” -----------------------------------------
-    const colors = this.panels.get("colors");
-    const profileItems = [
-      { value: "standard", label: S("presetZotero") },
-    ];
-    if (this.Store.getProfiles().length) {
-      profileItems.push("-");
-      for (const p of this.Store.getProfiles()) {
-        profileItems.push({ value: p.id, label: p.name });
+    this.statusEl = this.h("span", { class: "bac-status" });
+    this.saveBtn = this.button(this.S("btnSave"), () => this.save());
+    this.saveBtn.classList.add("bac-save");
+    this.discardBtn = this.button(this.S("btnDiscard"), () => this.discard());
+    // Content of the pages: content/prefs-pages.js
+    for (const [id] of tabs) {
+      try {
+        this.renderPage(id, this.panels.get(id));
+      }
+      catch (e) {
+        this.SB.logError(e);
+        this.panels.get(id).append(this.h("div", { class: "bac-warning", text: String(e) }));
       }
     }
-    this.profileMenu = this.menulist(profileItems, this.baseId, id => this.onSelectProfile(id));
-    this.profileMenu.classList.add("bac-profile-menu");
-    const notices = [];
-    if (this.isPreset()) {
-      notices.push(S("presetInfo", { name: this.draft.name }));
-    }
-    const perDocument = SB.Profiles.enabled();
-    // Messages appear at the top of the active tab
-    const message = this.notice;
-    this.notice = null;
-    // Buttons wrap only in groups that belong together
-    const group = (...items) => this.h("span", { class: "bac-group" }, ...items);
-    colors.append(this.card(S("secProfile"), S(perDocument ? "infoProfilePerDoc" : "infoProfile"), S(perDocument ? "cardProfilePerDoc" : "cardProfile"),
-      // Choosing and managing profiles: one row, even if it wraps
-      this.h("div", { class: "bac-stack" },
-      this.h("div", { class: "bac-bar bac-profile-row" },
-        this.profileMenu,
-        group(
-          this.button(S("btnNewProfile"), () => this.newProfile()),
-          this.button(S("btnRename"), () => this.renameProfile(), { disabled: this.isPreset() }),
-          this.button(S("btnDelete"), () => this.deleteProfile(), { disabled: this.isPreset() }),
-        ),
-      ),
-      this.h("div", { class: "bac-bar bac-profile-row" },
-        group(this.button(S(this.libraryOpen ? "btnHideTemplates" : "btnTemplates"), () => {
-          this.libraryOpen = !this.libraryOpen;
-          this.render();
-        })),
-        group(
-          this.button(S("btnImport"), () => this.importProfiles()),
-          this.button(S("btnExport"), () => this.exportProfiles()),
-        ),
-      ),
-      ),
-      perDocument ? this.defaultProfileField() : null,
-      perDocument ? this.hint(S("profilePerDocHint")) : null,
-      this.libraryOpen ? this.renderLibrary() : null,
-      ...notices.map(n => this.h("div", { class: "bac-notice", text: n })),
-    ));
 
-    this.listEl = this.h("div", { class: "bac-list", role: "list" });
-    this.renderList();
-    this.addBtn = this.button(S("btnAddColor"), () => this.addColor());
-    this.statusEl = this.h("span", { class: "bac-status" });
-    this.saveBtn = this.button(S("btnSave"), () => this.save());
-    this.saveBtn.classList.add("bac-save");
-    this.discardBtn = this.button(S("btnDiscard"), () => this.discard());
-    const paletteBtn = this.button(S("btnApplyPalette"), () => this.openPaletteMenu(paletteBtn), { tooltip: S("applyPaletteHint") });
-    colors.append(this.card(S("secColors"), S("infoColors") + (SB.descriptionsOn() ? "\n\n" + S("infoDescriptions") : ""), S("cardColors"),
-      this.listEl,
-      // Everything that changes the list: one bar below it, adding on the right
-      this.h("div", { class: "bac-bar bac-actions" },
-        this.button(S("btnResetPlus"), () => this.resetToPlus()),
-        paletteBtn,
-        this.h("span", { class: "bac-spacer" }),
-        this.addBtn,
-      ),
-    ));
-
-    // --- Tab “Appearance” --------------------------------------------
-    const display = this.panels.get("display");
-    const number = (key, min, max, label) => this.stepper(SB.setting(key), min, max, label,
-      v => set(key, v, () => this.renumber()), SB.DEFAULT_SETTINGS[key]);
-    const fixedLayout = SB.setting("popupLayout") === "fixed";
-    const layoutMenu = this.menulist(
-      [{ value: "flow", label: S("layoutFlow") }, { value: "fixed", label: S("layoutFixed") }],
-      SB.setting("popupLayout"),
-      v => set("popupLayout", v, () => this.render()), // the number field depends on the layout
-    );
-    display.append(
-      this.card(S("secContextMenu"), S("infoContextMenu"), S("cardContextMenu"),
-        this.field(S("optMenuLimit"), number("menuLimit", 1, 20, S("optMenuLimit"))),
-        this.hint(S("optMenuLimitHint")),
-        this.h("div", { class: "bac-checks" },
-          this.checkbox(S("optShowMenuEntry"), settings.showMenuEntry !== false, v => set("showMenuEntry", v))),
-      ),
-      this.card(S("secPopup"), S("infoPopup"), S("cardPopup"),
-        // Arrangement and its number: one row
-        this.h("div", { class: "bac-stack" },
-          this.field(S("optPopupLayout"), layoutMenu),
-          // The fixed number needs more explanation: an “i” instead of a sentence
-          fixedLayout
-            ? this.field(S("optPopupFixedColumns"), number("popupFixedColumns", 4, 17, S("optPopupFixedColumns")), S("optPopupFixedHint"))
-            : this.field(S("optPopupColumns"), number("popupColumns", 4, 16, S("optPopupColumns")))),
-        fixedLayout ? null : this.hint(S("optPopupColumnsHint")),
-        this.h("div", { class: "bac-checks" },
-          this.checkbox(S("optShowPopupButton"), settings.showPopupButton !== false, v => set("showPopupButton", v)),
-          this.checkbox(S("optInstantTip"), settings.instantTooltip !== false, v => set("instantTooltip", v))),
-      ),
-    );
-    this.toolbarBox = this.h("div");
-    this.sectionBox = this.h("div");
-    display.append(
-      this.card(S("secToolbar"), S("infoToolbar"), S("cardToolbar"), this.toolbarBox),
-      this.card(S("secSidebar"), S("infoItemPane"), S("cardSidebar"), this.sectionBox),
-    );
-    this.renderToolbarCard();
-    this.renderSectionCard();
-
-    // --- Tab “Tags & Library” --------------------------------------------
-    const library = this.panels.get("library");
-    this.recolorBox = this.h("div");
-    this.backupBox = this.h("div");
-    this.historyBox = this.h("div");
-    library.append(
-      this.card(S("secRecolor"), S("infoRecolor"), S("cardRecolor"), this.recolorBox),
-      this.card(S("secBackups"), S("infoBackups"), S("backupIntro"), this.backupBox),
-      this.card(S("secHistory"), S("infoHistory"), S("historyIntro"), this.historyBox),
-    );
-    this.renderRecolor();
-    this.renderBackups();
-    this.renderHistory();
-
-    // --- Tab “Export” ----------------------------------------------------
-    this.exportBox = this.h("div");
-    this.panels.get("export").append(this.card(S("secExport"), S("infoExport"), S("exportIntro"), this.exportBox));
-    this.renderExport();
-
-    // --- Tab “Advanced”: functions that are off by default ----------------
-    this.descBox = this.h("div");
-    this.tagsBox = this.h("div");
-    this.docProfileBox = this.h("div");
-    this.panels.get("advanced").append(
-      this.h("div", { class: "bac-hint bac-tab-intro", text: S("advancedIntro") }),
-      this.card(S("secDescriptions"), S("infoDescriptionsCard"), S("descriptionsIntro"), this.descBox),
-      this.card(S("secTags"), S("infoTags"), S("tagsIntro"), this.tagsBox),
-      this.card(S("secDocProfile"), S("infoDocProfile"), S("docProfileIntro"), this.docProfileBox),
-    );
-    this.renderDescriptionsCard();
-    this.renderTags();
-    this.renderDocProfiles();
-
-    // --- Tab “About” -----------------------------------------------------
-    const P = SB.PROJECT;
-    const link = (label, url) => this.button(label, () => this.openURL(url));
-    this.panels.get("about").append(
-      this.card(S("secAbout"), null, null,
-        this.h("div", { class: "bac-prose" }, ...String(S("aboutText")).split("\n\n").map(t => this.h("p", { class: "bac-about-text", text: t }))),
-        this.h("div", { class: "bac-hint bac-about-meta", text: S("versionLabel", { v: SB.version || "?" }) + " · "
-          + S("aboutCompat", { min: P.zoteroMin, max: P.zoteroMax }) + " · " + S("aboutLicense", { license: P.license })
-            + (P.author ? " · " + S("aboutAuthor", { author: P.author }) : "") }),
-      ),
-      this.card(S("secLinks"), null, null,
-        this.h("div", { class: "bac-bar" },
-          link(S("btnDocs"), P.docs),
-          link(S("btnReleaseNotes"), P.releases),
-          link(S("btnReportIssue"), P.bugReport),
-          link(S("btnFeatureRequest"), P.featureRequest),
-          link(S("btnSourceCode"), P.repo),
-        ),
-      ),
-      this.card(S("secCredits"), null, S("aboutCredits"),
-        this.h("ul", { class: "bac-credits" }, P.credits.map(([name, author, url, key]) => this.h("li", {},
-          this.h("a", {
-            href: url,
-            on: {
-              click: (e) => {
-                e.preventDefault();
-                this.openURL(url);
-              },
-            },
-          }, name),
-          " (" + author + "): " + S(key)))),
-      ),
-      // One sentence is enough here: no “i”
-      this.card(S("secData"), null, S("infoData"),
-        this.h("div", { class: "bac-bar" },
-          this.h("span", { class: "bac-hint bac-grow" }, S("storageLocation") + " ", this.h("code", { class: "bac-path", text: this.Store.dir })),
-          this.button(S("btnShowFolder"), () => this.showFolder())),
-      ),
-      this.card(S("secFullBackup"), S("infoFullBackup"), S("fullBackupIntro"),
-        this.h("div", { class: "bac-bar" },
-          this.button(S("btnFullBackup"), () => this.saveFullBackup()),
-          this.button(S("btnFullRestore"), () => this.loadFullBackup()),
-        ),
-      ),
-    );
-
-    // Save bar for the profile: appears in every tab while there are unsaved
+    // Save bar for the profile: appears on every page while there are unsaved
     // changes and stays at the bottom of the visible area
-    this.actionsBar = this.h("div", { class: "bac-bar bac-savebar", role: "region", "aria-label": S("unsaved") },
+    this.actionsBar = this.h("div", { class: "bac-bar bac-savebar", role: "region", "aria-label": this.S("unsaved") },
       this.statusEl,
       this.h("span", { class: "bac-spacer" }),
       this.discardBtn,
@@ -534,12 +371,18 @@ BetterAnnotations.PaneController = class {
     );
     this.root.append(this.actionsBar);
 
+    // Results of actions and other one-time messages: a notification of Zotero (design system: the notice box is
+    // reserved for a state of the system)
+    const message = this.notice;
+    this.notice = null;
     if (message) {
-      const panel = this.panels.get(this.tab);
-      panel.insertBefore(this.h("div", { class: "bac-notice bac-notice-top", text: message }), panel.firstChild);
+      this.SB.notify(message);
     }
     this.showTab(this.tab, false);
     this.updateDirty();
+    if (scroller) {
+      scroller.scrollTop = scrollTop;
+    }
   }
 
   /** Strings of a template in the current language. */
@@ -662,6 +505,7 @@ BetterAnnotations.PaneController = class {
         this.updateBtn,
         // The explanation is short: a tooltip on the globe and the menu instead of an “i”
         this.h("div", { class: "bac-lang-row", title: S("infoGeneral") }, this.globeIcon(), languageMenu),
+        this.advancedToggle(),
       ),
     );
     this.updateBadge();
@@ -692,6 +536,7 @@ BetterAnnotations.PaneController = class {
       body.append(this.asRow(child));
     }
     const card = this.h("section", { class: "bac-card" }, head, body);
+    card.dataset.title = title;
     this.syncCardBody(card);
     return card;
   }
@@ -722,6 +567,9 @@ BetterAnnotations.PaneController = class {
       title.id = this.SB.uid("bac-h");
     }
     titleRow.querySelector(".bac-switch")?.remove();
+    if (!titleRow.querySelector(".bac-title-gap")) {
+      titleRow.append(this.h("span", { class: "bac-title-gap" }));
+    }
     const sw = this.h("button", {
       class: "bac-switch",
       role: "switch",
@@ -738,7 +586,12 @@ BetterAnnotations.PaneController = class {
   /** Replace the content of a box; empty entries (null, false) are left out. */
   fill(box, ...children) {
     box.replaceChildren(...children.flat().filter(Boolean).map(c => this.asRow(c)));
-    this.syncCardBody(box.closest(".bac-card"));
+    const card = box.closest(".bac-card");
+    this.syncCardBody(card);
+    if (card) {
+      this.applyAdvancedMode(card);
+      this.refreshResets();
+    }
   }
 
   /**
@@ -753,7 +606,6 @@ BetterAnnotations.PaneController = class {
     return el;
   }
 
-  /** Part of a card with a thin line above and an optional heading. */
   /** Part of a card with a heading; title may be [title, text of an “i”]. */
   subsection(title, ...children) {
     const [text, info] = Array.isArray(title) ? title : [title, null];
@@ -762,28 +614,6 @@ BetterAnnotations.PaneController = class {
       ...children);
   }
 
-  /** “Default profile” menu (profile per document): in the profile card and in “Advanced”. */
-  defaultProfileField() {
-    const Store = this.Store;
-    const P = this.SB.Profiles;
-    const items = Store.listForMenu().map(p => ({ value: p.id, label: p.name }));
-    const menu = this.menulist(items, P.defaultId(), (id) => {
-      if (id && id !== Store.data.activeProfileId) {
-        this.own(() => Store.setDefault(id)).then(() => this.syncDefaultMenus(id)).catch(e => this.SB.logError(e));
-      }
-    });
-    menu.classList.add("bac-default-menu");
-    return this.field(this.S("optDefaultProfile"), menu);
-  }
-
-  /** Both default menus show the same profile (changes are made by this page, so no re-render). */
-  syncDefaultMenus(id) {
-    for (const ml of this.root.querySelectorAll(".bac-default-menu")) {
-      this.selectMenu(ml, id);
-    }
-  }
-
-  /** Label and control in two columns. */
   /** Row with a label on the left and its control on the right; info: text of a small “i”. */
   field(label, control, info) {
     return this.h("div", { class: "bac-field" },
@@ -858,6 +688,490 @@ BetterAnnotations.PaneController = class {
     return this.h("div", { class: "bac-hint", text });
   }
 
+  // -------------------------------------------------------------------
+  // Building blocks of the design system “Better for Zotero”
+  // (adapted from Better Tabs, content/prefs-ui.js and prefs-pages.js,
+  // commit 6f3538e; prefix btabs → bac)
+  // -------------------------------------------------------------------
+
+  /**
+   * Save one setting. rerender: build the page again (for options that show
+   * or hide other options); otherwise only resets and previews follow.
+   */
+  async setKey(key, value, { rerender = false } = {}) {
+    try {
+      await this.own(() => this.Store.setSetting(key, value));
+    }
+    catch (e) {
+      this.SB.logError(e);
+      this.alert(this.S("saveError", { msg: e.message }));
+      return;
+    }
+    if (rerender) {
+      this.render();
+      return;
+    }
+    this.refreshResets();
+    this.refreshPreviews();
+  }
+
+  /** Mark a control with the keys of the settings it changes (for the advanced mode and the dot). */
+  keyed(el, ...keys) {
+    if (el && el.dataset) {
+      el.dataset.bacKeys = keys.join(" ");
+    }
+    return el;
+  }
+
+  /** Joined buttons for a choice of two to four short values; items: [{ value, label, tooltip }]. */
+  segments(items, selected, onSelect, label) {
+    const box = this.h("span", { class: "bac-segs", role: "radiogroup", "aria-label": label || null });
+    const buttons = items.map(it => this.h("button", {
+      class: "bac-seg" + (it.value === selected ? " bac-seg-on" : ""),
+      role: "radio",
+      "aria-checked": it.value === selected ? "true" : "false",
+      title: it.tooltip || null,
+      "data-value": it.value,
+      on: {
+        click: () => {
+          for (const b of buttons) {
+            const on = b.getAttribute("data-value") === it.value;
+            b.classList.toggle("bac-seg-on", on);
+            b.setAttribute("aria-checked", on ? "true" : "false");
+          }
+          onSelect(it.value);
+        },
+      },
+    }, it.label));
+    box.append(...buttons);
+    return box;
+  }
+
+  /** Segments for a setting. */
+  seg(key, items, { rerender = false, label = null } = {}) {
+    return this.keyed(this.segments(items, this.SB.setting(key), v => this.setKey(key, v, { rerender }), label), key);
+  }
+
+  /** Checkbox for a setting, optionally with an “i”. */
+  check(key, labelKey, { rerender = false, info = null, after = null } = {}) {
+    const cb = this.checkbox(this.S(labelKey), this.SB.setting(key) === true, async (v) => {
+      await this.setKey(key, v, { rerender });
+      if (after) {
+        after(v);
+      }
+    });
+    return this.keyed(info ? this.h("span", { class: "bac-check-info" }, cb, this.info(info)) : cb, key);
+  }
+
+  /** Row with a number field for a setting (a whole number in a small range). */
+  number(key, labelKey, { info = null, after = null } = {}) {
+    const rule = this.SB.SCHEMA[key];
+    return this.keyed(this.field(this.S(labelKey), this.stepper(this.SB.setting(key), rule.min, rule.max, this.S(labelKey),
+      v => this.setKey(key, v).then(() => after && after(v)), rule.def), info), key);
+  }
+
+  /**
+   * Block “Advanced” at the end of a card or of a part of a card: fine
+   * values and rare variants (keys with advanced: true in SB.SCHEMA). Shown
+   * only while “Show advanced settings” is on.
+   */
+  advanced(...rows) {
+    const list = rows.flat().filter(Boolean);
+    if (!list.length) {
+      return null;
+    }
+    const el = this.subsection([this.S("tabAdvanced"), this.S("infoAdvancedBlock")], ...list);
+    el.classList.add("bac-adv");
+    return el;
+  }
+
+  /**
+   * Basic mode (switch “Show advanced settings” off): only visibility
+   * changes, never a value. Hidden are the blocks “Advanced”, rows of
+   * advanced settings and cards whose settings are all advanced. With the
+   * advanced settings shown, these are set apart by a line at their start.
+   */
+  applyAdvancedMode(scope) {
+    const SB = this.SB;
+    const basic = !SB.setting("uiAdvanced");
+    const advKey = k => !!(SB.SCHEMA[k] && SB.SCHEMA[k].advanced);
+    const hide = el => el.classList.add("bac-adv-hidden");
+    const cards = scope.classList && scope.classList.contains("bac-card") ? [scope] : [...scope.querySelectorAll(".bac-card")];
+    for (const card of cards) {
+      card.querySelectorAll(":scope > .bac-card-head .bac-card-dot").forEach(d => d.remove());
+      const cardKeys = card.bacCardKeys || [];
+      if (cardKeys.length && cardKeys.every(advKey)) {
+        card.classList.toggle("bac-adv-hidden", basic);
+        card.classList.toggle("bac-adv-card", !basic);
+        continue;
+      }
+      for (const el of card.querySelectorAll("[data-bac-keys]")) {
+        const keys = el.dataset.bacKeys.split(" ").filter(Boolean);
+        if (el.closest(".bac-adv") || !keys.length || !keys.every(advKey)) {
+          continue;
+        }
+        const row = el.closest(".bac-field") || el;
+        if (basic) {
+          hide(row);
+        }
+        else {
+          row.classList.add("bac-adv-row");
+        }
+      }
+      if (!basic) {
+        continue;
+      }
+      card.querySelectorAll(".bac-adv").forEach(hide);
+      // Containers whose rows are all hidden, the innermost first
+      const boxes = [...card.querySelectorAll(".bac-checks, .bac-optrow, .bac-subsec, .bac-box")].reverse();
+      for (const box of boxes) {
+        const rows = [...box.children].filter(c => !c.classList.contains("bac-subhead-row") && !c.classList.contains("bac-hint"));
+        if (rows.length && rows.every(c => c.classList.contains("bac-adv-hidden"))) {
+          hide(box);
+        }
+      }
+      this.markHiddenChanges(card);
+      this.syncCardBody(card);
+    }
+  }
+
+  /**
+   * Basic mode: a dot in the head of a card whose hidden advanced settings
+   * differ from their defaults; not while the function of the card is off.
+   */
+  markHiddenChanges(card) {
+    const SB = this.SB;
+    const sw = card.bacSwitchKey;
+    if (sw && SB.setting(sw) !== true) {
+      return;
+    }
+    const keys = new Set((card.bacCardKeys || []).filter(k => SB.SCHEMA[k] && SB.SCHEMA[k].advanced));
+    for (const el of card.querySelectorAll(".bac-adv-hidden[data-bac-keys], .bac-adv-hidden [data-bac-keys]")) {
+      el.dataset.bacKeys.split(" ").filter(Boolean).forEach(k => keys.add(k));
+    }
+    if (![...keys].some(k => this.changed(k))) {
+      return;
+    }
+    const row = card.querySelector(":scope > .bac-card-head > .bac-card-title");
+    if (!row) {
+      return;
+    }
+    const tip = this.S("advHiddenChangedCard");
+    const dot = this.h("span", { class: "bac-adv-dot bac-card-dot", title: tip, "aria-label": tip, role: "img" });
+    const anchor = row.querySelector(":scope > .bac-title-gap, :scope > .bac-card-reset, :scope > .bac-switch");
+    anchor ? anchor.before(dot) : row.append(dot);
+  }
+
+  /** Whether a setting differs from its default. */
+  changed(key) {
+    const s = this.Store.data.settings;
+    return JSON.stringify(key in s ? s[key] : this.SB.SCHEMA[key].def) !== JSON.stringify(this.SB.SCHEMA[key].def);
+  }
+
+  /** Whether an advanced setting differs from its default (dot at the switch in the header). */
+  hiddenChanges() {
+    const SB = this.SB;
+    return Object.entries(SB.SCHEMA).some(([k, rule]) => rule.advanced && this.changed(k)
+      && !(this.constructor.GATES[k] && SB.setting(this.constructor.GATES[k]) !== true));
+  }
+
+  /** Advanced settings that only act while a function is on: they do not count while it is off. */
+  static get GATES() {
+    return { hideProfileTags: "profilesPerDocument", profileTagColor: "profilesPerDocument", statsSharedHint: "showToolbarButton",
+      panelSharedHint: "showItemPaneSection", sidenavPlacement: "showItemPaneSection", tagPrefix: "tagsEnabled" };
+  }
+
+  /** Switch in the header: show the advanced settings or only the basic ones. */
+  advancedToggle() {
+    const on = !!this.SB.setting("uiAdvanced");
+    const label = this.h("span", { class: "bac-adv-label", id: this.SB.uid("bac-adv") }, this.S("optShowAdvanced"));
+    const dot = !on && this.hiddenChanges();
+    return this.h("div", { class: "bac-adv-toggle", title: this.S("infoShowAdvanced") + (dot ? "\n\n" + this.S("advHiddenChanged") : "") },
+      label,
+      dot ? this.h("span", { class: "bac-adv-dot", role: "img", "aria-label": this.S("advHiddenChanged") }) : null,
+      this.h("button", {
+        class: "bac-switch",
+        role: "switch",
+        "aria-checked": on ? "true" : "false",
+        "aria-labelledby": label.id,
+        on: { click: () => this.setKey("uiAdvanced", !on, { rerender: true }) },
+      }, this.h("span", { class: "bac-switch-knob", "aria-hidden": "true" })));
+  }
+
+  /**
+   * ↺ in the head of a card: resets its settings. keys: the settings of the
+   * card; switchKey: its on/off switch. A switch that changes the library
+   * when it changes (dataSwitch) is never reset by ↺ or the page reset; only
+   * its options are (decision of 2026-12-01).
+   */
+  withReset(card, keys, { switchKey = null, dataSwitch = false } = {}) {
+    const resettable = keys.filter(k => !(dataSwitch && k === switchKey));
+    card.bacCardKeys = keys;
+    card.bacSwitchKey = switchKey;
+    for (const k of resettable) {
+      this._pageKeys && this._pageKeys.add(k);
+    }
+    const row = card.querySelector(":scope > .bac-card-head > .bac-card-title");
+    if (!row.querySelector(".bac-title-gap")) {
+      row.append(this.h("span", { class: "bac-title-gap" }));
+    }
+    const title = card.dataset.title;
+    const tip = this.S(dataSwitch ? "btnResetCardOptions" : "btnResetCard", { title });
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = this.doc.createElementNS(NS, "svg");
+    svg.setAttribute("width", "14");
+    svg.setAttribute("height", "14");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("aria-hidden", "true");
+    const path = this.doc.createElementNS(NS, "path");
+    path.setAttribute("d", "M3.5 8a4.5 4.5 0 1 0 1.3-3.2M3.5 2.5v2.8h2.8");
+    path.setAttribute("style", "fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round");
+    svg.append(path);
+    const btn = this.h("button", {
+      class: "bac-card-reset",
+      title: tip,
+      "aria-label": tip,
+      on: { click: () => this.resetSettings(resettable) },
+    }, svg);
+    btn.bacKeys = resettable;
+    btn.bacSwitchKey = dataSwitch ? null : switchKey;
+    btn.bacCard = card;
+    const sw = row.querySelector(":scope > .bac-switch");
+    sw ? sw.before(btn) : row.append(btn);
+    this.refreshReset(btn);
+    return card;
+  }
+
+  async resetSettings(keys) {
+    await this.own(() => this.Store.resetKeys(keys));
+    // Tag colors follow their setting
+    if (keys.includes("profileTagColor") && this.SB.Profiles.enabled()) {
+      await this.SB.Profiles.syncTagColors().catch(e => this.SB.logError(e));
+    }
+    this.render();
+  }
+
+  /** ↺ shows only while a setting of its card differs from the default; options of a function that is off do not count. */
+  refreshReset(btn) {
+    const SB = this.SB;
+    const card = btn.bacCard;
+    const sw = card && card.bacSwitchKey;
+    const off = sw && SB.setting(sw) !== true;
+    const keys = off ? btn.bacKeys.filter(k => k === sw) : btn.bacKeys;
+    btn.hidden = !keys.some(k => this.changed(k));
+  }
+
+  refreshResets() {
+    if (!this.root) {
+      return;
+    }
+    for (const el of this.root.querySelectorAll(".bac-card-reset")) {
+      this.refreshReset(el);
+    }
+    for (const el of this.root.querySelectorAll(".bac-page-reset > button")) {
+      this.setDisabled(el, !el.bacKeys.some(k => this.changed(k)));
+    }
+  }
+
+  /** Footer of a function page: resets all its settings after a question. */
+  pageResetRow(pageTitle) {
+    const keys = [...(this._pageKeys || [])];
+    if (!keys.length) {
+      return null;
+    }
+    const button = this.button(this.S("btnResetPage"), () => {
+      if (this.confirmAction(this.S("btnResetPage").replace("…", ""), this.S("resetPageConfirm", { page: pageTitle }), this.S("btnResetShort"))) {
+        this.resetSettings(keys);
+      }
+    });
+    button.bacKeys = keys;
+    this.setDisabled(button, !keys.some(k => this.changed(k)));
+    return this.h("div", { class: "bac-page-reset" }, button);
+  }
+
+  /** One slider with a number field and its unit (a duration, a width, a strength). */
+  rangeSingle(key, { step = 1, unit = "", label = null } = {}) {
+    const rule = this.SB.SCHEMA[key];
+    let value = this.SB.setting(key);
+    const input = this.h("input", {
+      type: "range", class: "bac-range-input", min: String(rule.min), max: String(rule.max), step: String(step),
+      value: String(value), "aria-label": label || key,
+    });
+    const fillEl = this.h("span", { class: "bac-range-fill" });
+    const track = this.h("div", { class: "bac-range" }, this.h("span", { class: "bac-range-track" }), fillEl, input);
+    const paint = () => {
+      fillEl.style.insetInlineStart = "0%";
+      fillEl.style.insetInlineEnd = (100 - ((value - rule.min) / (rule.max - rule.min)) * 100) + "%";
+    };
+    let timer = null;
+    const stepEl = this.stepper(value, rule.min, rule.max, label || key, (v) => {
+      value = v;
+      input.value = String(v);
+      paint();
+      this.setKey(key, v);
+    }, rule.def, step);
+    input.addEventListener("input", () => {
+      value = Number(input.value);
+      const field = stepEl.querySelector(".bac-step-val");
+      if (field) {
+        field.value = String(value);
+      }
+      paint();
+      this.win.clearTimeout(timer);
+      timer = this.win.setTimeout(() => this.setKey(key, value), 60);
+    });
+    input.addEventListener("change", () => this.win.setTimeout(() => this.refreshStepper(stepEl, value, rule.min, rule.max), 0));
+    paint();
+    return this.keyed(this.h("div", { class: "bac-rangepair" }, track,
+      this.h("span", { class: "bac-range-end" }, stepEl, unit ? this.h("span", { class: "bac-range-unit", text: unit }) : null)), key);
+  }
+
+  /** State of the − and + buttons of a number field after a change from outside. */
+  refreshStepper(el, value, min, max) {
+    const [dec, inc] = el.querySelectorAll(".bac-step-btn");
+    if (dec && inc) {
+      dec.disabled = value <= min;
+      inc.disabled = value >= max;
+    }
+  }
+
+  /** Animations of the settings page: duration from “Timing and Animations”, none when they are off. */
+  applyMotion() {
+    const ms = this.SB.animationMs(this.win);
+    this.root.style.setProperty("--bac-anim", ms + "ms");
+    this.root.classList.toggle("bac-nomotion", !ms);
+  }
+
+  /** The element of the settings window that scrolls. */
+  pageScroller() {
+    let el = this.root.parentElement;
+    while (el) {
+      const cs = this.win.getComputedStyle(el);
+      if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight) {
+        return el;
+      }
+      el = el.parentElement;
+    }
+    return null;
+  }
+
+  /**
+   * The page tabs and the preview stay at the top (sticky): the preview sits
+   * below the tabs, and the gap between them has the color of the page.
+   */
+  updateSticky() {
+    try {
+      if (!this.navEl || !this.root.isConnected) {
+        return;
+      }
+      const cs = this.win.getComputedStyle(this.navEl);
+      this.root.style.setProperty("--bac-nav-h", (this.navEl.offsetHeight + (parseFloat(cs.marginBottom) || 0)) + "px");
+      // Background of the page: the first element above the root with a color of its own
+      for (let el = this.root.parentElement; el; el = el.parentElement) {
+        const bg = this.win.getComputedStyle(el).backgroundColor;
+        if (bg && bg !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(bg)) {
+          this.root.style.setProperty("--bac-page", bg);
+          break;
+        }
+      }
+    }
+    catch (e) {
+      this.SB.logError(e);
+    }
+  }
+
+  /** Bottom edge of what stays at the top of the page (tabs and preview). */
+  stickyBottom() {
+    const panel = this.panels && this.panels.get(this.tab);
+    const pv = panel && panel.querySelector(".bac-pv-card");
+    const scroller = this.pageScroller();
+    const top = scroller ? scroller.getBoundingClientRect().top : 0;
+    const nav = parseFloat(this.root.style.getPropertyValue("--bac-nav-h")) || 0;
+    return top + nav + (pv ? pv.offsetHeight : 0);
+  }
+
+  /**
+   * Light up a card once (outline in the accent color, head tinted, 2.6 s,
+   * no movement). The class goes when its animation ends or is cancelled.
+   */
+  flashCard(card) {
+    for (const el of this.root.querySelectorAll(".bac-flash")) {
+      el.classList.remove("bac-flash");
+    }
+    const done = (e) => {
+      if (e && e.target !== card) {
+        return;
+      }
+      card.classList.remove("bac-flash");
+      card.removeEventListener("animationend", done);
+      card.removeEventListener("animationcancel", done);
+    };
+    card.addEventListener("animationend", done);
+    card.addEventListener("animationcancel", done);
+    card.classList.add("bac-flash");
+    this.win.setTimeout(() => done(), 2800);
+  }
+
+  /** Go to a card (from the preview): switch the page, scroll there, light the card up. */
+  goToCard(tab, titleKey) {
+    this.hidePvTip();
+    if (this.tab !== tab) {
+      this.showTab(tab);
+    }
+    const title = this.S(titleKey);
+    const card = [...this.panels.get(tab).querySelectorAll(".bac-card")].find(c => c.dataset.title === title);
+    if (!card) {
+      return;
+    }
+    const scroller = this.pageScroller();
+    const delta = card.getBoundingClientRect().top - (this.stickyBottom() + 10);
+    const behavior = this.SB.animationMs(this.win) ? "smooth" : "auto";
+    if (scroller) {
+      scroller.scrollBy({ top: delta, behavior });
+    }
+    else {
+      card.scrollIntoView({ block: "center", behavior });
+    }
+    this.win.clearTimeout(this._flashTimer);
+    this._flashTimer = this.win.setTimeout(() => this.tab === tab && this.flashCard(card), behavior === "smooth" ? 380 : 0);
+  }
+
+  /** Small note below a part of the preview: which cards change it (“tab:titleKey”). */
+  showPvTip(el, name, targets) {
+    this.hidePvTip();
+    const tabNames = new Map(this.TABS);
+    const names = targets.map((t) => {
+      const [tab, key] = t.split(":");
+      return tab === this.tab ? this.S(key) : this.S("pvTipOnPage", { name: this.S(key), page: this.S(tabNames.get(tab)) });
+    });
+    const tip = this.h("div", { class: "bac-pvtip", role: "tooltip" },
+      this.h("div", { class: "bac-pvtip-title", text: name }),
+      this.h("div", { text: this.S("pvSetIn", { cards: names.join(", ") }) }),
+      this.h("div", { class: "bac-pvtip-hint", text: this.S("pvTipClick") }));
+    this.root.append(tip);
+    const rootRect = this.root.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    tip.style.left = Math.max(0, Math.min(r.left - rootRect.left, rootRect.width - tip.offsetWidth)) + "px";
+    tip.style.top = (r.bottom - rootRect.top + 6) + "px";
+    this.pvTip = tip;
+  }
+
+  hidePvTip() {
+    this.pvTip?.remove();
+    this.pvTip = null;
+  }
+
+  refreshPreviews() {
+    for (const pv of this.previews || []) {
+      try {
+        pv.update();
+      }
+      catch (e) {
+        this.SB.logError(e);
+      }
+    }
+  }
+
   /** Small “i” that shows an explanation on hover or focus. */
   info(text) {
     const pop = this.h("span", { class: "bac-info-pop", role: "tooltip" },
@@ -894,11 +1208,19 @@ BetterAnnotations.PaneController = class {
 
   showTab(id, persist = true) {
     this.tab = id;
+    this.hidePvTip();
     for (const [key, panel] of this.panels) {
       panel.hidden = key !== id;
       this.tabButtons.get(key).classList.toggle("bac-tab-on", key === id);
       this.tabButtons.get(key).setAttribute("aria-selected", key === id ? "true" : "false");
     }
+    // A preview is drawn again when its page shows (it is measured while visible)
+    for (const pv of this.previews || []) {
+      if (pv.el.isConnected && !pv.el.closest(".bac-panel[hidden]")) {
+        pv.update();
+      }
+    }
+    this.win.requestAnimationFrame(() => this.updateSticky());
     if (persist && this.Store.data.settings.uiTab !== id) {
       this.own(() => this.Store.setSetting("uiTab", id));
     }
@@ -1011,6 +1333,8 @@ BetterAnnotations.PaneController = class {
       if (this.sectionBox && this.sectionBox.isConnected) {
         this.renderSectionCard();
       }
+      this.refreshResets();
+      this.refreshPreviews();
     }
     // A description was edited elsewhere (separate window): take it over if nothing is pending here
     if (what === "profiles" && !this.isDirty() && this.Store.getProfile(this.baseId)
@@ -1045,7 +1369,7 @@ BetterAnnotations.PaneController = class {
   /** Color swatch as an image for XUL menu items. */
   swatchImage(color) {
     const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><rect x='1' y='1' width='14' height='14' rx='3' fill='"
-      + color + "' stroke='rgba(0,0,0,0.25)'/></svg>";
+      + color + "' stroke='" + this.SB.Design.UI.swatchLine + "'/></svg>";
     return "data:image/svg+xml," + encodeURIComponent(svg);
   }
 
@@ -1054,38 +1378,6 @@ BetterAnnotations.PaneController = class {
   // -------------------------------------------------------------------
   get Library() {
     return this.SB.Library;
-  }
-
-  /** Card for color tags: switch, prefix and the tags currently used. */
-  renderTags() {
-    const S = (k, a) => this.S(k, a);
-    const enabled = !!this.SB.setting("tagsEnabled");
-    const n = this.Library.registry.size;
-    this.setCardSwitch(this.tagsBox, enabled, S("optTagsEnabled"), v => this.onTagsToggle(v));
-    if (!enabled) {
-      // Tags added earlier can still be removed
-      this.fill(this.tagsBox,
-        n ? this.h("div", { class: "bac-bar" }, this.h("span", { class: "bac-hint bac-grow", text: S("tagsCount", { n }) }),
-          this.button(S("btnRemoveTags"), () => this.removeTags())) : null,
-      );
-      return;
-    }
-    const prefix = this.h("input", {
-      class: "bac-text",
-      type: "text",
-      value: this.SB.setting("tagPrefix") || "",
-      maxlength: "40",
-      on: { change: e => this.own(() => this.Store.setSetting("tagPrefix", e.target.value)) },
-    });
-    this.fill(this.tagsBox,
-      this.field(S("optTagPrefix"), prefix),
-      this.hint(S("tagPrefixHint")),
-      this.h("div", { class: "bac-bar" },
-        this.h("span", { class: "bac-hint bac-grow", text: S("tagsCount", { n }) }),
-        this.button(S("btnApplyTags"), () => this.applyTags()),
-        this.button(S("btnRemoveTags"), () => this.removeTags(), { disabled: !n }),
-      ),
-    );
   }
 
   async onTagsToggle(value) {
@@ -1139,211 +1431,6 @@ BetterAnnotations.PaneController = class {
       names.unshift(c.name);
     }
     return names.join(" › ");
-  }
-
-  /** Card for profiles per document and per collection (rules). */
-  renderDocProfiles() {
-    const S = (k, a) => this.S(k, a);
-    const Store = this.Store;
-    const P = this.SB.Profiles;
-    this.setCardSwitch(this.docProfileBox, P.enabled(), S("optProfilesPerDocument"), v => this.onProfilesToggle(v));
-    if (!P.enabled()) {
-      this.fill(this.docProfileBox);
-      return;
-    }
-    const profiles = Store.listForMenu();
-    const profileItems = profiles.map(p => ({ value: p.id, label: p.name }));
-    const rules = P.rules().map(r => Object.assign({}, r));
-    const saveRules = () => this.own(() => Store.setRules(rules)).then(() => this.renderDocProfiles()).catch(e => this.SB.logError(e));
-    const collections = this.collectionItems();
-    const iconBtn = (text, label, onClick, disabled) => this.h("button", {
-      class: "bac-icon-btn",
-      title: label,
-      "aria-label": label,
-      disabled: disabled || null,
-      on: { click: onClick },
-    }, text);
-    const rows = rules.map((rule, i) => {
-      const coll = P.collectionOf(rule);
-      const value = rule.lib + "/" + rule.key;
-      const items = coll ? collections : [{ value, label: S("ruleMissingCollection") }, "-", ...collections];
-      const collMenu = this.menulist(items, value, (v) => {
-        const j = v ? v.indexOf("/") : -1;
-        if (j > 0) {
-          rule.lib = +v.slice(0, j);
-          rule.key = v.slice(j + 1);
-          saveRules();
-        }
-      });
-      collMenu.classList.add("bac-rule-coll");
-      collMenu.setAttribute("aria-label", S("ruleCollection"));
-      if (coll) {
-        collMenu.setAttribute("tooltiptext", this.collectionPath(coll)); // the full path; the menu shows the name
-      }
-      const profMenu = this.menulist(profileItems, rule.profileId, (id) => {
-        rule.profileId = id;
-        saveRules();
-      });
-      profMenu.classList.add("bac-rule-profile");
-      profMenu.setAttribute("aria-label", S("ruleProfile"));
-      const sub = this.checkbox(S("ruleSub"), rule.sub !== false, (v) => {
-        rule.sub = v;
-        saveRules();
-      });
-      const name = coll ? this.collectionPath(coll) : S("ruleMissingCollection");
-      sub.classList.add("bac-rule-sub");
-      return this.h("div", { class: "bac-rule", role: "listitem" },
-        this.h("span", { class: "bac-rule-no", text: String(i + 1) }),
-        collMenu,
-        this.h("span", { class: "bac-rule-arrow", "aria-hidden": "true", text: "→" }),
-        profMenu,
-        iconBtn("↑", S("ruleUp", { name }), () => {
-          [rules[i - 1], rules[i]] = [rules[i], rules[i - 1]];
-          saveRules();
-        }, i === 0),
-        iconBtn("↓", S("ruleDown", { name }), () => {
-          [rules[i + 1], rules[i]] = [rules[i], rules[i + 1]];
-          saveRules();
-        }, i === rules.length - 1),
-        iconBtn("✕", S("ruleRemove", { name }), () => {
-          rules.splice(i, 1);
-          saveRules();
-        }),
-        sub,
-      );
-    });
-    const hasCollections = collections.some(c => c !== "-" && !c.disabled);
-    const addBtn = this.button(S("btnAddRule"), () => {
-      // Preset: the collection selected in the main window and the profile shown above
-      let lib = null;
-      let key = null;
-      try {
-        const sel = Zotero.getMainWindow().ZoteroPane.getSelectedCollection();
-        if (sel) {
-          lib = sel.libraryID;
-          key = sel.key;
-        }
-      }
-      catch (e) {}
-      if (!key) {
-        const first = collections.find(c => c !== "-" && !c.disabled);
-        const j = first.value.indexOf("/");
-        lib = +first.value.slice(0, j);
-        key = first.value.slice(j + 1);
-      }
-      rules.push({ id: this.SB.uid("r"), lib, key, profileId: Store.getProfile(this.baseId) ? this.baseId : P.defaultId(), sub: true });
-      saveRules();
-    }, { disabled: !hasCollections });
-    // Assign annotations without a profile tag in an area
-    const scope = this.scopeControls("assign", () => {});
-    this.assignScope = scope;
-    if (!this.assignProfile || !Store.getProfile(this.assignProfile)) {
-      this.assignProfile = P.currentId();
-    }
-    const assignTarget = this.menulist(profileItems, this.assignProfile, (v) => {
-      this.assignProfile = v;
-    });
-    const count = this.h("div", { class: "bac-hint" });
-    this.fill(this.docProfileBox,
-      this.defaultProfileField(),
-      this.hint(S("docProfileSummary")),
-      this.h("div", { class: "bac-checks" },
-        this.checkbox(S("optProfileFilterDefault"), this.SB.setting("profileFilterDefault") === true,
-          v => this.own(() => Store.setSetting("profileFilterDefault", v))),
-        this.hint(S("hintFilterDefault")),
-        this.checkbox(S("optProfileTagColor"), this.SB.setting("profileTagColor") !== false,
-          v => this.own(() => Store.setSetting("profileTagColor", v)).then(() => P.syncTagColors())),
-        this.hint(S("hintTagColor")),
-        this.checkbox(S("optHideProfileTags"), this.SB.setting("hideProfileTags") !== false,
-          v => this.own(() => Store.setSetting("hideProfileTags", v))),
-        this.hint(S("hintHideProfileTags")),
-      ),
-      this.subsection([S("rulesTitle"), S("infoRules")],
-        this.hint(S("rulesIntro")),
-        rows.length
-          ? this.h("div", { class: "bac-rules", role: "list" }, rows)
-          : this.h("div", { class: "bac-hint", text: hasCollections ? S("rulesEmpty") : S("rulesNoCollections") }),
-        this.h("div", { class: "bac-bar" }, addBtn),
-      ),
-      this.subsection(S("assignTitle"),
-        this.hint(S("assignIntro")),
-        count,
-        scope.el,
-        this.field(S("assignTo"), assignTarget),
-        this.h("div", { class: "bac-bar bac-end" }, this.button(S("btnAssignProfile"), () => this.assignProfileTags())),
-      ),
-    );
-    this.Library.countProfileTags().then((n) => {
-      count.textContent = S("profileTagsCount", { n });
-    }).catch(e => this.SB.logError(e));
-  }
-
-  /** Card “Reader toolbar”: switch, warning, descriptions in the statistics. */
-  renderToolbarCard() {
-    const S = (k, a) => this.S(k, a);
-    const SB = this.SB;
-    const set = (key, value) => this.own(() => this.Store.setSetting(key, value));
-    const on = SB.setting("showToolbarButton") !== false;
-    this.setCardSwitch(this.toolbarBox, on, S("optToolbarButton"), async (v) => {
-      await set("showToolbarButton", v);
-      this.renderToolbarCard();
-    });
-    const shared = SB.Profiles.enabled();
-    this.fill(this.toolbarBox,
-      // The warning concerns profiles in one document (“Profile per Document”)
-      on && shared ? this.checkbox(S("optSharedHint"), SB.setting("statsSharedHint") !== false, v => set("statsSharedHint", v)) : null,
-      on && shared ? this.hint(S("hintSharedHint")) : null,
-      on && SB.descriptionsOn()
-        ? this.checkbox(S("optStatsDescriptions"), SB.setting("statsDescriptions") !== false, v => set("statsDescriptions", v))
-        : null,
-      // Not part of the button: stays when the button is off
-      this.checkbox(S("optCenterTools"), SB.setting("centerReaderTools") !== false, v => set("centerReaderTools", v)),
-      this.hint(S("hintCenterTools")),
-    );
-  }
-
-  /** Card “Sidebar”: switch, place of the button, warning, descriptions, own window. */
-  renderSectionCard() {
-    const S = (k, a) => this.S(k, a);
-    const SB = this.SB;
-    const set = (key, value) => this.own(() => this.Store.setSetting(key, value));
-    const on = SB.setting("showItemPaneSection") !== false;
-    this.setCardSwitch(this.sectionBox, on, S("optItemPaneSection"), async (v) => {
-      await set("showItemPaneSection", v);
-      this.renderSectionCard();
-    });
-    const placement = this.menulist(
-      [{ value: "group", label: S("sidenavGroup") }, { value: "separate", label: S("sidenavSeparate") }],
-      SB.setting("sidenavPlacement") === "separate" ? "separate" : "group",
-      v => set("sidenavPlacement", v),
-    );
-    const shared = SB.Profiles.enabled();
-    const desc = on && SB.descriptionsOn();
-    this.fill(this.sectionBox,
-      on ? this.field(S("optSidenavPlacement"), placement) : null,
-      on ? this.hint(S("hintSidenavPlacement")) : null,
-      on && shared ? this.checkbox(S("optSharedHint"), SB.setting("panelSharedHint") !== false, v => set("panelSharedHint", v)) : null,
-      on && shared ? this.hint(S("hintSharedHint")) : null,
-      desc ? this.h("div", { class: "bac-checks" },
-        this.checkbox(S("optSectionDescriptions"), SB.setting("sectionDescriptions") === true, v => set("sectionDescriptions", v)),
-        this.checkbox(S("optPopoutDescriptions"), SB.setting("popoutDescriptions") !== false, v => set("popoutDescriptions", v))) : null,
-      on ? this.h("div", { class: "bac-bar" }, this.button(S("btnOpenPopout"), () => SB.Panel.openPopout())) : null,
-    );
-  }
-
-  /** Card “Descriptions”: switch and where descriptions are shown. */
-  renderDescriptionsCard() {
-    const S = (k, a) => this.S(k, a);
-    const SB = this.SB;
-    const set = (key, value) => this.own(() => this.Store.setSetting(key, value));
-    const on = SB.descriptionsOn();
-    this.setCardSwitch(this.descBox, on, S("optDescriptions"), async (v) => {
-      await set("descriptionsEnabled", v);
-      this.render(); // the color list gets or loses its description fields
-    });
-    this.fill(this.descBox,
-      on ? this.h("div", { class: "bac-hint bac-hint-row", text: S("descriptionsWhere") }) : null,
-    );
   }
 
   /**
@@ -1525,54 +1612,6 @@ BetterAnnotations.PaneController = class {
   }
 
   // --- Export of annotations ------------------------------------------
-
-  renderExport() {
-    const S = (k, a) => this.S(k, a);
-    const SB = this.SB;
-    const set = (key, value) => this.own(() => this.Store.setSetting(key, value));
-    const scope = this.scopeControls("export", () => this.updateExportCount());
-    this.exportScope = scope;
-    const format = SB.setting("exportFormat");
-    const images = this.checkbox(S("optExportImages"), SB.setting("exportImages") !== false, v => set("exportImages", v));
-    images.hidden = format === "csv";
-    // HTML shows the descriptions in the legend at the top
-    const descriptions = this.checkbox(S("optExportDescriptions"), SB.setting("exportDescriptions") === true, v => set("exportDescriptions", v));
-    descriptions.hidden = format === "html" || !SB.descriptionsOn();
-    const formatMenu = this.menulist([
-      { value: "xlsx", label: S("fmtXlsx") },
-      { value: "csv", label: S("fmtCsv") },
-      { value: "html", label: S("fmtHtml") },
-    ], format, (v) => {
-      set("exportFormat", v);
-      images.hidden = v === "csv";
-      descriptions.hidden = v === "html" || !SB.descriptionsOn();
-      formatHint.textContent = S(v === "csv" ? "fmtCsvHint" : v === "html" ? "fmtHtmlHint" : "fmtXlsxHint");
-    });
-    const formatHint = this.h("div", { class: "bac-hint", text: S(format === "csv" ? "fmtCsvHint" : format === "html" ? "fmtHtmlHint" : "fmtXlsxHint") });
-    const sortMenu = this.menulist([
-      { value: "doc", label: S("sortDoc") },
-      { value: "label", label: S("sortLabel") },
-    ], SB.setting("exportSort"), v => set("exportSort", v));
-    const profileMenu = this.profileFilter("export", () => this.updateExportCount());
-    this.exportCount = this.h("div", { class: "bac-hint bac-count" });
-    this.exportBtn = this.button(S("btnExportAnnotations"), () => this.exportAnnotations());
-    this.fill(this.exportBox,
-      scope.el,
-      SB.Profiles.enabled() ? this.field(S("filterProfile"), profileMenu) : null,
-      this.field(S("exportFormat"), formatMenu),
-      formatHint,
-      this.field(S("exportSort"), sortMenu),
-      this.h("div", { class: "bac-checks" },
-        images,
-        descriptions,
-        this.checkbox(S("optExportLabeled"), SB.setting("exportLabeledOnly") === true, (v) => {
-          set("exportLabeledOnly", v).then(() => this.updateExportCount());
-        }),
-      ),
-      this.h("div", { class: "bac-bar" }, this.exportCount, this.h("span", { class: "bac-spacer" }), this.exportBtn),
-    );
-    this.updateExportCount();
-  }
 
   /** Show the number of annotations in the selected area. */
   async updateExportCount() {
@@ -1921,7 +1960,12 @@ BetterAnnotations.PaneController = class {
     }
   }
 
-  /** Popover to replace the color list with a palette. */
+  /**
+   * Menu “Apply Palette…”: an own menu in the look of Zotero's context menus
+   * (design system, “Own menus: standard”). Each entry shows the colors of a
+   * palette in 10 px swatches; the explanation is the tooltip of the button.
+   * Closes on any action outside, on Esc and when the window loses focus.
+   */
   openPaletteMenu(anchor) {
     if (this.popover) {
       this.closePopover();
@@ -1929,72 +1973,90 @@ BetterAnnotations.PaneController = class {
     }
     this.closePicker(false);
     const S = (k, a) => this.S(k, a);
-    const el = this.h("div", { class: "bac-popover", role: "menu" });
-    for (const pal of this.SB.PALETTES) {
-      const swatches = this.h("span", { class: "bac-mini" });
-      for (const c of pal.colors) {
-        const dot = this.h("span");
-        dot.style.background = c;
-        swatches.append(dot);
+    const el = this.h("div", { class: "bac-menu bac-palmenu", role: "menu" });
+    const mini = (colors) => {
+      const box = this.h("span", { class: "bac-mini" });
+      for (let i = 0; i < 12; i++) {
+        const dot = this.h("span", { class: colors[i] ? "" : "bac-mini-free" });
+        if (colors[i]) {
+          dot.style.background = colors[i];
+        }
+        box.append(dot);
       }
-      el.append(this.h("div", {
-        class: "bac-pal-row",
+      return box;
+    };
+    const item = (label, colors, onClick, disabled, tip) => {
+      const b = this.h("button", {
+        class: "bac-mi",
         role: "menuitem",
+        title: tip || null,
+        disabled: disabled || null,
         on: {
           click: () => {
             this.closePopover();
-            this.applyPalette(pal);
+            onClick();
           },
         },
-      }, this.h("span", { class: "bac-pal-title", text: S(pal.key) }), swatches));
+      }, this.h("span", { class: "bac-mi-label", text: label }), mini(colors));
+      el.append(b);
+      return b;
+    };
+    for (const pal of this.SB.PALETTES) {
+      item(S(pal.key), pal.colors, () => this.applyPalette(pal));
     }
     const recent = this.SB.setting("recentColors") || [];
-    const recentDots = this.h("span", { class: "bac-mini" });
-    for (let i = 0; i < 12; i++) {
-      const dot = this.h("span", { class: recent[i] ? "" : "bac-empty-slot" });
-      if (recent[i]) {
-        dot.style.background = recent[i];
-      }
-      recentDots.append(dot);
-    }
-    el.append(this.h("div", {
-      class: "bac-pal-row" + (recent.length ? "" : " bac-disabled"),
-      role: "menuitem",
-      title: recent.length ? null : S("recentEmpty"),
-      on: {
-        click: () => {
-          if (!recent.length) {
-            return;
-          }
-          this.closePopover();
-          this.applyPalette({ colors: recent });
-        },
-      },
-    }, this.h("span", { class: "bac-pal-title", text: S("palRecent") }), recentDots));
-    el.append(this.h("div", { class: "bac-hint bac-pop-hint", text: S("applyPaletteHint") }));
+    el.append(this.h("div", { class: "bac-msep" }));
+    item(S("palRecent"), recent, () => this.applyPalette({ colors: recent }), !recent.length, recent.length ? null : S("recentEmpty"));
     this.root.append(el);
     const rootRect = this.root.getBoundingClientRect();
     const a = anchor.getBoundingClientRect();
     el.style.left = Math.max(0, Math.min(a.left - rootRect.left, rootRect.width - el.offsetWidth)) + "px";
-    el.style.top = (a.top - rootRect.top - el.offsetHeight - 6) + "px";
-    const onDown = (e) => {
-      if (!el.contains(e.target) && !anchor.contains(e.target)) {
-        this.closePopover();
-      }
-    };
+    el.style.top = (a.top - rootRect.top - el.offsetHeight - 4) + "px";
+    const items = [...el.querySelectorAll(".bac-mi:not([disabled])")];
+    items[0]?.focus();
     const onKey = (e) => {
       if (e.key === "Escape") {
+        e.preventDefault();
         this.closePopover();
+        anchor.focus();
+      }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const i = items.indexOf(this.doc.activeElement);
+        items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
       }
     };
-    this.doc.addEventListener("mousedown", onDown, true);
-    this.doc.addEventListener("keydown", onKey, true);
-    this.popover = {
-      el,
-      cleanup: () => {
-        this.doc.removeEventListener("mousedown", onDown, true);
-        this.doc.removeEventListener("keydown", onKey, true);
-      },
+    this.popover = { el, cleanup: this.closeOnOutside(el, anchor, () => this.closePopover(), onKey) };
+  }
+
+  /**
+   * Close a menu or popover on any action outside: a click elsewhere, a
+   * menu opening, the focus moving to another window (design system, “Menus
+   * and popovers”). Returns the function that removes the listeners.
+   */
+  closeOnOutside(el, anchor, close, onKey) {
+    const doc = this.doc;
+    const win = this.win;
+    const onDown = (e) => {
+      if (!el.contains(e.target) && !(anchor && anchor.contains(e.target))) {
+        close();
+      }
+    };
+    const onBlur = () => close();
+    const key = onKey || ((e) => {
+      if (e.key === "Escape") {
+        close();
+      }
+    });
+    doc.addEventListener("mousedown", onDown, true);
+    doc.addEventListener("keydown", key, true);
+    doc.addEventListener("popupshowing", onBlur, true);
+    win.addEventListener("blur", onBlur);
+    return () => {
+      doc.removeEventListener("mousedown", onDown, true);
+      doc.removeEventListener("keydown", key, true);
+      doc.removeEventListener("popupshowing", onBlur, true);
+      win.removeEventListener("blur", onBlur);
     };
   }
 
@@ -2069,8 +2131,9 @@ BetterAnnotations.PaneController = class {
       title: S("tipSwatch", { color: entry.color }),
       "aria-label": S("tipSwatch", { color: entry.color }),
       on: { click: () => this.openPicker(entry, row) },
-    });
-    swatch.style.setProperty("background-color", entry.color, "important");
+    }, this.h("span", { class: "bac-swatch-fill" }));
+    // 16 px swatch inside a 24 px button (design system and WCAG 2.5.8)
+    swatch.style.setProperty("--c", entry.color);
     const input = this.h("input", {
       class: "bac-label" + (entry.label === "" ? " bac-empty" : ""),
       type: "text",
@@ -2099,9 +2162,8 @@ BetterAnnotations.PaneController = class {
       class: "bac-del",
       title: S("tipDelete"),
       "aria-label": S("tipDelete"),
-      text: "✕",
       on: { click: () => this.removeColor(entry.id) },
-    });
+    }, this.SB.Icons.make(this.doc, "close", 14, 1.5));
     // Other profiles with this color, then the annotations with it
     row.append(handle, visible, pos, swatch, labelCol, shared, usage, del);
     return row;
@@ -2265,6 +2327,7 @@ BetterAnnotations.PaneController = class {
     this.setDisabled(this.saveBtn, !dirty);
     this.setDisabled(this.discardBtn, !dirty);
     this.setDisabled(this.addBtn, this.draft.colors.length >= this.SB.MAX_COLORS);
+    this.refreshPreviews();
     for (const del of this.listEl.querySelectorAll(".bac-del")) {
       del.disabled = this.draft.colors.length <= 1;
     }
@@ -2277,7 +2340,7 @@ BetterAnnotations.PaneController = class {
       return;
     }
     const sw = row.querySelector(".bac-swatch");
-    sw.style.setProperty("background-color", entry.color, "important");
+    sw.style.setProperty("--c", entry.color);
     sw.setAttribute("title", this.S("tipSwatch", { color: entry.color }));
     const dup = this.draft.colors.some(c => c !== entry && c.color === entry.color);
     row.classList.toggle("bac-duplicate", dup);
@@ -2314,13 +2377,19 @@ BetterAnnotations.PaneController = class {
     el.style.transition = "none";
     el.style.transform = "translateY(" + deltaY + "px)";
     el.getBoundingClientRect();
-    el.style.transition = "transform 180ms cubic-bezier(.2,.7,.3,1)";
+    const ms = this.SB.animationMs(this.win);
+    if (!ms) {
+      el.style.transition = "";
+      el.style.transform = "";
+      return;
+    }
+    el.style.transition = "transform " + ms + "ms cubic-bezier(.2,.7,.3,1)";
     el.style.transform = "";
     this.SB.setTimeout(() => {
       if (!el.classList.contains("bac-dragging")) {
         el.style.transition = "";
       }
-    }, 200);
+    }, ms + 20);
   }
 
   // -------------------------------------------------------------------
@@ -2387,12 +2456,13 @@ BetterAnnotations.PaneController = class {
       handle.removeEventListener("pointermove", onMove);
       handle.removeEventListener("pointerup", onUp);
       handle.removeEventListener("pointercancel", onUp);
-      row.style.transition = "transform 160ms cubic-bezier(.2,.7,.3,1)";
+      const ms = this.SB.animationMs(this.win);
+      row.style.transition = ms ? "transform " + ms + "ms cubic-bezier(.2,.7,.3,1)" : "";
       row.style.transform = "";
       this.SB.setTimeout(() => {
         row.classList.remove("bac-dragging");
         row.style.transition = "";
-      }, 170);
+      }, ms + 10);
       const order = Array.from(list.children).map(r => r.getAttribute("data-id"));
       this.draft.colors.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
       this.renumber();
@@ -2460,7 +2530,7 @@ BetterAnnotations.PaneController = class {
     this.updateDirty();
     const row = this.rowFor(entry.id);
     if (row) {
-      row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      row.scrollIntoView({ block: "nearest", behavior: this.SB.animationMs(this.win) ? "smooth" : "auto" });
       row.querySelector(".bac-label").focus();
     }
   }
@@ -2488,7 +2558,7 @@ BetterAnnotations.PaneController = class {
     row.style.height = row.offsetHeight + "px";
     row.getBoundingClientRect();
     row.classList.add("bac-removing");
-    this.SB.setTimeout(finish, 190);
+    this.SB.setTimeout(finish, this.SB.animationMs(this.win) + 10);
   }
 
   // -------------------------------------------------------------------
@@ -3094,7 +3164,8 @@ BetterAnnotations.PaneController = class {
       ...importable.map(p => this.button(importable.length > 1 ? S("btnImportFrom", { name: p.name }) : S("btnImportNames"),
         () => this.importConflictNames(p.id))));
     const el = this.h("div", { class: "bac-warning", role: "note" },
-      this.h("div", { class: "bac-warning-text", text: C.warningText(plugins) }),
+      // What is active, then what happens and what to do: one paragraph each
+      this.h("div", { class: "bac-warning-text" }, String(C.warningText(plugins)).split(/\n\n+/).map(t => this.h("p", { text: t }))),
       actions,
       close);
     if (old) {
@@ -3159,7 +3230,8 @@ BetterAnnotations.PaneController = class {
   // Style
   // -------------------------------------------------------------------
   injectStyle() {
-    const css = BetterAnnotations.PREFS_CSS;
+    // Styles of the page, Zotero's context menu (palette menu, preview) and the number of annotations
+    const css = BetterAnnotations.PREFS_CSS + BetterAnnotations.MenuStyle.CSS + BetterAnnotations.COUNT_CSS;
     const style = this.h("style", {});
     style.textContent = css;
     this.root.append(style);
