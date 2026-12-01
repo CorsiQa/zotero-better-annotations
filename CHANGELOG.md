@@ -7,6 +7,13 @@ The project uses [Semantic Versioning](https://semver.org/).
 
 Changes for the next release are collected here. The section is renamed to the version number when the release is published.
 
+### Changed
+- **Look:** the settings follow the family design system “Better for Zotero”, which Better Annotations shares with Better Tabs and Better Reader. Colors of buttons, switches, focus rings and selected states follow Zotero's accent color; menus, popovers and the color picker use one shadow; status labels use Zotero's colors in light and dark mode
+- The settings and the item pane show the small version of the logo, which stays readable at 16 to 20 px
+
+### Fixed
+- The focus ring of the close button in the conflict notice is visible on Windows
+
 ## 1.0.0-beta.2 – 2026-11-18
 
 The main additions are a section in Zotero's item pane, drag and drop of colors, descriptions for labels and a profile per document.

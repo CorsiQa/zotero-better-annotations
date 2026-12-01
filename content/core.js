@@ -283,7 +283,8 @@ var BetterAnnotations = {
         id: this.PANE_ID,
         src: rootURI + "content/preferences.xhtml",
         label: this.S("pluginName"),
-        image: rootURI + "content/icons/icon.svg",
+        // Small version of the logo for 16 to 24 px (design system “Better for Zotero”)
+        image: rootURI + "content/icons/icon-16.svg",
       });
     }
     catch (e) {

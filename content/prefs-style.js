@@ -1,12 +1,16 @@
 /* Better Annotations – styles of the settings page
  *
  * Injected by PaneController.injectStyle(). Colors use Zotero's theme
- * variables, so light and dark mode follow Zotero.
+ * variables, so light and dark mode follow Zotero; everything else comes from
+ * content/design-tokens.js (design system “Better for Zotero”). The only
+ * color values written here are those of the color picker's own field
+ * (black, white and the hues), which are part of the color model.
  */
 
 /* global BetterAnnotations */
 
 BetterAnnotations.PREFS_CSS = `
+${BetterAnnotations.Design.cssVariables("#bac-root")}
 #bac-root { position: relative; max-width: 760px;
   --bac-border: var(--fill-quinary, rgba(127,127,127,.28));
   /* Lines of cards and rows: visible in light and dark mode */
@@ -17,8 +21,9 @@ BetterAnnotations.PREFS_CSS = `
   --bac-muted: var(--fill-secondary, #777);
   --bac-bg: var(--material-background, #fff);
   --bac-raise: var(--material-sidepane, #f6f6f6);
-  --bac-accent: var(--accent-blue, #2e7bd1);
-  --bac-danger: var(--accent-red, #db2c3a); }
+  --bac-danger: var(--accent-red, #db2c3a);
+  /* Zotero's orange for “unsaved”, mixed with the text color so that text and dot keep their contrast in light mode */
+  --bac-unsaved: color-mix(in srgb, var(--accent-orange, #ff8c19) 62%, var(--fill-primary, CanvasText)); }
 #bac-root .bac-section { margin-bottom: 14px; }
 #bac-root .bac-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; }
 #bac-root .bac-bar > button, #bac-root .bac-bar > menulist, #bac-root .bac-logrow > button { margin: 0; }
@@ -30,19 +35,19 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-undone .bac-logtext { opacity: .55; text-decoration: line-through; }
 #bac-root .bac-undone-label { margin: 0; }
 #bac-root .bac-popover { position: absolute; z-index: 20; width: 340px; padding: 6px; border-radius: 6px; box-sizing: border-box;
-  background: var(--bac-raise); border: 1px solid var(--bac-border); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  background: var(--bac-raise); border: 1px solid var(--bac-border); box-shadow: var(--bac-shadow-float); }
 #bac-root .bac-pal-row { display: flex; align-items: center; gap: 10px; padding: 5px 6px; border-radius: 5px; cursor: pointer; }
 #bac-root .bac-pal-row:hover { background: color-mix(in srgb, var(--bac-accent) 14%, transparent); }
 #bac-root .bac-pal-title { width: 6em; flex: none; }
 #bac-root .bac-mini { display: flex; gap: 2px; }
-#bac-root .bac-mini > span { width: 14px; height: 14px; border-radius: 3px; box-sizing: border-box; border: 1px solid rgba(0,0,0,.15); }
+#bac-root .bac-mini > span { width: 14px; height: 14px; border-radius: 3px; box-sizing: border-box; box-shadow: inset 0 0 0 1px var(--bac-swatch-line); }
 #bac-root .bac-pop-hint { margin: 6px 6px 2px; }
 #bac-root .bac-order { justify-content: space-between; }
 #bac-root .bac-order .bac-pal-name { margin: 0; }
 #bac-root .bac-segs { display: inline-flex; border: 1px solid var(--bac-border); border-radius: 6px; overflow: hidden; }
 #bac-root .bac-seg { -moz-appearance: none; appearance: none; border: none; margin: 0; min-width: 0; padding: 2px 9px; font: inherit; font-size: 11px;
   background: transparent; color: inherit; cursor: pointer; }
-#bac-root .bac-seg-on { background: var(--bac-accent); color: #fff; }
+#bac-root .bac-seg-on { background: var(--bac-accent); color: var(--bac-on-accent); }
 #bac-root .bac-palettes { display: flex; flex-direction: column; gap: 6px; }
 #bac-root .bac-profile-menu { min-width: 240px; margin-inline-start: 0; }
 #bac-root .bac-notice { margin: 4px 0 8px; padding: 7px 10px; border-radius: 6px; line-height: 1.4;
@@ -57,7 +62,7 @@ BetterAnnotations.PREFS_CSS = `
   align-items: center; justify-content: center; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 5px;
   background: transparent; color: var(--bac-muted); cursor: default; }
 #bac-root .bac-warning-close:hover { background: color-mix(in srgb, var(--bac-danger) 14%, transparent); }
-#bac-root .bac-warning-close:focus-visible { outline: 2px solid var(--color-focus-border, var(--bac-accent)); outline-offset: -1px; }
+#bac-root .bac-warning-close:focus-visible { outline: 2px solid var(--bac-accent); outline-offset: -1px; }
 #bac-root .bac-list { position: relative; display: flex; flex-direction: column; gap: 3px; }
 #bac-root .bac-row { position: relative; display: flex; align-items: flex-start; gap: 8px; padding: 3px 6px;
   border-radius: 5px; border: 1px solid transparent; background: var(--bac-bg); box-sizing: border-box;
@@ -65,18 +70,18 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-row:hover { border-color: var(--bac-border); }
 #bac-root .bac-row.bac-off .bac-swatch { opacity: .35; }
 #bac-root .bac-row.bac-off .bac-label:not(:focus):not(.bac-empty) { color: var(--bac-muted); text-decoration: line-through; }
-#bac-root .bac-row.bac-dragging { z-index: 5; border-color: var(--bac-accent); box-shadow: 0 8px 22px rgba(0,0,0,.22);
+#bac-root .bac-row.bac-dragging { z-index: 5; border-color: var(--bac-accent); box-shadow: var(--bac-shadow-float);
   background: var(--bac-raise); }
 #bac-root .bac-row.bac-enter { opacity: 0; transform: translateY(-6px); }
 #bac-root .bac-row.bac-removing { opacity: 0; height: 0 !important; padding-top: 0; padding-bottom: 0; margin-top: -3px; overflow: hidden; }
-#bac-root .bac-row.bac-duplicate .bac-swatch { outline: 2px solid #d14; outline-offset: 1px; }
+#bac-root .bac-row.bac-duplicate .bac-swatch { outline: 2px solid var(--bac-danger); outline-offset: 1px; }
 #bac-root .bac-handle { cursor: grab; user-select: none; color: var(--bac-muted); font-size: 16px; line-height: 1; padding: 2px; touch-action: none; }
 #bac-root .bac-dragging .bac-handle { cursor: grabbing; }
 #bac-root .bac-visible { margin: 0; }
 #bac-root .bac-pos { width: 1.5em; text-align: right; color: var(--bac-muted); font-variant-numeric: tabular-nums; font-size: 12px; }
 #bac-root .bac-swatch, #bac-root .bac-preset { -moz-appearance: none !important; appearance: none !important;
   background-image: none !important; padding: 0 !important; margin: 0; cursor: pointer; flex: none; box-sizing: border-box;
-  border: 1px solid rgba(0,0,0,.2) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); min-width: 0; min-height: 0; }
+  border: 0 !important; box-shadow: inset 0 0 0 1px var(--bac-swatch-line); min-width: 0; min-height: 0; }
 #bac-root .bac-swatch { width: 30px; height: 22px; border-radius: 5px; }
 #bac-root .bac-swatch:hover, #bac-root .bac-preset:hover { transform: scale(1.1); }
 #bac-root .bac-label { flex: 1; min-width: 0; font: inherit; height: 24px; min-height: 0; box-sizing: border-box; padding: 0 7px; line-height: 22px; border-radius: 5px; margin: 0;
@@ -107,33 +112,33 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-usage { gap: 2px; font-size: 11px; color: var(--bac-muted); width: 2.6em; margin-inline-start: -4px; text-align: right; font-variant-numeric: tabular-nums; }
 #bac-root .bac-del { -moz-appearance: none; appearance: none; border: none; background: transparent; color: var(--bac-muted);
   cursor: pointer; font-size: 12px; width: 24px; height: 24px; border-radius: 50%; padding: 0; margin: 0; min-width: 0; }
-#bac-root .bac-del:hover:not(:disabled) { background: rgba(220,40,60,.12); color: #d14; }
+#bac-root .bac-del:hover:not(:disabled) { background: color-mix(in srgb, var(--bac-danger) 12%, transparent); color: var(--bac-danger); }
 #bac-root .bac-del:disabled { opacity: .25; cursor: default; }
 #bac-root .bac-actions { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--bac-border); }
 #bac-root .bac-savebar:not(.bac-actions-dirty) { display: none; }
 #bac-root .bac-savebar.bac-actions-dirty { position: sticky; bottom: 0; z-index: 4; flex-wrap: nowrap; margin: 4px 0 0; padding: 8px 15px;
-  border-radius: 6px; background: var(--bac-head); border: 1px solid var(--bac-line); box-shadow: 0 -4px 14px rgba(0,0,0,.12); }
+  border-radius: 6px; background: var(--bac-head); border: 1px solid var(--bac-line); box-shadow: var(--bac-shadow-bar); }
 #bac-root .bac-actions-dirty .bac-spacer { min-width: 0; }
 #bac-root .bac-actions-dirty .bac-status { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#bac-root .bac-actions-dirty .bac-save { -moz-appearance: none; appearance: none; background: var(--bac-accent); color: #fff;
+#bac-root .bac-actions-dirty .bac-save { -moz-appearance: none; appearance: none; background: var(--bac-accent); color: var(--bac-on-accent);
   border: 1px solid transparent; border-radius: 5px; padding: 3px 12px; }
-#bac-root .bac-actions-dirty .bac-save:hover { background: color-mix(in srgb, var(--bac-accent) 85%, #000); }
+#bac-root .bac-actions-dirty .bac-save:hover { filter: brightness(.9); }
 #bac-root .bac-spacer { flex: 1; }
-#bac-root .bac-status { color: #c77700; font-size: 12px; margin-inline-end: 4px; }
+#bac-root .bac-status { color: var(--bac-unsaved); font-size: 12px; margin-inline-end: 4px; }
 #bac-root .bac-hint { color: var(--bac-muted); font-size: 12px; margin: 0 0 6px; line-height: 1.45; }
 #bac-root .bac-path { user-select: text; font-size: 11px; word-break: break-all; }
 #bac-root .bac-picker { position: absolute; z-index: 20; width: 264px; padding: 10px; border-radius: 6px;
-  background: var(--bac-raise); border: 1px solid var(--bac-border); box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  background: var(--bac-raise); border: 1px solid var(--bac-border); box-shadow: var(--bac-shadow-float);
   display: flex; flex-direction: column; gap: 8px; }
 #bac-root .bac-sv { position: relative; height: 140px; border-radius: 6px; cursor: crosshair; touch-action: none;
-  background-image: linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, rgba(255,255,255,0)); }
+  background-image: linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, rgba(255,255,255,0)); } /* design-allow: color model of the picker */
 #bac-root .bac-hue { position: relative; height: 12px; border-radius: 6px; cursor: pointer; touch-action: none;
-  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); } /* design-allow: color model of the picker */
 #bac-root .bac-knob { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
-  border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 1px 3px rgba(0,0,0,.4); pointer-events: none; box-sizing: border-box; }
+  border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 1px 3px rgba(0,0,0,.4); pointer-events: none; box-sizing: border-box; } /* design-allow: color model of the picker */
 #bac-root .bac-hue .bac-knob { top: 50%; }
 #bac-root .bac-prow { display: flex; align-items: center; gap: 6px; }
-#bac-root .bac-preview { display: flex; width: 38px; height: 24px; border-radius: 5px; overflow: hidden; border: 1px solid rgba(0,0,0,.18); flex: none; }
+#bac-root .bac-preview { display: flex; width: 38px; height: 24px; border-radius: 5px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--bac-swatch-line); flex: none; }
 #bac-root .bac-preview > span { flex: 1; }
 #bac-root .bac-hexin { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; padding: 3px 6px; margin: 0;
   border-radius: 5px; border: 1px solid var(--bac-border); background: var(--bac-bg); color: inherit; }
@@ -141,12 +146,12 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-presets { display: grid; grid-template-columns: repeat(12, 18px); gap: 3px; }
 #bac-root .bac-preset { width: 18px; height: 18px; border-radius: 4px; }
 #bac-root .bac-preset.bac-current { outline: 2px solid var(--bac-accent); outline-offset: 1px; }
-#bac-root .bac-warn { color: #d14; font-size: 11px; }
+#bac-root .bac-warn { color: var(--bac-danger); font-size: 11px; }
 #bac-root .bac-native { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 #bac-root { max-width: 820px; }
 #bac-root .bac-header { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 12px; border-radius: 6px;
   border: 1px solid var(--bac-line);
-  background: linear-gradient(135deg, color-mix(in srgb, #ffd400 14%, var(--bac-bg)), color-mix(in srgb, #2ea8e5 12%, var(--bac-bg)) 55%, color-mix(in srgb, #e56eee 12%, var(--bac-bg))); }
+  background: ${BetterAnnotations.Design.headerGradient("var(--bac-bg)")}; }
 #bac-root .bac-logo { width: 46px; height: 46px; flex: none; }
 #bac-root .bac-head-main { flex: 1; min-width: 0; }
 #bac-root .bac-head-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -155,9 +160,12 @@ BetterAnnotations.PREFS_CSS = `
   font-variant-numeric: tabular-nums; }
 #bac-root .bac-badge { font-size: 11px; padding: 1px 8px; border-radius: 10px; font-weight: 600; }
 #bac-root .bac-badge[hidden] { display: none; }
-#bac-root .bac-badge-ok { background: color-mix(in srgb, #2f9e44 18%, transparent); color: #237032; }
-#bac-root .bac-badge-warn { background: color-mix(in srgb, #f08c00 20%, transparent); color: #a35f00; }
-#bac-root .bac-badge-err { background: color-mix(in srgb, #e03131 16%, transparent); color: #b02525; }
+/* Status colors are Zotero's; the text mixes them with the text color, so it stays readable in light and dark mode */
+#bac-root .bac-badge-ok { --bac-st: var(--accent-green, #39bf68); }
+#bac-root .bac-badge-warn { --bac-st: var(--accent-orange, #ff8c19); }
+#bac-root .bac-badge-err { --bac-st: var(--bac-danger); }
+#bac-root .bac-badge-ok, #bac-root .bac-badge-warn, #bac-root .bac-badge-err { background: color-mix(in srgb, var(--bac-st) 18%, transparent);
+  color: color-mix(in srgb, var(--bac-st) 55%, var(--fill-primary, CanvasText)); }
 #bac-root .bac-badge-busy { background: color-mix(in srgb, var(--bac-accent) 16%, transparent); color: var(--bac-accent); }
 #bac-root .bac-tagline { color: var(--bac-muted); margin-top: 3px; }
 #bac-root .bac-head-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
@@ -169,8 +177,8 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-tab { -moz-appearance: none; appearance: none; flex: 1; margin: 0; min-width: 0; padding: 6px 10px; border: none; border-radius: 4px;
   background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #bac-root .bac-tab:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
-#bac-root .bac-tab-on { background: var(--bac-bg); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
-#bac-root .bac-tab-dirty::after { content: " ●"; color: #c77700; }
+#bac-root .bac-tab-on { background: var(--bac-bg); font-weight: 600; box-shadow: var(--bac-shadow-raise); }
+#bac-root .bac-tab-dirty::after { content: " ●"; color: var(--bac-unsaved); }
 #bac-root .bac-panel[hidden] { display: none; }
 /* Cards: framed all around, radius 6px (sections in Zotero's settings); head in a light gray
    with title, “i” and a short description; rows with lines across the width */
@@ -242,7 +250,7 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-info:focus-visible { outline: 2px solid var(--bac-accent); outline-offset: 1px; }
 #bac-root .bac-info-pop { display: none; position: fixed; z-index: 1000; width: 330px; padding: 10px 12px;
   border-radius: 6px; background: var(--bac-raise); color: var(--fill-primary, CanvasText); border: 1px solid var(--bac-border);
-  box-shadow: 0 6px 20px rgba(0,0,0,.22); font: 12px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; font-style: normal; font-weight: normal;
+  box-shadow: var(--bac-shadow-float); font: 12px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; font-style: normal; font-weight: normal;
   cursor: default; white-space: normal; text-align: left; }
 #bac-root .bac-info:hover .bac-info-pop, #bac-root .bac-info:focus .bac-info-pop { display: block; }
 #bac-root .bac-info-par { display: block; white-space: pre-line; }
@@ -263,7 +271,7 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 #bac-root .bac-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 4px; border-radius: 10px; font-size: 11px;
   border: 1px solid var(--bac-border); background: var(--bac-raise); }
-#bac-root .bac-chip-dot { width: 10px; height: 10px; border-radius: 3px; flex: none; border: 1px solid rgba(0,0,0,.15); }
+#bac-root .bac-chip-dot { width: 10px; height: 10px; border-radius: 3px; flex: none; box-shadow: inset 0 0 0 1px var(--bac-swatch-line); }
 #bac-root .bac-tpl-actions { margin: auto 0 0; padding: 0; }
 #bac-root .bac-community { margin: 10px 0 0; padding: 0; }
 #bac-root .bac-notice-top { margin: 0 0 10px; }
@@ -291,9 +299,9 @@ BetterAnnotations.PREFS_CSS = `
   transition: background-color .12s ease; }
 #bac-root .bac-switch:hover { background: color-mix(in srgb, var(--fill-primary, #000) 16%, var(--material-background, #fff)); }
 #bac-root .bac-switch-knob { position: absolute; top: 1px; inset-inline-start: 1px; width: 13px; height: 13px; border-radius: 50%;
-  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: inset-inline-start .12s ease; }
+  background: var(--bac-on-accent); box-shadow: var(--bac-shadow-knob); transition: inset-inline-start .12s ease; }
 #bac-root .bac-switch[aria-checked="true"] { background: var(--bac-accent); border-color: var(--bac-accent); }
-#bac-root .bac-switch[aria-checked="true"]:hover { background: color-mix(in srgb, var(--bac-accent) 88%, #000); }
+#bac-root .bac-switch[aria-checked="true"]:hover { filter: brightness(.92); }
 #bac-root .bac-switch[aria-checked="true"] .bac-switch-knob { inset-inline-start: 14px; }
 #bac-root .bac-switch:focus-visible { outline: 2px solid var(--bac-accent); outline-offset: 2px; }
 /* A card that is off: only head and description, the title muted */

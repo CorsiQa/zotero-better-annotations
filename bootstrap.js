@@ -24,6 +24,8 @@ async function startup({ id, version, rootURI }, reason) {
   }
   try {
     Services.scriptloader.loadSubScript(rootURI + "content/core.js");
+    Services.scriptloader.loadSubScript(rootURI + "content/design-tokens.js");
+    Services.scriptloader.loadSubScript(rootURI + "content/family.js");
     for (const lang of ["en", "de", "es", "fr", "it", "ja", "pl", "pt", "ru", "zh", "zh-TW"]) {
       try {
         Services.scriptloader.loadSubScript(rootURI + "content/locale/" + lang + ".js");

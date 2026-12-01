@@ -139,8 +139,9 @@ BetterAnnotations.Panel = {
       return;
     }
     const args = JSON.stringify({ label: SB.S("pluginName") });
-    const icon = SB.rootURI + "content/icons/labels.svg";
-    const darkIcon = SB.rootURI + "content/icons/labels-dark.svg";
+    // Small version of the logo (16 to 24 px); its light card works in dark mode as well
+    const icon = SB.rootURI + "content/icons/icon-16.svg";
+    const darkIcon = icon;
     try {
       this._sectionKey = Zotero.ItemPaneManager.registerSection({
         paneID: "labels",
