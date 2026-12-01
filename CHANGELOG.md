@@ -7,12 +7,25 @@ The project uses [Semantic Versioning](https://semver.org/).
 
 Changes for the next release are collected here. The section is renamed to the version number when the release is published.
 
+### New
+- **Page “General”** with the cards “Timing and Animations” and “Menus”. One delay applies to everything that appears on hover (labels of colors, statistics); animations can be switched off or shortened. Each entry the plugin adds to Zotero's menus can be switched off on its own
+- **Advanced settings:** a switch at the top shows fine values and rare variants in every card, set apart by a colored line. While it is off, a dot shows hidden values that differ from their defaults
+- **Reset** for each card (↺) and for each page. Switches that change your library (“Profile per Document”, “Labels as Tags”) are never reset
+- **Preview** on the pages “Appearance” and “General”: selection popup, context menu and toolbar button with the colors of the profile you edit. Pointing at a part names the cards that set it; a click goes there
+- **More Plugins** on the page “About”: the other plugins of the family “Better for Zotero”
+
 ### Changed
 - **Look:** the settings follow the family design system “Better for Zotero”, which Better Annotations shares with Better Tabs and Better Reader. Colors of buttons, switches, focus rings and selected states follow Zotero's accent color; menus, popovers and the color picker use one shadow; status labels use Zotero's colors in light and dark mode
 - The settings and the item pane show the small version of the logo, which stays readable at 16 to 20 px
+- **Pages:** the tab “Advanced” is gone. “Descriptions” and “Profile per Document” are on “Colors and Profiles”, “Labels as Tags” is on “Library”. Each card has one line of description; longer explanations are in its “i”
+- **Controls:** short choices as segments, durations as sliders, swatches at 16 px with a larger click area, the chosen palette color with a check mark, the palette menu in the style of Zotero's context menu, notices in paragraphs
+- The labels in the selection popup appear after the delay under General → Timing and Animations; this replaces “Show labels immediately”. “Customize Annotations…” can be switched off separately in the context menu of an annotation and in the color menu of the toolbar. Your previous choices are taken over
+- The statistics of the toolbar button and the submenu “More Colors” wait for the pointer as long as set under “Hide after”; the statistics close when the focus moves to another window
+- Before the settings are converted to the new structure, the plugin saves a copy as profiles.before-v5.json in its data folder
 
 ### Fixed
 - The focus ring of the close button in the conflict notice is visible on Windows
+- The dialog about another plugin for annotation colors and the closed warning in the settings no longer return after every restart
 
 ## 1.0.0-beta.2 – 2026-11-18
 
