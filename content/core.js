@@ -319,10 +319,17 @@ var BetterAnnotations = {
     return entry && entry[2] ? entry[2] : "en-US";
   },
 
-  /** Get a translated string; {placeholders} are replaced. */
+  /**
+   * Get a translated string; {placeholders} are replaced. Texts shared by the
+   * family (content/family-strings.js) come from the family UI kit.
+   */
   S(key, args) {
     const table = this.STRINGS[this.lang] || this.STRINGS.en;
-    let text = key in table ? table[key] : (this.STRINGS.en[key] ?? key);
+    let text = key in table ? table[key] : this.STRINGS.en[key];
+    if (text === undefined) {
+      text = this.Kit ? this.Kit.text(this.lang, key, table.pluginName || this.STRINGS.en.pluginName) : undefined;
+    }
+    text ??= key;
     if (args && typeof text === "string") {
       for (const [k, v] of Object.entries(args)) {
         text = text.split("{" + k + "}").join(String(v));
@@ -766,6 +773,10 @@ var BetterAnnotations = {
     }
   },
 };
+
+// Namespace of the family UI kit (content/family-ui.js, shared by all plugins of “Better for Zotero”)
+var FamilyHost = BetterAnnotations;
+BetterAnnotations.KIT_PREFIX = "bac";
 
 // -------------------------------------------------------------------------
 // Icons: one set of line icons for the whole plugin (UI guidelines 7.6)

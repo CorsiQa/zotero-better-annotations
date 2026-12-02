@@ -61,6 +61,14 @@ jobs:
         if: steps.version.outputs.new == 'true'
         run: node scripts/check-design.mjs
 
+      - name: Check the family kit
+        if: steps.version.outputs.new == 'true'
+        run: node scripts/check-family-kit.mjs
+
+      - name: Check code (undeclared names)
+        if: steps.version.outputs.new == 'true'
+        run: npx --yes eslint@9 .
+
       - name: Build
         if: steps.version.outputs.new == 'true'
         run: node scripts/build.mjs

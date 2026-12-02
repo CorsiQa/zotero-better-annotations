@@ -427,7 +427,7 @@ BetterAnnotations.PaneController = class {
         this.h("div", { class: "bac-bar bac-end bac-tpl-actions" }, this.button(S("btnUseTemplate"), () => this.useTemplate(t))),
       );
     });
-    return this.h("div", { class: "bac-library" },
+    return this.h("div", { class: "bac-library bac-norow" },
       this.h("div", { class: "bac-library-title", text: S("libraryTitle") }),
       this.h("div", { class: "bac-hint", text: S("libraryIntro") }),
       this.h("div", { class: "bac-tpl-grid" }, cards),
@@ -3231,7 +3231,9 @@ BetterAnnotations.PaneController = class {
   // -------------------------------------------------------------------
   injectStyle() {
     // Styles of the page, Zotero's context menu (palette menu, preview) and the number of annotations
-    const css = BetterAnnotations.PREFS_CSS + BetterAnnotations.MenuStyle.CSS + BetterAnnotations.COUNT_CSS;
+    // Frame and menus of the family UI kit, then this plugin's own parts
+    const Kit = BetterAnnotations.Kit;
+    const css = Kit.css() + BetterAnnotations.PREFS_CSS + Kit.menuCSS() + BetterAnnotations.COUNT_CSS;
     const style = this.h("style", {});
     style.textContent = css;
     this.root.append(style);

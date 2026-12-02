@@ -46,6 +46,12 @@ jobs:
       - name: Check design rules
         run: node scripts/check-design.mjs
 
+      - name: Check the family kit
+        run: node scripts/check-family-kit.mjs
+
+      - name: Check code (undeclared names)
+        run: npx --yes eslint@9 .
+
       - name: Build
         run: node scripts/build.mjs
 

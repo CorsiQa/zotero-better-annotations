@@ -215,52 +215,18 @@ BetterAnnotations.Design = {
    */
   HEADER_STOPS: [["zotero-yellow", 14, null], ["zotero-blue", 12, 55], ["zotero-magenta", 12, null]],
 
-  /**
-   * Values the design system prescribes in its text rather than as tokens
-   * (“Settings and controls”). Kept here so that the styles contain no
-   * color values of their own.
-   */
-  UI: Object.freeze({
-    // Thin inner line of color swatches, so light colors stay visible; darker on hover
-    swatchLine: "rgba(0,0,0,.15)",
-    swatchLineHover: "rgba(0,0,0,.4)",
-    // Text and knob on a surface filled with the accent color
-    onAccent: "var(--accent-white, #fff)",
-    // Accent color of Zotero; never --color-focus-border alone (white on Windows)
-    accent: "var(--color-accent, var(--accent-blue, #4072e5))",
-    // Shadows of elements that are raised but do not float (selected tab,
-    // knob of a switch, the save bar at the bottom); floating elements use
-    // the token shadow-float
-    raise: "0 1px 3px rgba(0,0,0,.15)",
-    knob: "0 1px 2px rgba(0,0,0,.3)",
-    bar: "0 -4px 14px rgba(0,0,0,.12)",
-    // Own tooltips (labels in the selection popup, preview): smaller than
-    // floating menus (design system, “Tooltips”)
-    tip: "0 4px 12px rgba(0,0,0,.18)",
-  }),
+  /** Values of the design system that are no tokens: from the family UI kit (content/family-ui.js). */
+  get UI() {
+    return BetterAnnotations.Kit.UI;
+  },
 
   color(name, theme = "light") {
     const c = DESIGN_SHARED.color[name] || DESIGN_PLUGIN.color[name];
     return c ? c[theme] : null;
   },
 
-  /** CSS background of the settings header; bg is a CSS color or variable. */
+  /** CSS background of the settings header (family UI kit). */
   headerGradient(bg) {
-    const stops = this.HEADER_STOPS.map(([name, pct, pos]) =>
-      `color-mix(in srgb, ${this.color(name)} ${pct}%, ${bg})${pos ? " " + pos + "%" : ""}`);
-    return `linear-gradient(135deg, ${stops.join(", ")})`;
-  },
-
-  /** Shared values as CSS custom properties (--bac-…) for a selector. */
-  cssVariables(selector) {
-    const r = DESIGN_SHARED.radius;
-    const s = DESIGN_SHARED.space;
-    const ui = this.UI;
-    return `${selector} { --bac-radius-sm: ${r["radius-sm"]}; --bac-radius-pill: ${r["radius-pill"]}; --bac-radius-md: ${r["radius-md"]};
-  --bac-space-1: ${s["space-1"]}; --bac-space-2: ${s["space-2"]}; --bac-space-4: ${s["space-4"]};
-  --bac-shadow-float: ${DESIGN_SHARED.shadow["shadow-float"]};
-  --bac-swatch-line: ${ui.swatchLine}; --bac-swatch-line-hover: ${ui.swatchLineHover}; --bac-on-accent: ${ui.onAccent};
-  --bac-accent: ${ui.accent}; --bac-shadow-raise: ${ui.raise}; --bac-shadow-knob: ${ui.knob}; --bac-shadow-bar: ${ui.bar};
-  --bac-shadow-tip: ${ui.tip}; --bac-ink: ${DESIGN_SHARED.color.ink.light}; }`;
+    return BetterAnnotations.Kit.headerGradient(bg);
   },
 };
