@@ -69,12 +69,12 @@ var BetterAnnotations = {
    */
   SCHEMA: {
     language: { def: "auto", type: "lang" },
-    // Colors and Profiles → Descriptions
+    // Profiles → Descriptions
     descriptionsEnabled: { def: false, type: "bool" },
     sectionDescriptions: { def: true, type: "bool" },
     popoutDescriptions: { def: true, type: "bool" },
     statsDescriptions: { def: false, type: "bool" },
-    // Colors and Profiles → Profile per Document
+    // Profiles → Profile (applies to: all documents, each document)
     profilesPerDocument: { def: false, type: "bool" },
     profileFilterDefault: { def: false, type: "bool" },
     hideProfileTags: { def: true, type: "bool", advanced: true },
@@ -86,7 +86,7 @@ var BetterAnnotations = {
     showPopupButton: { def: true, type: "bool" },
     // Appearance → Context Menu and Color Menu
     menuLimit: { def: 8, type: "int", min: 1, max: 20 },
-    // Appearance → Section in the Item Pane
+    // Appearance → Section in the Item Pane (A31: Zotero's name of the pane)
     showItemPaneSection: { def: true, type: "bool" },
     sidenavPlacement: { def: "group", type: "enum", values: ["group", "separate"], advanced: true },
     panelSharedHint: { def: true, type: "bool", advanced: true },
@@ -100,14 +100,14 @@ var BetterAnnotations = {
     tagPrefix: { def: "", type: "string", max: 40, advanced: true },
     // Area of recoloring, export and assignment (input of the actions, not reset by ↺)
     scopeSubcollections: { def: true, type: "bool", internal: true },
-    // Export
+    // Library → Export
     exportFormat: { def: "xlsx", type: "enum", values: ["xlsx", "csv", "html"] },
     exportSort: { def: "doc", type: "enum", values: ["doc", "label"] },
     exportImages: { def: true, type: "bool" },
     exportDescriptions: { def: true, type: "bool" },
     exportLabeledOnly: { def: false, type: "bool" },
-    // General → Timing and Animations: one delay for everything that appears on hover
-    hoverDelay: { def: 250, type: "int", min: 0, max: 1000 },
+    // General → Timing and Animations: one delay for everything that appears on hover (advanced, decision E6)
+    hoverDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
     delaysSeparate: { def: false, type: "bool", advanced: true },
     tooltipDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
     statsDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
@@ -116,18 +116,18 @@ var BetterAnnotations = {
     animationDuration: { def: 120, type: "int", min: 50, max: 400, advanced: true },
     // Animate even if the system asks for reduced motion (a notice says so once)
     ignoreReducedMotion: { def: true, type: "bool" },
-    // General → Menus: every entry the plugin adds to Zotero's menus
-    menuAnnotationCustomize: { def: true, type: "bool" },
-    menuColorCustomize: { def: true, type: "bool" },
-    menuSectionPopout: { def: true, type: "bool" },
-    menuSectionPlacement: { def: true, type: "bool" },
-    menuSectionRemove: { def: true, type: "bool" },
+    // General → Menus (advanced card): every entry the plugin adds to Zotero's menus
+    menuAnnotationCustomize: { def: true, type: "bool", advanced: true },
+    menuColorCustomize: { def: true, type: "bool", advanced: true },
+    menuSectionPopout: { def: true, type: "bool", advanced: true },
+    menuSectionPlacement: { def: true, type: "bool", advanced: true },
+    menuSectionRemove: { def: true, type: "bool", advanced: true },
     // States switched at the element itself
     keepToolColor: { def: true, type: "bool", view: true },
     panelShowOthers: { def: false, type: "bool", view: true }, // item pane: also list the other profiles of the document
     paletteOrder: { def: "rainbow", type: "enum", values: ["rainbow", "zotero"], view: true },
     // Internal
-    uiTab: { def: "colors", type: "enum", values: ["colors", "display", "library", "export", "general", "about"], internal: true },
+    uiTab: { def: "profiles", type: "enum", values: ["profiles", "display", "library", "general", "about"], internal: true },
     uiAdvanced: { def: false, type: "bool", internal: true },
     recentColors: { def: [], type: "colors", internal: true },
     tipProfilesShown: { def: false, type: "bool", internal: true },
@@ -1031,10 +1031,14 @@ BetterAnnotations.Store = {
         s.delaysSeparate = true;
         s.tooltipDelay = 500;
       }
-      // The tab “Advanced” no longer exists; its functions are on the pages of their family
-      if (s.uiTab === "advanced") {
-        s.uiTab = "colors";
-      }
+    }
+    // Pages of 1.0.0-beta.3 (only the page shown last, no setting): the tab “Advanced”
+    // no longer exists, “Colors and Profiles” is “Profiles”, “Export” is part of “Library”
+    if (s.uiTab === "colors" || s.uiTab === "advanced") {
+      s.uiTab = "profiles";
+    }
+    else if (s.uiTab === "export") {
+      s.uiTab = "library";
     }
     for (const key of Object.keys(SB.SCHEMA)) {
       const v = SB.cleanSetting(key, s[key]);

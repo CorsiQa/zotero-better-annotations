@@ -48,7 +48,6 @@ async function startup({ id, version, rootURI }, reason) {
     Services.scriptloader.loadSubScript(rootURI + "content/color-picker.js");
     Services.scriptloader.loadSubScript(rootURI + "content/prefs-ui.js");
     Services.scriptloader.loadSubScript(rootURI + "content/prefs-pages.js");
-    Services.scriptloader.loadSubScript(rootURI + "content/preview.js");
     await BetterAnnotations.startup({ id, version, rootURI });
   }
   catch (e) {

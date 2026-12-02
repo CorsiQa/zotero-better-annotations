@@ -94,7 +94,7 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-status { color: var(--bac-unsaved); font-size: 12px; margin-inline-end: 4px; }
 
 /* ---- Palette menu and template library --------------------------------------- */
-/* Zotero's context menu (menu-style.js), placed above its button; each palette with its colors at 10 px */
+/* Zotero's context menu (family-ui.js), placed above its button; each palette with its colors at 10 px */
 #bac-root .bac-palmenu { position: absolute; z-index: 20; width: max-content; min-width: 220px; }
 #bac-root .bac-palmenu .bac-mi { gap: 16px; }
 #bac-root .bac-mini { display: flex; gap: 2px; flex: none; }

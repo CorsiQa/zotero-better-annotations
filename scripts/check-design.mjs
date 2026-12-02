@@ -18,7 +18,7 @@ const root = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "
 const all = process.argv.includes("--all");
 
 // Files that follow the design system already; more are added with each step of the migration
-const CHECKED = ["content/prefs-style.js", "content/prefs-ui.js", "content/prefs-pages.js", "content/preview.js",
+const CHECKED = ["content/prefs-style.js", "content/prefs-ui.js", "content/prefs-pages.js",
   "content/color-picker.js", "content/family-ui.js", "content/panel.js", "content/reader.js", "content/profiles.js"];
 // Data, not styles: palettes, logos, generated tokens
 const SKIP = ["content/design-tokens.js", "content/family.js", "content/core.js", "content/templates.js", "content/export.js"];

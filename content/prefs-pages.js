@@ -1,17 +1,17 @@
 /* Better Annotations – settings page: content of the pages
  *
  * Structure of the design system “Better for Zotero” (settings-ui.md,
- * “Structure of the settings”), agreed on 2026-12-01: Colors and Profiles,
- * Appearance, Library, Export, General, About. A page is a family of
- * functions, a card one function with its switch in the head. Inside a
- * card: the main choice first, then the options that depend on it, at the
- * end the block “Advanced” (keys with advanced: true in SB.SCHEMA). Every
- * card with settings has ↺; every function page ends with “Reset This Page
- * to Defaults…”.
+ * “Structure of the settings”), agreed on 2026-12-01 and revised on
+ * 2026-12-02 (roadmap 1.0.0-beta.3, E3): Profiles, Appearance, Library,
+ * General, About. A page is a family of functions, a card one function with
+ * its switch in the head. Inside a card: the main choice first, then the
+ * options that depend on it, at the end the block “Advanced” (keys with
+ * advanced: true in SB.SCHEMA). Every card with settings has ↺; every
+ * function page ends with “Reset Page…”. No preview: the plugin changes
+ * little of Zotero's look (decision E5).
  *
- * Page structure and the cards “Timing and Animations”, “Menus” and “More
- * Plugins” adapted from Better Tabs (content/prefs-pages.js and
- * content/prefs-ui.js, commit 6f3538e).
+ * Cards “Timing and Animations”, “Menus” and “More Plugins” adapted from
+ * Better Tabs (content/prefs-pages.js and content/prefs-ui.js, commit 6f3538e).
  */
 
 /* global Zotero, BetterAnnotations */
@@ -20,17 +20,14 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
   renderPage(id, panel) {
     this._pageKeys = new Set();
     switch (id) {
-      case "colors":
-        this.renderColorsPage(panel);
+      case "profiles":
+        this.renderProfilesPage(panel);
         break;
       case "display":
         this.renderDisplayPage(panel);
         break;
       case "library":
         this.renderLibraryPage(panel);
-        break;
-      case "export":
-        this.renderExportPage(panel);
         break;
       case "general":
         this.renderGeneralPage(panel);
@@ -50,9 +47,15 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     this._pageKeys = null;
   },
 
-  // --- Page “Colors and Profiles” -------------------------------------------
+  // --- Page “Profiles” ---------------------------------------------------------
 
-  renderColorsPage(panel) {
+  /**
+   * Profile (choose, manage, whether it applies to all documents or each
+   * document on its own, with the default profile and the rules for
+   * collections), Annotations (colors and labels of the profile),
+   * Descriptions.
+   */
+  renderProfilesPage(panel) {
     const S = (k, a) => this.S(k, a);
     const SB = this.SB;
     const profileItems = [{ value: "standard", label: S("presetZotero") }];
@@ -67,7 +70,8 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     const perDocument = SB.Profiles.enabled();
     // Buttons wrap only in groups that belong together
     const group = (...items) => this.h("span", { class: "bac-group" }, ...items);
-    panel.append(this.card(S("secProfile"), S(perDocument ? "infoProfilePerDoc" : "infoProfile"), S(perDocument ? "cardProfilePerDoc" : "cardProfile"),
+    this.docProfileBox = this.h("div");
+    const profile = this.card(S("secProfile"), S(perDocument ? "infoProfilePerDoc" : "infoProfile"), S(perDocument ? "cardProfilePerDoc" : "cardProfile"),
       // Choosing and managing profiles: one row, even if it wraps
       this.h("div", { class: "bac-stack" },
         this.h("div", { class: "bac-bar bac-profile-row" },
@@ -90,9 +94,12 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
         ),
       ),
       this.isPreset() ? this.hint(S("presetInfo", { name: this.draft.name })) : null,
-      perDocument ? this.hint(S("profilePerDocHint")) : null,
       this.libraryOpen ? this.renderLibrary() : null,
-    ));
+      // Applies to all documents or each document (writes tags: ↺ never changes it)
+      this.docProfileBox,
+    );
+    this.withReset(profile, ["profileFilterDefault", "hideProfileTags", "profileTagColor"]);
+    panel.append(profile);
 
     this.listEl = this.h("div", { class: "bac-list", role: "list" });
     this.renderList();
@@ -109,16 +116,11 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       ),
     ));
 
-    // Functions that are off after the installation; their switch is a basic setting
+    // Off after the installation: description fields appear only once it is on
     this.descBox = this.h("div");
     const desc = this.card(S("secDescriptions"), S("infoDescriptionsCard"), S("descriptionsIntro"), this.descBox);
     this.withReset(desc, ["descriptionsEnabled", "sectionDescriptions", "popoutDescriptions", "statsDescriptions"], { switchKey: "descriptionsEnabled" });
-    this.docProfileBox = this.h("div");
-    const docProfile = this.card(S("secDocProfile"), S("infoDocProfile"), S("docProfileIntro"), this.docProfileBox);
-    // Turning “Profile per Document” on or off writes tags: ↺ resets only its options
-    this.withReset(docProfile, ["profilesPerDocument", "profileFilterDefault", "hideProfileTags", "profileTagColor"],
-      { switchKey: "profilesPerDocument", dataSwitch: true });
-    panel.append(desc, docProfile);
+    panel.append(desc);
     this.renderDescriptionsCard();
     this.renderDocProfiles();
   },
@@ -156,14 +158,25 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     }
   },
 
-  /** Card for profiles per document and per collection (rules). */
+  /**
+   * Part of the card “Profile”: whether the profile applies to all documents
+   * or each document remembers its own (“Profile per Document”), and with
+   * the latter the default profile, the filter and the rules for collections.
+   * Turning it on or off writes tags and asks first; ↺ leaves it alone.
+   */
   renderDocProfiles() {
     const S = (k, a) => this.S(k, a);
     const Store = this.Store;
     const P = this.SB.Profiles;
-    this.setCardSwitch(this.docProfileBox, P.enabled(), S("optProfilesPerDocument"), v => this.onProfilesToggle(v));
-    if (!P.enabled()) {
-      this.fill(this.docProfileBox);
+    const on = P.enabled();
+    const scopeRow = this.field(S("optProfileScope"), this.keyed(this.segments([
+      { value: "all", label: S("profileScopeAll"), tooltip: S("profileScopeAllTip") },
+      { value: "each", label: S("profileScopeEach"), tooltip: S("profileScopeEachTip") },
+    ], on ? "each" : "all", v => this.onProfilesToggle(v === "each"), S("optProfileScope").replace(/:\s*$/, "")), "profilesPerDocument"),
+    S("infoDocProfile"));
+    if (!on) {
+      this.fill(this.docProfileBox, scopeRow);
+      this.renderAssign();
       return;
     }
     const profiles = Store.listForMenu();
@@ -249,18 +262,9 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       rules.push({ id: this.SB.uid("r"), lib, key, profileId: Store.getProfile(this.baseId) ? this.baseId : P.defaultId(), sub: true });
       saveRules();
     }, { disabled: !hasCollections });
-    // Assign annotations without a profile tag in an area
-    const scope = this.scopeControls("assign", () => {});
-    this.assignScope = scope;
-    if (!this.assignProfile || !Store.getProfile(this.assignProfile)) {
-      this.assignProfile = P.currentId();
-    }
-    const assignTarget = this.menulist(profileItems, this.assignProfile, (v) => {
-      this.assignProfile = v;
-    });
-    const count = this.h("div", { class: "bac-hint" });
-    // Order of the card: main choice (default profile), options that depend on it, rules, assignment, block “Advanced”
+    // Order: scope, default profile, filter, rules, block “Advanced”
     this.fill(this.docProfileBox,
+      scopeRow,
       this.defaultProfileField(),
       this.hint(S("docProfileSummary")),
       this.h("div", { class: "bac-checks" },
@@ -273,13 +277,6 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
           : this.h("div", { class: "bac-hint", text: hasCollections ? S("rulesEmpty") : S("rulesNoCollections") }),
         this.h("div", { class: "bac-bar" }, addBtn),
       ),
-      this.subsection(S("assignTitle"),
-        this.hint(S("assignIntro")),
-        count,
-        scope.el,
-        this.field(S("assignTo"), assignTarget),
-        this.h("div", { class: "bac-bar bac-end" }, this.button(S("btnAssignProfile"), () => this.assignProfileTags())),
-      ),
       this.advanced(
         this.h("div", { class: "bac-checks" },
           this.check("hideProfileTags", "optHideProfileTags"),
@@ -287,6 +284,44 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
           this.check("profileTagColor", "optProfileTagColor", { after: () => P.syncTagColors().catch(e => this.SB.logError(e)) }),
           this.hint(S("hintTagColor"))),
       ),
+    );
+    this.renderAssign();
+  },
+
+  /**
+   * Card “Assign Profile” (page Library): gives annotations without a
+   * profile tag in an area the tag of a profile. Only with “each document”.
+   */
+  renderAssign() {
+    const card = this.assignBox && this.assignBox.closest(".bac-card");
+    if (!card) {
+      return;
+    }
+    const S = (k, a) => this.S(k, a);
+    const Store = this.Store;
+    const P = this.SB.Profiles;
+    card.hidden = !P.enabled();
+    if (!P.enabled()) {
+      this.fill(this.assignBox);
+      return;
+    }
+    const profileItems = Store.listForMenu().map(p => ({ value: p.id, label: p.name }));
+    const scope = this.scopeControls("assign", () => {});
+    this.assignScope = scope;
+    if (!this.assignProfile || !Store.getProfile(this.assignProfile)) {
+      this.assignProfile = P.currentId();
+    }
+    const assignTarget = this.menulist(profileItems, this.assignProfile, (v) => {
+      this.assignProfile = v;
+    });
+    const count = this.h("div", { class: "bac-hint" });
+    this.fill(this.assignBox,
+      scope.el,
+      this.field(S("assignTo"), assignTarget),
+      this.h("div", { class: "bac-bar" },
+        count,
+        this.h("span", { class: "bac-spacer" }),
+        this.button(S("btnAssignProfile"), () => this.assignProfileTags())),
     );
     this.Library.countProfileTags().then((n) => {
       count.textContent = S("profileTagsCount", { n });
@@ -298,8 +333,6 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
   renderDisplayPage(panel) {
     const S = (k, a) => this.S(k, a);
     const SB = this.SB;
-    panel.append(this.previewCard());
-
     const fixed = SB.setting("popupLayout") === "fixed";
     const popup = this.card(S("secPopup"), S("infoPopup"), S("cardPopup"),
       this.field(S("optPopupLayout"), this.seg("popupLayout", [
@@ -331,13 +364,13 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     const center = this.card(S("secCenterTools"), S("hintCenterTools"), S("cardCenterTools"), this.centerBox);
     this.withReset(center, ["centerReaderTools"], { switchKey: "centerReaderTools" });
 
-    panel.append(popup, menu, section, toolbar, center);
+    panel.append(popup, menu, toolbar, center, section);
     this.renderSectionCard();
     this.renderToolbarCard();
     this.renderCenterCard();
   },
 
-  /** Card “Section in the Item Pane”: switch, separate window, place of the button, warning. */
+  /** Card “Section in the Item Pane”: switch, place of the button, warning. The separate window opens from the section. */
   renderSectionCard() {
     const S = (k, a) => this.S(k, a);
     const SB = this.SB;
@@ -348,7 +381,6 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     });
     const shared = SB.Profiles.enabled();
     this.fill(this.sectionBox,
-      on ? this.h("div", { class: "bac-bar" }, this.button(S("btnOpenPopout"), () => SB.Panel.openPopout())) : null,
       on ? this.advanced(
         this.field(S("optSidenavPlacement"), this.seg("sidenavPlacement", [
           { value: "group", label: S("sidenavGroup") },
@@ -391,22 +423,26 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
   renderLibraryPage(panel) {
     const S = (k, a) => this.S(k, a);
     this.recolorBox = this.h("div");
+    this.assignBox = this.h("div");
+    this.exportBox = this.h("div");
     this.tagsBox = this.h("div");
-    this.backupBox = this.h("div");
-    this.historyBox = this.h("div");
+    const assign = this.card(S("secAssign"), S("infoAssign"), S("assignIntro"), this.assignBox);
+    const exportCard = this.card(S("secExport"), S("infoExport"), S("exportIntro"), this.exportBox);
+    // The area is the input of the action and is remembered, but not reset (design system gap L6)
+    this.withReset(exportCard, ["exportFormat", "exportSort", "exportImages", "exportDescriptions", "exportLabeledOnly"]);
     const tags = this.card(S("secTags"), S("infoTags"), S("tagsIntro"), this.tagsBox);
     // Turning “Labels as Tags” on asks first; ↺ resets only its options
     this.withReset(tags, ["tagsEnabled", "tagPrefix"], { switchKey: "tagsEnabled", dataSwitch: true });
     panel.append(
       this.card(S("secRecolor"), S("infoRecolor"), S("cardRecolor"), this.recolorBox),
+      assign,
+      exportCard,
       tags,
-      this.card(S("secBackups"), S("infoBackups"), S("backupIntro"), this.backupBox),
-      this.card(S("secHistory"), S("infoHistory"), S("historyIntro"), this.historyBox),
     );
     this.renderRecolor();
+    this.renderAssign();
+    this.renderExport();
     this.renderTags();
-    this.renderBackups();
-    this.renderHistory();
   },
 
   /** Card “Labels as Tags”: switch, the tags in use and, under “Advanced”, the prefix. */
@@ -441,17 +477,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     );
   },
 
-  // --- Page “Export” ---------------------------------------------------------
-
-  renderExportPage(panel) {
-    const S = (k, a) => this.S(k, a);
-    this.exportBox = this.h("div");
-    const card = this.card(S("secExport"), S("infoExport"), S("exportIntro"), this.exportBox);
-    // The area is the input of the action and is remembered, but not reset (design system gap L6)
-    this.withReset(card, ["exportFormat", "exportSort", "exportImages", "exportDescriptions", "exportLabeledOnly"]);
-    panel.append(card);
-    this.renderExport();
-  },
+  // --- Export (page Library) --------------------------------------------------
 
   /** Area, profile, format, order, options; status and the action in the last row. */
   renderExport() {
@@ -503,18 +529,27 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
 
   renderGeneralPage(panel) {
     const S = (k, a) => this.S(k, a);
+    this.backupBox = this.h("div");
+    this.historyBox = this.h("div");
     panel.append(
-      // Timing changes what the preview shows (the label of a color appears after the delay)
-      this.previewCard(),
       this.timingCard(),
-      this.menusCard(),
-      this.card(S("secFullBackup"), S("infoFullBackup"), S("fullBackupIntro"),
-        this.h("div", { class: "bac-bar" },
-          this.button(S("btnFullBackup"), () => this.saveFullBackup()),
-          this.button(S("btnFullRestore"), () => this.loadFullBackup()),
+      // Everything that can be restored: settings and profiles, colors of the annotations, changes of the plugin
+      this.card(S("secBackup"), S("infoBackupCard"), S("cardBackup"),
+        this.subsection([S("subBackupSettings"), S("infoFullBackup")],
+          this.hint(S("fullBackupIntro")),
+          this.h("div", { class: "bac-bar" },
+            this.button(S("btnFullBackup"), () => this.saveFullBackup()),
+            this.button(S("btnFullRestore"), () => this.loadFullBackup()),
+          ),
         ),
+        this.subsection([S("subBackupColors"), S("infoBackups")], this.hint(S("backupIntro")), this.backupBox),
+        this.subsection([S("secHistory"), S("infoHistory")], this.hint(S("historyIntro")), this.historyBox),
       ),
+      // Only advanced settings: hidden while “Advanced settings” is off
+      this.menusCard(),
     );
+    this.renderBackups();
+    this.renderHistory();
   },
 
   /**
@@ -530,9 +565,6 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     const ms = (key, label, info, step = 50) => this.field(S(label),
       this.rangeSingle(key, { step, unit: "ms", label: S(label).replace(/:\s*$/, "") }), info ? S(info) : null);
     const rows = [];
-    if (!separate) {
-      rows.push(ms("hoverDelay", "optHoverDelay", "infoHoverDelay"));
-    }
     rows.push(this.h("div", { class: "bac-checks" }, this.check("animations", "optAnimations", { rerender: true, info: S("infoAnimations") })));
     // The system asks for reduced motion: say what the plugin does, with the choice to follow the system
     if (anim && SB.systemReducesMotion(this.win)) {
@@ -540,7 +572,12 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
         S(SB.setting("ignoreReducedMotion") ? "hintReducedMotionOn" : "hintReducedMotion"),
         this.h("div", { class: "bac-checks bac-notice-check" }, this.check("ignoreReducedMotion", "optIgnoreReducedMotion", { rerender: true }))));
     }
-    const adv = [this.h("div", { class: "bac-checks" }, this.check("delaysSeparate", "optDelaysSeparate", { rerender: true, info: S("infoDelaysSeparate") }))];
+    // Delays are advanced (decision E6): few elements of the plugin appear on hover
+    const adv = [];
+    if (!separate) {
+      adv.push(ms("hoverDelay", "optHoverDelay", "infoHoverDelay"));
+    }
+    adv.push(this.h("div", { class: "bac-checks" }, this.check("delaysSeparate", "optDelaysSeparate", { rerender: true, info: S("infoDelaysSeparate") })));
     if (separate) {
       adv.push(ms("tooltipDelay", "optDelayTooltip", "infoDelayTooltip"), ms("statsDelay", "optDelayStats", "infoDelayStats"));
     }
@@ -670,20 +707,4 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     }
   },
 
-  // --- Preview ---------------------------------------------------------------------
-
-  /**
-   * Live preview of what the page changes in the reader: selection popup,
-   * context menu and toolbar button with the colors of the profile. Stays at
-   * the top while scrolling (inside a square box in the color of the page).
-   */
-  previewCard() {
-    const S = (k, a) => this.S(k, a);
-    const pv = new BetterAnnotations.Preview(this);
-    this.previews.push(pv);
-    const card = this.card(S("secPreview"), S("infoPreview"), S("cardPreview"), this.h("div", { class: "bac-pv-slot" }, pv.el));
-    card.classList.add("bac-pv-card");
-    pv.update();
-    return this.h("div", { class: "bac-pv-sticky" }, card);
-  },
 });

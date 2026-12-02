@@ -289,7 +289,6 @@ BetterAnnotations.PaneController = class {
   async loadUsage() {
     this.usage = await this.SB.Library.getColorUsage(null, this.SB.Profiles.enabled() ? this.baseId : null);
     this.updateUsage();
-    this.refreshPreviews();
     if (this.recolorBox) {
       this.renderRecolor();
     }
@@ -300,14 +299,13 @@ BetterAnnotations.PaneController = class {
   // -------------------------------------------------------------------
   /** The pages of the settings, in this order (design system “Better for Zotero”, structure agreed on 2026-12-01). */
   get TABS() {
-    return [["colors", "tabColors"], ["display", "tabDisplay"], ["library", "tabLibrary"], ["export", "tabExport"],
+    return [["profiles", "tabProfiles"], ["display", "tabDisplay"], ["library", "tabLibrary"],
       ["general", "tabGeneral"], ["about", "tabAbout"]];
   }
 
   render() {
     this.closePicker(false);
     this.closePopover();
-    this.hidePvTip();
     const scroller = this.pageScroller();
     const scrollTop = scroller ? scroller.scrollTop : 0;
     const style = this.root.querySelector("style");
@@ -315,7 +313,6 @@ BetterAnnotations.PaneController = class {
     if (style) {
       this.root.append(style);
     }
-    this.previews = [];
     const settings = this.Store.data.settings;
     this.applyMotion();
 
@@ -325,7 +322,7 @@ BetterAnnotations.PaneController = class {
     // --- Pages ------------------------------------------------------------
     const tabs = this.TABS;
     if (!tabs.some(([id]) => id === this.tab)) {
-      this.tab = tabs.some(([id]) => id === settings.uiTab) ? settings.uiTab : "colors";
+      this.tab = tabs.some(([id]) => id === settings.uiTab) ? settings.uiTab : "profiles";
     }
     this.tabButtons = new Map();
     this.panels = new Map();
@@ -696,7 +693,7 @@ BetterAnnotations.PaneController = class {
 
   /**
    * Save one setting. rerender: build the page again (for options that show
-   * or hide other options); otherwise only resets and previews follow.
+   * or hide other options); otherwise only the resets follow.
    */
   async setKey(key, value, { rerender = false } = {}) {
     try {
@@ -712,7 +709,6 @@ BetterAnnotations.PaneController = class {
       return;
     }
     this.refreshResets();
-    this.refreshPreviews();
   }
 
   /** Mark a control with the keys of the settings it changes (for the advanced mode and the dot). */
@@ -1055,10 +1051,7 @@ BetterAnnotations.PaneController = class {
     return null;
   }
 
-  /**
-   * The page tabs and the preview stay at the top (sticky): the preview sits
-   * below the tabs, and the gap between them has the color of the page.
-   */
+  /** The page tabs stay at the top (sticky); the gap below them has the color of the page. */
   updateSticky() {
     try {
       if (!this.navEl || !this.root.isConnected) {
@@ -1080,14 +1073,11 @@ BetterAnnotations.PaneController = class {
     }
   }
 
-  /** Bottom edge of what stays at the top of the page (tabs and preview). */
+  /** Bottom edge of what stays at the top of the page (the tabs). */
   stickyBottom() {
-    const panel = this.panels && this.panels.get(this.tab);
-    const pv = panel && panel.querySelector(".bac-pv-card");
     const scroller = this.pageScroller();
     const top = scroller ? scroller.getBoundingClientRect().top : 0;
-    const nav = parseFloat(this.root.style.getPropertyValue("--bac-nav-h")) || 0;
-    return top + nav + (pv ? pv.offsetHeight : 0);
+    return top + (parseFloat(this.root.style.getPropertyValue("--bac-nav-h")) || 0);
   }
 
   /**
@@ -1112,9 +1102,8 @@ BetterAnnotations.PaneController = class {
     this.win.setTimeout(() => done(), 2800);
   }
 
-  /** Go to a card (from the preview): switch the page, scroll there, light the card up. */
+  /** Go to a card: switch the page, scroll there, light the card up. */
   goToCard(tab, titleKey) {
-    this.hidePvTip();
     if (this.tab !== tab) {
       this.showTab(tab);
     }
@@ -1134,42 +1123,6 @@ BetterAnnotations.PaneController = class {
     }
     this.win.clearTimeout(this._flashTimer);
     this._flashTimer = this.win.setTimeout(() => this.tab === tab && this.flashCard(card), behavior === "smooth" ? 380 : 0);
-  }
-
-  /** Small note below a part of the preview: which cards change it (“tab:titleKey”). */
-  showPvTip(el, name, targets) {
-    this.hidePvTip();
-    const tabNames = new Map(this.TABS);
-    const names = targets.map((t) => {
-      const [tab, key] = t.split(":");
-      return tab === this.tab ? this.S(key) : this.S("pvTipOnPage", { name: this.S(key), page: this.S(tabNames.get(tab)) });
-    });
-    const tip = this.h("div", { class: "bac-pvtip", role: "tooltip" },
-      this.h("div", { class: "bac-pvtip-title", text: name }),
-      this.h("div", { text: this.S("pvSetIn", { cards: names.join(", ") }) }),
-      this.h("div", { class: "bac-pvtip-hint", text: this.S("pvTipClick") }));
-    this.root.append(tip);
-    const rootRect = this.root.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
-    tip.style.left = Math.max(0, Math.min(r.left - rootRect.left, rootRect.width - tip.offsetWidth)) + "px";
-    tip.style.top = (r.bottom - rootRect.top + 6) + "px";
-    this.pvTip = tip;
-  }
-
-  hidePvTip() {
-    this.pvTip?.remove();
-    this.pvTip = null;
-  }
-
-  refreshPreviews() {
-    for (const pv of this.previews || []) {
-      try {
-        pv.update();
-      }
-      catch (e) {
-        this.SB.logError(e);
-      }
-    }
   }
 
   /** Small “i” that shows an explanation on hover or focus. */
@@ -1208,17 +1161,10 @@ BetterAnnotations.PaneController = class {
 
   showTab(id, persist = true) {
     this.tab = id;
-    this.hidePvTip();
     for (const [key, panel] of this.panels) {
       panel.hidden = key !== id;
       this.tabButtons.get(key).classList.toggle("bac-tab-on", key === id);
       this.tabButtons.get(key).setAttribute("aria-selected", key === id ? "true" : "false");
-    }
-    // A preview is drawn again when its page shows (it is measured while visible)
-    for (const pv of this.previews || []) {
-      if (pv.el.isConnected && !pv.el.closest(".bac-panel[hidden]")) {
-        pv.update();
-      }
     }
     this.win.requestAnimationFrame(() => this.updateSticky());
     if (persist && this.Store.data.settings.uiTab !== id) {
@@ -1334,8 +1280,7 @@ BetterAnnotations.PaneController = class {
         this.renderSectionCard();
       }
       this.refreshResets();
-      this.refreshPreviews();
-    }
+      }
     // A description was edited elsewhere (separate window): take it over if nothing is pending here
     if (what === "profiles" && !this.isDirty() && this.Store.getProfile(this.baseId)
       && this.serialize(this.Store.getProfile(this.baseId)) !== this.snapshot) {
@@ -2321,13 +2266,12 @@ BetterAnnotations.PaneController = class {
     else {
       this.saveBtn.removeAttribute("default");
     }
-    if (this.tabButtons && this.tabButtons.get("colors")) {
-      this.tabButtons.get("colors").classList.toggle("bac-tab-dirty", dirty);
+    if (this.tabButtons && this.tabButtons.get("profiles")) {
+      this.tabButtons.get("profiles").classList.toggle("bac-tab-dirty", dirty);
     }
     this.setDisabled(this.saveBtn, !dirty);
     this.setDisabled(this.discardBtn, !dirty);
     this.setDisabled(this.addBtn, this.draft.colors.length >= this.SB.MAX_COLORS);
-    this.refreshPreviews();
     for (const del of this.listEl.querySelectorAll(".bac-del")) {
       del.disabled = this.draft.colors.length <= 1;
     }
@@ -3185,7 +3129,7 @@ BetterAnnotations.PaneController = class {
         return;
       }
       this.notice = this.S("conflictImported", { name: profile.name });
-      this.tab = "colors";
+      this.tab = "profiles";
       await this.onSelectProfile(profile.id); // asks if there are unsaved changes
       if (this.notice) {
         this.render();
