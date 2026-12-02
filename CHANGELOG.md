@@ -8,22 +8,26 @@ The project uses [Semantic Versioning](https://semver.org/).
 Changes for the next release are collected here. The section is renamed to the version number when the release is published.
 
 ### New
-- **Page “General”** with the cards “Timing and Animations”, “Backup” and “Menus”. Animations can be switched off; with the advanced settings, one delay applies to everything that appears on hover (labels of colors, statistics) and each entry the plugin adds to Zotero's menus can be switched off on its own
+- **Page “General”** with the cards “Accent Color”, “Timing and Animations”, “Menus” and “Backup”. Animations can be switched off; with the advanced settings, one delay applies to everything that appears on hover (labels of colors, statistics) and each entry the plugin adds to Zotero's menus can be switched off on its own
 - **Advanced settings:** a switch at the top shows fine values and rare variants in every card, set apart by a colored line. While it is off, a dot shows hidden values that differ from their defaults
 - **Reset** for each card (↺) and for each page. Switches that change your library (“Profile applies”, “Labels as Tags”) are never reset
-- **Own pane next to the reader:** the section “Better Annotations” can get its own button in the side navigation of the reader, like Zotero's notes. It then fills the whole pane instead of sitting below the item information
+- **Accent color** under General, as in Better Tabs: Zotero Blue (default), Brand Violet, gray or a color of your choice. It marks the profile in the head of an annotation, the target while you drag a color and the chosen label in the section; the profile label was Brand Violet before
+- **Own pane next to the reader:** the section “Better Annotations” can get its own button in the side navigation of the reader, like Zotero's notes. It then fills the whole pane instead of sitting below the item information. Drag the button below the other buttons or use “Move to Own Area” in its context menu; both work back as well
 - **More Plugins** on the page “About”: the other plugins of the family “Better for Zotero”
 
 ### Changed
 - **Look:** the settings follow the family design system “Better for Zotero”, which Better Annotations shares with Better Tabs and Better Reader. Header, update check, language menu, advanced settings and the reset buttons look and read the same in all three plugins. Colors of buttons, switches, focus rings and selected states follow Zotero's accent color; menus, popovers and the color picker use one shadow; status labels use Zotero's colors in light and dark mode
 - The settings and the item pane show the small version of the logo, which stays readable at 16 to 20 px
 - **Pages:** “Profiles”, “Appearance”, “Library”, “General” and “About”. The tabs “Advanced” and “Export” are gone
-  - “Profiles” (formerly “Colors and Profiles”): the card “Profile” also sets whether one profile applies to all documents or each document has its own (formerly “Profile per Document”), followed by “Annotations” (formerly “Colors”) and “Descriptions”
-  - “Library”: “Recolor Annotations”, “Assign Profile” (only with a profile per document), “Export Annotations” and “Labels as Tags”
-  - “General”: backups of settings and profiles, of the colors of annotations and the history are together in the card “Backup”
+  - “Profiles” (formerly “Colors and Profiles”): “Profile” chooses and manages the profiles and holds the list of its colors and labels; “Labels” turns on descriptions; “Assignment to Documents” sets whether one profile applies to all documents or each document has its own (formerly “Profile per Document”), with the default profile and the rules for collections
+  - “Appearance”: all options are shown without the advanced settings. “Reader Toolbar” holds the button and the place of Zotero's tools. Where descriptions appear is set in the cards of the toolbar and of the section. The new card “Annotations” holds the profile in the head of an annotation and the colored profile tags
+  - “Library”: “Labels as Tags”, “Recolor Annotations”, “Assign Profile” (only with a profile per document) and, last, “Export Annotations”
+  - “General”: backups of settings and profiles, of the colors of annotations and the history are together in the card “Backup” at the end of the page
   - Each card has one line of description; longer explanations are in its “i”
 - **Controls:** short choices as segments, durations as sliders, swatches at 16 px with a larger click area, the chosen palette color with a check mark, the palette menu in the style of Zotero's context menu, notices in paragraphs
 - The first entry of the language menu is now called “Zotero language”
+- Recoloring an annotation of another profile in the reader (context menu, color menu, selection popup) moves it into the profile of the document, so it gets the label of the color there
+- The label fields use Zotero's own text field; the hex field of the color picker is 7 characters wide
 - The labels in the selection popup appear after the delay under General → Timing and Animations; this replaces “Show labels immediately”. “Customize Annotations…” can be switched off separately in the context menu of an annotation and in the color menu of the toolbar. Your previous choices are taken over
 - The button “Open in Separate Window” under Appearance is gone; the arrow button and the context menu of the section still open the window
 - The statistics of the toolbar button and the submenu “More Colors” wait for the pointer as long as set under “Hide after”; the statistics close when the focus moves to another window
@@ -31,6 +35,8 @@ Changes for the next release are collected here. The section is renamed to the v
 - Before the settings are converted to the new structure, the plugin saves a copy as profiles.before-v5.json in its data folder
 
 ### Fixed
+- After the section was moved back from its own area, its button did nothing until Zotero restarted
+- After a switch between light and dark mode, the area around the tabs of the settings kept the colors of the other mode
 - The toolbar button and the section “Better Annotations” always show the same profile for a document; the toolbar button is rebuilt when Zotero replaces the toolbar
 - When a color is dragged onto an annotation, its label tag appears together with the new color
 - Dragging a color also works in documents and reader tabs that were opened after the plugin started

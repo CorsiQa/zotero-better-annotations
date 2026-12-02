@@ -69,31 +69,34 @@ var BetterAnnotations = {
    */
   SCHEMA: {
     language: { def: "auto", type: "lang" },
-    // Profiles → Descriptions
+    // General → Accent Color (as in Better Tabs): the plugin's own highlights
+    accentMode: { def: "zotero", type: "enum", values: ["zotero", "violet", "gray", "custom"] },
+    accentColor: { def: "#6b5bd6", type: "color" },
+    // Profiles → Labels (descriptions; where they appear: Appearance → toolbar and section)
     descriptionsEnabled: { def: false, type: "bool" },
     sectionDescriptions: { def: true, type: "bool" },
     popoutDescriptions: { def: true, type: "bool" },
     statsDescriptions: { def: false, type: "bool" },
-    // Profiles → Profile (applies to: all documents, each document)
+    // Profiles → Assignment to Documents (applies to: all documents, each document)
     profilesPerDocument: { def: false, type: "bool" },
     profileFilterDefault: { def: false, type: "bool" },
-    hideProfileTags: { def: true, type: "bool", advanced: true },
-    profileTagColor: { def: true, type: "bool", advanced: true },
+    // Appearance → Annotations (page without advanced settings, decision of 2026-12-02)
+    hideProfileTags: { def: true, type: "bool" },
+    profileTagColor: { def: true, type: "bool" },
     // Appearance → Selection Popup
     popupLayout: { def: "flow", type: "enum", values: ["flow", "fixed"] },
     popupFixedColumns: { def: 9, type: "int", min: 4, max: 17 },
-    popupColumns: { def: 8, type: "int", min: 4, max: 16, advanced: true },
+    popupColumns: { def: 8, type: "int", min: 4, max: 16 },
     showPopupButton: { def: true, type: "bool" },
     // Appearance → Context Menu and Color Menu
     menuLimit: { def: 8, type: "int", min: 1, max: 20 },
     // Appearance → Section in the Item Pane (A31: Zotero's name of the pane)
     showItemPaneSection: { def: true, type: "bool" },
-    sidenavPlacement: { def: "group", type: "enum", values: ["group", "separate"], advanced: true },
-    panelSharedHint: { def: true, type: "bool", advanced: true },
-    // Appearance → Reader Toolbar
+    sidenavPlacement: { def: "group", type: "enum", values: ["group", "separate"] },
+    panelSharedHint: { def: true, type: "bool" },
+    // Appearance → Reader Toolbar (button with the statistics, Zotero's tools above the middle)
     showToolbarButton: { def: true, type: "bool" },
-    statsSharedHint: { def: true, type: "bool", advanced: true },
-    // Appearance → Zotero's Tools above the Middle
+    statsSharedHint: { def: true, type: "bool" },
     centerReaderTools: { def: true, type: "bool" },
     // Library → Labels as Tags
     tagsEnabled: { def: false, type: "bool" },
@@ -172,11 +175,50 @@ var BetterAnnotations = {
         return typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : undefined;
       case "list":
         return Array.isArray(v) ? v.filter(x => typeof x === "string").slice(0, 50) : undefined;
+      case "color":
+        return this.normalize(v) || undefined;
       case "colors":
         return Array.isArray(v) ? v.map(c => this.normalize(c)).filter(Boolean).filter((c, i, a) => a.indexOf(c) === i).slice(0, 12) : undefined;
       default:
         return undefined;
     }
+  },
+
+  /**
+   * Accent color of the plugin's own highlights (profile label in the reader,
+   * target while dragging, chosen row in the item pane): Zotero's blue,
+   * Brand Violet, gray or a chosen color. Buttons and focus rings keep
+   * Zotero's accent color, as in Better Tabs.
+   */
+  accentValue(theme = "light") {
+    switch (this.setting("accentMode")) {
+      case "violet":
+        return this.Design.color("brand", theme === "dark" ? "dark" : "light");
+      case "gray":
+        return "var(--fill-secondary, #8c8c8c)"; // design-allow: Zotero's gray (fallback)
+      case "custom":
+        return this.normalize(this.setting("accentColor")) || this.Design.color("brand");
+      default:
+        return "var(--color-accent, var(--accent-blue, #4072e5))"; // design-allow: Zotero's accent (fallback)
+    }
+  },
+
+  /** CSS that sets the variable --bac-hl (accent of the plugin) for a selector, in light and dark mode. */
+  accentCSS(selector) {
+    const light = this.accentValue("light");
+    const dark = this.accentValue("dark");
+    return `${selector} { --bac-hl: ${light}; }` + (dark !== light
+      ? `\n@media (prefers-color-scheme: dark) { ${selector} { --bac-hl: ${dark}; } }` : "");
+  },
+
+  /** Accent of the plugin for the current mode of a window (elements without the variable). */
+  accentFor(win) {
+    let dark = false;
+    try {
+      dark = !!win && win.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+    catch (e) {}
+    return this.accentValue(dark ? "dark" : "light");
   },
 
   /** Delay before an element appears on hover, in ms: the common delay or the element's own. kind: tooltip | stats. */

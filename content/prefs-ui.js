@@ -224,7 +224,24 @@ BetterAnnotations.PaneController = class {
     this.win.addEventListener("resize", () => this.updateSticky());
     // Ask before the settings window closes with unsaved changes
     this.win.addEventListener("close", (e) => this.onWindowClose(e));
+    // Light and dark mode: the gap around the sticky tabs has the page color as a
+    // fixed value (updateSticky); it is read again after the switch
+    let scheme = null;
+    try {
+      scheme = this.win.matchMedia("(prefers-color-scheme: dark)");
+    }
+    catch (e) {}
+    const onScheme = () => {
+      this.win.requestAnimationFrame(() => this.updateSticky());
+      this.win.setTimeout(() => this.updateSticky(), 250); // Zotero may switch its colors a moment later
+    };
+    if (scheme) {
+      scheme.addEventListener("change", onScheme);
+    }
     this.win.addEventListener("unload", () => {
+      if (scheme) {
+        scheme.removeEventListener("change", onScheme);
+      }
       this._unlisten();
       this._unlistenUpdates();
       this._unlistenConflicts();
@@ -1737,9 +1754,10 @@ BetterAnnotations.PaneController = class {
       }),
       this.button(S("btnRestore"), () => this.restoreBackup(b)),
     ));
+    // The button first and on the left, as in “Settings and Profiles”; the list of backups below it
     this.fill(this.backupBox,
+      this.h("div", { class: "bac-bar" }, this.button(S("btnCreateBackup"), () => this.createBackup())),
       ...(rows.length ? rows : [this.h("div", { class: "bac-hint bac-hint-row", text: S("noBackups") })]),
-      this.h("div", { class: "bac-bar bac-end" }, this.button(S("btnCreateBackup"), () => this.createBackup())),
     );
   }
 

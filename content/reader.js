@@ -42,6 +42,7 @@ BetterAnnotations.Reader = {
       renderToolbar: e => this._safe(() => this.onToolbar(e)),
     };
     this._unlisten = this.SB.Store.onChange(() => this._safe(() => {
+      this.refreshAccent();
       this.refreshToolbars();
       this.refreshTagMarks();
     }));
@@ -87,7 +88,7 @@ BetterAnnotations.Reader = {
       for (const r of Zotero.Reader._readers || []) {
         const doc = r._iframeWindow && r._iframeWindow.document;
         if (doc) {
-          for (const el of doc.querySelectorAll("[data-bac-toolbar], [data-bac-panel], #bac-reader-style, .bac-chip")) {
+          for (const el of doc.querySelectorAll("[data-bac-toolbar], [data-bac-panel], #bac-reader-style, #bac-accent-style, .bac-chip")) {
             el.remove();
           }
           this._tagWatch.get(doc)?.observer?.disconnect();
@@ -1280,7 +1281,34 @@ BetterAnnotations.Reader = {
   // Styles in the reader (toolbar, menus, fixed popup width)
   // -------------------------------------------------------------------
 
+  /** Accent color of the plugin in a reader document; updated when the setting changes. */
+  ensureAccentStyle(doc) {
+    const css = this.SB.accentCSS(":root");
+    let el = doc.getElementById("bac-accent-style");
+    if (!el) {
+      el = doc.createElement("style");
+      el.id = "bac-accent-style";
+      (doc.head || doc.documentElement).append(el);
+    }
+    if (el.textContent !== css) {
+      el.textContent = css;
+    }
+  },
+
+  refreshAccent() {
+    for (const r of Zotero.Reader._readers || []) {
+      try {
+        const doc = r._iframeWindow && r._iframeWindow.document;
+        if (doc && doc.getElementById("bac-accent-style")) {
+          this.ensureAccentStyle(doc);
+        }
+      }
+      catch (e) {}
+    }
+  },
+
   ensureReaderStyle(doc) {
+    this.ensureAccentStyle(doc);
     if (doc.getElementById("bac-reader-style")) {
       return;
     }
@@ -1297,18 +1325,18 @@ header[data-bac-chip] .custom-sections { flex: 0 1 auto; min-width: 0; }
 header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
 .bac-chip { display: inline-flex; flex: 0 1 auto; min-width: 2.5em; max-width: 100%; overflow: hidden; white-space: pre; box-sizing: border-box;
   font-size: 10.5px; line-height: 16px; padding: 0 6px; border-radius: 9px;
-  color: color-mix(in srgb, ${D.color("brand")} 70%, CanvasText); background: color-mix(in srgb, ${D.color("brand")} 14%, transparent);
+  color: color-mix(in srgb, var(--bac-hl) 70%, CanvasText); background: color-mix(in srgb, var(--bac-hl) 14%, transparent);
   margin-inline-end: 4px; /* with the gap of the container: as far from the next icon as the icons from each other */ }
 .bac-chip-h { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .bac-chip-t { flex: none; }
-/* Brand violet: the documented exception for the profile label (decision F2 of 2026-12-01) */
-@media (prefers-color-scheme: dark) { .bac-chip { color: color-mix(in srgb, ${D.color("brand", "dark")} 80%, CanvasText);
-  background: color-mix(in srgb, ${D.color("brand", "dark")} 20%, transparent); } }
+/* Accent color of the plugin (General → Accent Color, variable --bac-hl in #bac-accent-style) */
+@media (prefers-color-scheme: dark) { .bac-chip { color: color-mix(in srgb, var(--bac-hl) 80%, CanvasText);
+  background: color-mix(in srgb, var(--bac-hl) 20%, transparent); } }
 .tags .tag[data-bac-hidden] { display: none; }
 .tags .tag[data-bac-last]::after { content: none; }
 .tags[data-bac-only]::before { content: attr(data-bac-placeholder); }
 .preview.expanded0 .tags[data-bac-only], .preview.read-only .tags[data-bac-only], .preview:not([class*="expanded"]) .tags[data-bac-only] { display: none !important; }
-[data-bac-drop] { outline: 2px solid var(--bac-drop-color, ${UI.accent}) !important; outline-offset: -2px; }
+[data-bac-drop] { outline: 2px solid var(--bac-drop-color, var(--bac-hl, ${UI.accent})) !important; outline-offset: -2px; }
 /* Own buttons in the selection popup: the size of Zotero's color buttons */
 .selection-popup .bac-color-button { width: 20px; height: 20px; padding: 0; display: flex; align-items: center; justify-content: center; }
 .selection-popup .bac-color-button > svg { flex: none; }

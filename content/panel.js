@@ -177,15 +177,10 @@ BetterAnnotations.Panel = {
         onItemChange: ({ body, item, tabType, setEnabled }) => {
           const target = this.targetFor(body, item, tabType);
           setEnabled(!!target);
-          // “Own Area” in a reader tab: the list is in its own pane, not in the section list
-          const own = target && target.mode === "reader" && SB.setting("sidenavPlacement") === "separate";
-          const host = body.closest("item-pane-custom-section") || body.parentElement;
-          if (host) {
-            host.style.display = own ? "none" : "";
-          }
           if (body.bacView) {
             body.bacView.target = target;
           }
+          this.syncSectionHost(body, target);
           return true;
         },
         onRender: ({ body, setSectionSummary }) => {
@@ -310,7 +305,29 @@ BetterAnnotations.Panel = {
   _navWatch: new WeakMap(),
   _navs: new Set(),
 
+  /**
+   * “Own Area” in a reader tab: the list is in its own pane, so the section is
+   * hidden in the section list. Back in the group, it is shown again at once
+   * (also without a change of the item).
+   */
+  syncSectionHost(body, target) {
+    const own = !!target && target.mode === "reader" && this.SB.setting("sidenavPlacement") === "separate";
+    const host = body.closest("item-pane-custom-section") || body.parentElement;
+    if (host && host.style.display !== (own ? "none" : "")) {
+      host.style.display = own ? "none" : "";
+    }
+  },
+
+  syncSectionHosts() {
+    for (const view of this._views) {
+      if (view.kind === "section" && view.root && view.root.isConnected) {
+        try { this.syncSectionHost(view.root, view.target); } catch (e) { this.SB.logError(e); }
+      }
+    }
+  },
+
   placeSidenav() {
+    this.syncSectionHosts();
     for (const win of this.mainWindows()) {
       let navs = [];
       try {
@@ -318,8 +335,191 @@ BetterAnnotations.Panel = {
       }
       catch (e) {}
       for (const nav of navs) {
+        try { this.prepareNav(nav); } catch (err) { this.SB.logError(err); }
         try { this.placeIn(nav); } catch (err) { this.SB.logError(err); }
       }
+    }
+  },
+
+  /** The wrapper of the section's button in the side navigation, if the target is in it. */
+  ownWrapper(target) {
+    const key = this._sectionKey;
+    const wrapper = target && target.closest ? target.closest(".pin-wrapper") : null;
+    return key && wrapper && wrapper.querySelector(".btn[data-pane=\"" + key.replace(/["\\]/g, "\\$&") + "\"]") ? wrapper : null;
+  },
+
+  /**
+   * Once per side navigation, in both places of the button:
+   * - Zotero's context menu of the button gets the own entries (open in a
+   *   window, own area or back to the sections, remove);
+   * - the button can be dragged over the divider: below the other buttons it
+   *   gets its own area, back into their group it is a section again. The
+   *   context menu is the alternative without dragging (WCAG 2.5.7).
+   */
+  prepareNav(nav) {
+    if (nav._bacNav) {
+      return;
+    }
+    const SB = this.SB;
+    const doc = nav.ownerDocument;
+    const TYPE = "application/x-bac-sidenav";
+    const h = {};
+    // Context menu of Zotero (button among the sections)
+    const menu = nav.querySelector("menupopup.context-menu");
+    if (menu) {
+      const sep = doc.createXULElement("menuseparator");
+      sep.className = "bac-nav-own";
+      menu.append(sep);
+      for (const entry of this.ownMenuEntries()) {
+        const item = doc.createXULElement("menuitem");
+        item.className = "bac-nav-own";
+        item.dataset.bacEntry = entry.id;
+        item.addEventListener("command", () => { try { entry.run(); } catch (err) { SB.logError(err); } });
+        menu.append(item);
+      }
+      h.menu = menu;
+      h.popup = (e) => {
+        if (e.target !== menu) {
+          return;
+        }
+        const mine = !!this._sectionKey && nav._contextMenuTarget === this._sectionKey;
+        let any = false;
+        for (const item of menu.querySelectorAll("menuitem.bac-nav-own")) {
+          const entry = this.ownMenuEntries().find(x => x.id === item.dataset.bacEntry);
+          item.setAttribute("label", entry ? entry.label() : "");
+          item.hidden = !mine || !entry || SB.setting(entry.key) === false;
+          any = any || !item.hidden;
+        }
+        // Zotero's own entries above: a line only when one of them is visible
+        const zoteroShown = Array.from(menu.children).some(c => !c.classList.contains("bac-nav-own") && c.localName === "menuitem" && !c.hidden);
+        sep.hidden = !any || !zoteroShown;
+      };
+      menu.addEventListener("popupshowing", h.popup);
+    }
+    // Dragging the button: Zotero 7.0 does not make it draggable
+    h.down = (e) => {
+      const wrapper = this.ownWrapper(e.target);
+      if (wrapper && !wrapper.draggable) {
+        wrapper.draggable = true;
+      }
+    };
+    h.start = (e) => {
+      if (this.ownWrapper(e.target) && e.dataTransfer) {
+        e.dataTransfer.setData(TYPE, "1");
+        e.dataTransfer.effectAllowed = "move";
+      }
+    };
+    const zone = (e) => {
+      if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes(TYPE)) {
+        return null;
+      }
+      const main = nav.querySelector(".inherit-flex");
+      const inMain = !!main && main.contains(e.target);
+      const separate = SB.setting("sidenavPlacement") === "separate";
+      if (separate && inMain) {
+        return "group";
+      }
+      if (!separate && !inMain) {
+        return "separate";
+      }
+      return null;
+    };
+    h.over = (e) => {
+      const z = zone(e);
+      if (!z) {
+        this.showNavDrop(nav, null);
+        return;
+      }
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      this.showNavDrop(nav, z);
+    };
+    h.drop = (e) => {
+      const z = zone(e);
+      this.showNavDrop(nav, null);
+      if (!z) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      SB.Store.setSetting("sidenavPlacement", z === "separate" ? "separate" : "group").catch(err => SB.logError(err));
+    };
+    h.leave = (e) => {
+      if (!e.relatedTarget || !nav.contains(e.relatedTarget)) {
+        this.showNavDrop(nav, null);
+      }
+    };
+    h.end = () => this.showNavDrop(nav, null);
+    nav.addEventListener("mousedown", h.down, true);
+    nav.addEventListener("dragstart", h.start, true);
+    nav.addEventListener("dragover", h.over);
+    nav.addEventListener("drop", h.drop, true);
+    nav.addEventListener("dragleave", h.leave);
+    nav.addEventListener("dragend", h.end, true);
+    nav._bacNav = h;
+    this._preparedNavs.add(nav);
+  },
+
+  _preparedNavs: new Set(),
+
+  /**
+   * Where the button lands: a line in the accent color below the other buttons
+   * (own area) or a frame around their group (back to the sections).
+   */
+  showNavDrop(nav, where) {
+    const main = nav.querySelector(".inherit-flex");
+    let line = nav.querySelector(".bac-sidenav-drop");
+    if (where === "separate" && main) {
+      if (!line) {
+        line = nav.ownerDocument.createElementNS("http://www.w3.org/1999/xhtml", "div");
+        line.className = "bac-sidenav-drop";
+        line.setAttribute("style", "flex:none;align-self:stretch;height:2px;min-height:2px;margin:4px 6px;border-radius:1px;"
+          + "background:" + this.SB.accentFor(nav.ownerDocument.defaultView) + ";pointer-events:none;");
+        main.after(line);
+      }
+    }
+    else if (line) {
+      line.remove();
+    }
+    if (main) {
+      const frame = where === "group";
+      if (frame !== main.hasAttribute("data-bac-drop")) {
+        if (frame) {
+          main.setAttribute("data-bac-drop", "1");
+          main.style.outline = "2px solid " + this.SB.accentFor(nav.ownerDocument.defaultView);
+          main.style.outlineOffset = "-1px";
+          main.style.borderRadius = "5px";
+        }
+        else {
+          main.removeAttribute("data-bac-drop");
+          main.style.outline = "";
+          main.style.outlineOffset = "";
+          main.style.borderRadius = "";
+        }
+      }
+    }
+  },
+
+  unprepareNavs() {
+    for (const nav of [...this._preparedNavs]) {
+      const h = nav._bacNav;
+      if (h) {
+        if (h.menu) {
+          h.menu.removeEventListener("popupshowing", h.popup);
+          for (const el of h.menu.querySelectorAll(".bac-nav-own")) {
+            el.remove();
+          }
+        }
+        nav.removeEventListener("mousedown", h.down, true);
+        nav.removeEventListener("dragstart", h.start, true);
+        nav.removeEventListener("dragover", h.over);
+        nav.removeEventListener("drop", h.drop, true);
+        nav.removeEventListener("dragleave", h.leave);
+        nav.removeEventListener("dragend", h.end, true);
+        this.showNavDrop(nav, null);
+      }
+      nav._bacNav = null;
+      this._preparedNavs.delete(nav);
     }
   },
 
@@ -366,7 +566,8 @@ BetterAnnotations.Panel = {
     }
     const wrapper = btn.parentElement;
     if (wrapper && wrapper.parentElement !== group) {
-      wrapper.draggable = false;
+      // Draggable back into the group of the sections (prepareNav); Zotero's own reordering ends at its group
+      wrapper.draggable = true;
       group.append(wrapper);
     }
     if (!btn.dataset.bacMenu) {
@@ -570,6 +771,7 @@ BetterAnnotations.Panel = {
 
   unplaceSidenav() {
     this.removeOwnPanes();
+    this.unprepareNavs();
     for (const nav of [...this._navs]) {
       this.unwatchNav(nav);
       const group = nav.querySelector(".bac-sidenav-group");
@@ -1869,6 +2071,7 @@ BetterAnnotations.PanelView = class {
     // Accent color and swatch line: values of the design system (content/design-tokens.js)
     const UI = this.SB.Design.UI;
     st.textContent = `${this.SB.COUNT_CSS}
+${this.SB.accentCSS(".bac-p-root")}
 .bac-p-root { font: inherit; color: var(--fill-primary, CanvasText); }
 /* The section takes the width Zotero gives it and adds nothing to the least
    width of the pane: otherwise a long profile name keeps the pane from getting
@@ -1901,7 +2104,7 @@ BetterAnnotations.PanelView = class {
 .bac-p-click:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 .bac-p-click { cursor: default; user-select: none; -moz-user-select: none; }
 .bac-p-ghost { position: fixed; top: -10px; left: -10px; width: 1px; height: 1px; pointer-events: none; }
-.bac-p-row.bac-p-active { background: color-mix(in srgb, ${UI.accent} 14%, transparent); border-color: color-mix(in srgb, ${UI.accent} 45%, transparent); }
+.bac-p-row.bac-p-active { background: color-mix(in srgb, var(--bac-hl) 14%, transparent); border-color: color-mix(in srgb, var(--bac-hl) 45%, transparent); }
 .bac-p-dot { width: 12px; height: 12px; border-radius: 3px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
 .bac-p-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bac-p-name i { color: var(--fill-secondary, GrayText); }
@@ -1948,7 +2151,7 @@ textarea.bac-p-desc-field::placeholder { color: var(--fill-secondary, GrayText);
 .bac-p-line::after { top: -1px; }
 .bac-p-bar::after { bottom: 0; }
 .bac-p-warn::before { content: "⚠ "; color: var(--accent-orange, #d97706); }
-.bac-p-link { -moz-appearance: none; appearance: none; border: none; background: none; padding: 0; margin: 0; color: ${UI.accent}; font: inherit;
+.bac-p-link { -moz-appearance: none; appearance: none; border: none; background: none; padding: 0; margin: 0; color: var(--bac-hl); font: inherit;
   line-height: inherit; vertical-align: baseline; cursor: pointer; text-decoration: underline; }
 /* Firefox draws an inner focus border in buttons; it would make the line taller */
 .bac-p-link::-moz-focus-inner { border: 0; padding: 0; }

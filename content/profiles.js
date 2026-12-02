@@ -998,22 +998,24 @@ BetterAnnotations.Profiles = {
   },
 
   /**
-   * Profile an annotation moves to when its color changes (“Profile per
-   * Document”). It stays in the profile of its tag if that contains the new color;
-   * otherwise it goes to the preferred profile (a color dragged from the
-   * list of another profile), the document's profile, “Standard” for
-   * Zotero's colors, or another profile with the color. If no profile has
-   * the color, it stays where it is. Returns a profile ID or null.
+   * Profile an annotation moves to when its color changes (profile per
+   * document). The color was chosen from a list: the preferred profile's (a
+   * color dragged from the list of another profile) or else the document's
+   * profile, whose colors all menus show. The annotation moves there, also
+   * from another profile, so it gets the label of the color in that profile.
+   * Otherwise it stays in the profile of its tag if that has the color, goes
+   * to “Standard” for Zotero's colors or to another profile with the color.
+   * If no profile has the color, it stays where it is. Returns a profile ID or null.
    */
   retagTarget(currentId, color, docId, preferred) {
-    if (currentId && this.hasColor(currentId, color)) {
-      return currentId;
-    }
     if (preferred && this.hasColor(preferred, color)) {
       return preferred;
     }
     if (this.hasColor(docId, color)) {
       return docId;
+    }
+    if (currentId && this.hasColor(currentId, color)) {
+      return currentId;
     }
     if (this.SB.STOCK_COLORS.includes(color)) {
       return "standard";
@@ -1086,6 +1088,12 @@ BetterAnnotations.Profiles = {
       for (let i = 0; i < len; i++) {
         const a = raw[i];
         if (!a || !a.color || a.tags) {
+          continue;
+        }
+        // Only a change of the color (the reader's color menus) moves the
+        // annotation into the document's profile, not an edit that also
+        // carries the color
+        if (["text", "comment", "position", "pageLabel", "sortIndex"].some(k => a[k] !== undefined)) {
           continue;
         }
         const tags = this.tagsForRecolor(reader, byId.get(a.id), a.color);

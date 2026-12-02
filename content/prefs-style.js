@@ -52,13 +52,13 @@ BetterAnnotations.PREFS_CSS = `
   box-shadow: inset 0 0 0 1px var(--bac-swatch-line); }
 #bac-root .bac-swatch:hover .bac-swatch-fill { box-shadow: inset 0 0 0 1px var(--bac-swatch-line-hover); }
 #bac-root .bac-swatch:focus-visible { outline: 2px solid var(--bac-accent); outline-offset: -2px; }
+/* Options of a checkbox: indented under it (reader toolbar) */
+#bac-root .bac-checks.bac-sub { padding-inline-start: 22px; margin: 0 0 4px; }
 #bac-root .bac-labelcol { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-#bac-root .bac-label { flex: none; min-width: 0; font: inherit; height: 24px; min-height: 0; box-sizing: border-box; padding: 0 6px; line-height: 22px;
-  border-radius: 5px; margin: 0; border: 1px solid var(--bac-border); background: var(--bac-bg); color: inherit; }
-#bac-root .bac-label.bac-empty:not(:focus) { background: transparent; }
+/* Label fields: Zotero's own text field (frame, focus, hover per system); only size and place are set here */
+#bac-root .bac-label { flex: none; min-width: 0; margin: 0; box-sizing: border-box; font: inherit; }
 #bac-root .bac-label::placeholder { color: var(--bac-muted); opacity: .6; font-style: italic; }
 #bac-root .bac-label:focus::placeholder { color: transparent; }
-#bac-root .bac-label:focus { outline: 2px solid color-mix(in srgb, var(--bac-accent) 55%, transparent); outline-offset: 0; }
 #bac-root .bac-desc { display: block; box-sizing: border-box; width: 100%; min-height: 0; margin: 2px 0 0; padding: 2px 6px;
   resize: none; overflow: hidden; border: 1px solid transparent; border-radius: 5px; background: transparent;
   color: var(--bac-muted); font: inherit; font-size: 12px; line-height: 1.4; }
@@ -134,8 +134,8 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-prow { display: flex; align-items: center; gap: 6px; }
 #bac-root .bac-preview { display: flex; width: 38px; height: 24px; border-radius: 5px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--bac-swatch-line); flex: none; }
 #bac-root .bac-preview > span { flex: 1; }
-#bac-root .bac-hexin { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; padding: 2px 6px; margin: 0;
-  border-radius: 5px; border: 1px solid var(--bac-border); background: var(--bac-bg); color: inherit; }
+/* Hex field: Zotero's text field, 7 characters wide (design system: color input) */
+#bac-root .bac-hexin { flex: none; width: calc(7ch + 1.4em); box-sizing: border-box; margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; }
 #bac-root .bac-pal-name { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--bac-muted); margin-bottom: 4px; }
 /* Swatches of the palettes: 16 px, radius 4, 4 px apart; the chosen one with a check mark in the contrast color, no ring */
 #bac-root .bac-presets { display: grid; grid-template-columns: repeat(12, 16px); gap: 4px; }

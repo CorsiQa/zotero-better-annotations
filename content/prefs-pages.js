@@ -50,10 +50,12 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
   // --- Page “Profiles” ---------------------------------------------------------
 
   /**
-   * Profile (choose, manage, whether it applies to all documents or each
-   * document on its own, with the default profile and the rules for
-   * collections), Annotations (colors and labels of the profile),
-   * Descriptions.
+   * Three cards (decision of 2026-12-02): Profile (choose, manage and edit
+   * the chosen profile: colors, labels, order), Labels (what a label carries
+   * besides its name: descriptions, later subcategories) and Assignment to
+   * Documents (one profile for all documents or one per document, with the
+   * default profile and the rules for collections). How annotations and
+   * descriptions appear is set under Appearance.
    */
   renderProfilesPage(panel) {
     const S = (k, a) => this.S(k, a);
@@ -70,8 +72,13 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     const perDocument = SB.Profiles.enabled();
     // Buttons wrap only in groups that belong together
     const group = (...items) => this.h("span", { class: "bac-group" }, ...items);
-    this.docProfileBox = this.h("div");
-    const profile = this.card(S("secProfile"), S(perDocument ? "infoProfilePerDoc" : "infoProfile"), S(perDocument ? "cardProfilePerDoc" : "cardProfile"),
+    this.listEl = this.h("div", { class: "bac-list", role: "list" });
+    this.renderList();
+    this.addBtn = this.button(S("btnAddColor"), () => this.addColor());
+    const paletteBtn = this.button(S("btnApplyPalette"), () => this.openPaletteMenu(paletteBtn), { tooltip: S("applyPaletteHint") });
+    const info = S(perDocument ? "infoProfilePerDoc" : "infoProfile") + "\n\n" + S("infoColors")
+      + (SB.descriptionsOn() ? "\n\n" + S("infoDescriptions") : "");
+    const profile = this.card(S("secProfile"), info, S(perDocument ? "cardProfilePerDoc" : "cardProfile"),
       // Choosing and managing profiles: one row, even if it wraps
       this.h("div", { class: "bac-stack" },
         this.h("div", { class: "bac-bar bac-profile-row" },
@@ -95,17 +102,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       ),
       this.isPreset() ? this.hint(S("presetInfo", { name: this.draft.name })) : null,
       this.libraryOpen ? this.renderLibrary() : null,
-      // Applies to all documents or each document (writes tags: ↺ never changes it)
-      this.docProfileBox,
-    );
-    this.withReset(profile, ["profileFilterDefault", "hideProfileTags", "profileTagColor"]);
-    panel.append(profile);
-
-    this.listEl = this.h("div", { class: "bac-list", role: "list" });
-    this.renderList();
-    this.addBtn = this.button(S("btnAddColor"), () => this.addColor());
-    const paletteBtn = this.button(S("btnApplyPalette"), () => this.openPaletteMenu(paletteBtn), { tooltip: S("applyPaletteHint") });
-    panel.append(this.card(S("secColors"), S("infoColors") + (SB.descriptionsOn() ? "\n\n" + S("infoDescriptions") : ""), S("cardColors"),
+      // The colors of the chosen profile, right below its menu
       this.listEl,
       // Everything that changes the list: one bar below it, adding on the right
       this.h("div", { class: "bac-bar bac-actions" },
@@ -114,28 +111,25 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
         this.h("span", { class: "bac-spacer" }),
         this.addBtn,
       ),
-    ));
-
-    // Off after the installation: description fields appear only once it is on
-    this.descBox = this.h("div");
-    const desc = this.card(S("secDescriptions"), S("infoDescriptionsCard"), S("descriptionsIntro"), this.descBox);
-    this.withReset(desc, ["descriptionsEnabled", "sectionDescriptions", "popoutDescriptions", "statsDescriptions"], { switchKey: "descriptionsEnabled" });
-    panel.append(desc);
-    this.renderDescriptionsCard();
-    this.renderDocProfiles();
-  },
-
-  /** Card “Descriptions”: switch and where descriptions are shown. */
-  renderDescriptionsCard() {
-    const S = (k, a) => this.S(k, a);
-    const on = this.SB.descriptionsOn();
-    this.setCardSwitch(this.descBox, on, S("optDescriptions"), v => this.setKey("descriptionsEnabled", v, { rerender: true }));
-    this.fill(this.descBox,
-      on ? this.h("div", { class: "bac-checks" },
-        this.check("sectionDescriptions", "optSectionDescriptions"),
-        this.check("popoutDescriptions", "optPopoutDescriptions"),
-        this.check("statsDescriptions", "optStatsDescriptions")) : null,
     );
+    profile.classList.add("bac-card-profile");
+    panel.append(profile);
+
+    // What a label carries besides its name; off after the installation
+    const labels = this.card(S("secLabels"), S("infoLabels"), S("cardLabels"),
+      this.h("div", { class: "bac-checks" },
+        this.check("descriptionsEnabled", "optDescriptions", { rerender: true }),
+        this.hint(S("descriptionsIntro"))),
+    );
+    this.withReset(labels, ["descriptionsEnabled"]);
+    panel.append(labels);
+
+    // Applies to all documents or each document (writes tags: ↺ never changes the choice)
+    this.docProfileBox = this.h("div");
+    const assign = this.card(S("secDocAssign"), S("infoDocProfile"), S("cardDocAssign"), this.docProfileBox);
+    this.withReset(assign, ["profileFilterDefault"]);
+    panel.append(assign);
+    this.renderDocProfiles();
   },
 
   /** “Default profile” menu (profile per document). */
@@ -172,8 +166,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     const scopeRow = this.field(S("optProfileScope"), this.keyed(this.segments([
       { value: "all", label: S("profileScopeAll"), tooltip: S("profileScopeAllTip") },
       { value: "each", label: S("profileScopeEach"), tooltip: S("profileScopeEachTip") },
-    ], on ? "each" : "all", v => this.onProfilesToggle(v === "each"), S("optProfileScope").replace(/:\s*$/, "")), "profilesPerDocument"),
-    S("infoDocProfile"));
+    ], on ? "each" : "all", v => this.onProfilesToggle(v === "each"), S("optProfileScope").replace(/:\s*$/, "")), "profilesPerDocument"));
     if (!on) {
       this.fill(this.docProfileBox, scopeRow);
       this.renderAssign();
@@ -262,7 +255,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       rules.push({ id: this.SB.uid("r"), lib, key, profileId: Store.getProfile(this.baseId) ? this.baseId : P.defaultId(), sub: true });
       saveRules();
     }, { disabled: !hasCollections });
-    // Order: scope, default profile, filter, rules, block “Advanced”
+    // Order: scope, default profile, filter, rules
     this.fill(this.docProfileBox,
       scopeRow,
       this.defaultProfileField(),
@@ -276,13 +269,6 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
           ? this.h("div", { class: "bac-rules", role: "list" }, rows)
           : this.h("div", { class: "bac-hint", text: hasCollections ? S("rulesEmpty") : S("rulesNoCollections") }),
         this.h("div", { class: "bac-bar" }, addBtn),
-      ),
-      this.advanced(
-        this.h("div", { class: "bac-checks" },
-          this.check("hideProfileTags", "optHideProfileTags"),
-          this.hint(S("hintHideProfileTags")),
-          this.check("profileTagColor", "optProfileTagColor", { after: () => P.syncTagColors().catch(e => this.SB.logError(e)) }),
-          this.hint(S("hintTagColor"))),
       ),
     );
     this.renderAssign();
@@ -330,6 +316,13 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
 
   // --- Page “Appearance” ----------------------------------------------------
 
+  /**
+   * Everything that changes how the plugin looks in Zotero; no block
+   * “Advanced” on this page (decision of 2026-12-02): selection popup, menus,
+   * reader toolbar (button and Zotero's tools), section in the item pane,
+   * annotations (profile in the head, colored profile tags; later lines,
+   * preview, tags and comments).
+   */
   renderDisplayPage(panel) {
     const S = (k, a) => this.S(k, a);
     const SB = this.SB;
@@ -340,8 +333,8 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
         { value: "fixed", label: S("layoutFixedShort"), tooltip: S("layoutFixed") },
       ], { rerender: true, label: S("optPopupLayout").replace(/:\s*$/, "") })),
       fixed ? this.number("popupFixedColumns", "optPopupFixedColumns", { info: S("optPopupFixedHint") }) : null,
+      fixed ? null : this.number("popupColumns", "optPopupColumns", { info: S("optPopupColumnsHint") }),
       this.h("div", { class: "bac-checks" }, this.check("showPopupButton", "optShowPopupButton")),
-      fixed ? null : this.advanced(this.number("popupColumns", "optPopupColumns"), this.hint(S("optPopupColumnsHint"))),
     );
     this.withReset(popup, ["popupLayout", "popupFixedColumns", "popupColumns", "showPopupButton"]);
 
@@ -351,26 +344,28 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     );
     this.withReset(menu, ["menuLimit"]);
 
+    // Button with profile and statistics, and where Zotero's tools stand: one card for the toolbar
+    this.toolbarBox = this.h("div");
+    const toolbar = this.card(S("secToolbar"), S("infoToolbar") + "\n\n" + S("cardCenterTools") + " " + S("hintCenterTools"),
+      S("cardToolbar"), this.toolbarBox);
+    this.withReset(toolbar, ["showToolbarButton", "statsSharedHint", "statsDescriptions", "centerReaderTools"]);
+
     this.sectionBox = this.h("div");
     const section = this.card(S("secSidebar"), S("infoItemPane"), S("cardSidebar"), this.sectionBox);
-    this.withReset(section, ["showItemPaneSection", "sidenavPlacement", "panelSharedHint"], { switchKey: "showItemPaneSection" });
+    this.withReset(section, ["showItemPaneSection", "sidenavPlacement", "panelSharedHint", "sectionDescriptions", "popoutDescriptions"],
+      { switchKey: "showItemPaneSection" });
 
-    this.toolbarBox = this.h("div");
-    const toolbar = this.card(S("secToolbar"), S("infoToolbar"), S("cardToolbar"), this.toolbarBox);
-    this.withReset(toolbar, ["showToolbarButton", "statsSharedHint"], { switchKey: "showToolbarButton" });
+    this.annotationsBox = this.h("div");
+    const annotations = this.card(S("secAnnotationsView"), S("infoAnnotationsView"), S("cardAnnotationsView"), this.annotationsBox);
+    this.withReset(annotations, ["hideProfileTags", "profileTagColor"]);
 
-    // Not part of the toolbar button: its own function, it stays when the button is hidden
-    this.centerBox = this.h("div");
-    const center = this.card(S("secCenterTools"), S("hintCenterTools"), S("cardCenterTools"), this.centerBox);
-    this.withReset(center, ["centerReaderTools"], { switchKey: "centerReaderTools" });
-
-    panel.append(popup, menu, toolbar, center, section);
-    this.renderSectionCard();
+    panel.append(popup, menu, toolbar, section, annotations);
     this.renderToolbarCard();
-    this.renderCenterCard();
+    this.renderSectionCard();
+    this.renderAnnotationsCard();
   },
 
-  /** Card “Section in the Item Pane”: switch, place of the button, warning. The separate window opens from the section. */
+  /** Card “Section in the Item Pane”: switch, place of the button, warning, descriptions. The separate window opens from the section. */
   renderSectionCard() {
     const S = (k, a) => this.S(k, a);
     const SB = this.SB;
@@ -380,42 +375,66 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       this.renderSectionCard();
     });
     const shared = SB.Profiles.enabled();
+    const checks = [];
+    if (shared) {
+      checks.push(this.check("panelSharedHint", "optSharedHint"), this.hint(S("hintSharedHint")));
+    }
+    if (SB.descriptionsOn()) {
+      checks.push(this.check("sectionDescriptions", "optSectionDescriptions"), this.check("popoutDescriptions", "optPopoutDescriptions"));
+    }
     this.fill(this.sectionBox,
-      on ? this.advanced(
-        this.field(S("optSidenavPlacement"), this.seg("sidenavPlacement", [
-          { value: "group", label: S("sidenavGroup") },
-          { value: "separate", label: S("sidenavSeparateShort"), tooltip: S("sidenavSeparate") },
-        ], { label: S("optSidenavPlacement").replace(/:\s*$/, "") })),
-        this.hint(S("hintSidenavPlacement")),
-        shared ? this.h("div", { class: "bac-checks" }, this.check("panelSharedHint", "optSharedHint"), this.hint(S("hintSharedHint"))) : null,
-      ) : null,
+      on ? this.field(S("optSidenavPlacement"), this.seg("sidenavPlacement", [
+        { value: "group", label: S("sidenavGroup") },
+        { value: "separate", label: S("sidenavSeparateShort"), tooltip: S("sidenavSeparate") },
+      ], { label: S("optSidenavPlacement").replace(/:\s*$/, "") })) : null,
+      on ? this.hint(S("hintSidenavPlacement")) : null,
+      on && checks.length ? this.h("div", { class: "bac-checks" }, ...checks) : null,
     );
   },
 
-  /** Card “Reader Toolbar”: switch and the warning in the statistics. */
+  /**
+   * Card “Reader Toolbar”: the button with profile and statistics (with its
+   * options) and the place of Zotero's tools. Two functions, so two
+   * checkboxes instead of a switch in the head.
+   */
   renderToolbarCard() {
     const S = (k, a) => this.S(k, a);
     const SB = this.SB;
     const on = SB.setting("showToolbarButton") !== false;
-    this.setCardSwitch(this.toolbarBox, on, S("optToolbarButton"), async (v) => {
-      await this.setKey("showToolbarButton", v);
-      this.renderToolbarCard();
-    });
-    const shared = SB.Profiles.enabled();
+    const sub = [];
+    if (on && SB.Profiles.enabled()) {
+      sub.push(this.check("statsSharedHint", "optSharedHint"), this.hint(S("hintSharedHint")));
+    }
+    if (on && SB.descriptionsOn()) {
+      sub.push(this.check("statsDescriptions", "optStatsDescriptions"));
+    }
     this.fill(this.toolbarBox,
-      on && shared ? this.advanced(this.h("div", { class: "bac-checks" },
-        this.check("statsSharedHint", "optSharedHint"), this.hint(S("hintSharedHint")))) : null,
+      this.h("div", { class: "bac-checks" },
+        this.check("showToolbarButton", "optToolbarButton", { after: () => this.renderToolbarCard() }),
+        sub.length ? this.h("div", { class: "bac-checks bac-sub" }, ...sub) : null,
+        this.check("centerReaderTools", "optCenterTools"),
+        this.hint(S("hintCenterTools"))),
     );
   },
 
-  /** Card “Zotero's Tools above the Middle”: only the switch. */
-  renderCenterCard() {
-    const on = this.SB.setting("centerReaderTools") !== false;
-    this.setCardSwitch(this.centerBox, on, this.S("optCenterTools"), async (v) => {
-      await this.setKey("centerReaderTools", v);
-      this.renderCenterCard();
-    });
-    this.fill(this.centerBox);
+  /**
+   * Card “Annotations”: how annotations appear in the reader and in Zotero.
+   * Today the profile tag (only with one profile per document); later the
+   * options of phase 4 (lines, preview, tags and comments).
+   */
+  renderAnnotationsCard() {
+    const S = (k, a) => this.S(k, a);
+    const P = this.SB.Profiles;
+    if (!this.annotationsBox) {
+      return;
+    }
+    this.fill(this.annotationsBox, P.enabled()
+      ? this.h("div", { class: "bac-checks" },
+        this.check("hideProfileTags", "optHideProfileTags"),
+        this.hint(S("hintHideProfileTags")),
+        this.check("profileTagColor", "optProfileTagColor", { after: () => P.syncTagColors().catch(e => this.SB.logError(e)) }),
+        this.hint(S("hintTagColor")))
+      : this.hint(S("hintAnnotationsPerDoc")));
   },
 
   // --- Page “Library” --------------------------------------------------------
@@ -433,11 +452,12 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     const tags = this.card(S("secTags"), S("infoTags"), S("tagsIntro"), this.tagsBox);
     // Turning “Labels as Tags” on asks first; ↺ resets only its options
     this.withReset(tags, ["tagsEnabled", "tagPrefix"], { switchKey: "tagsEnabled", dataSwitch: true });
+    // Labels as Tags first (a function that stays on), actions after it, the export last
     panel.append(
+      tags,
       this.card(S("secRecolor"), S("infoRecolor"), S("cardRecolor"), this.recolorBox),
       assign,
       exportCard,
-      tags,
     );
     this.renderRecolor();
     this.renderAssign();
@@ -532,8 +552,11 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     this.backupBox = this.h("div");
     this.historyBox = this.h("div");
     panel.append(
+      this.accentCard(),
       this.timingCard(),
-      // Everything that can be restored: settings and profiles, colors of the annotations, changes of the plugin
+      // Only advanced settings: hidden while “Advanced settings” is off
+      this.menusCard(),
+      // Everything that can be restored: settings and profiles, colors of the annotations, changes of the plugin (last on the page)
       this.card(S("secBackup"), S("infoBackupCard"), S("cardBackup"),
         this.subsection([S("subBackupSettings"), S("infoFullBackup")],
           this.hint(S("fullBackupIntro")),
@@ -545,11 +568,53 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
         this.subsection([S("subBackupColors"), S("infoBackups")], this.hint(S("backupIntro")), this.backupBox),
         this.subsection([S("secHistory"), S("infoHistory")], this.hint(S("historyIntro")), this.historyBox),
       ),
-      // Only advanced settings: hidden while “Advanced settings” is off
-      this.menusCard(),
     );
     this.renderBackups();
     this.renderHistory();
+  },
+
+  /**
+   * Accent color of the plugin, as in Better Tabs (card “Colors” there):
+   * Zotero's blue by default, Brand Violet, gray or a chosen color. It marks
+   * the profile label in the reader, the target while dragging and the chosen
+   * row in the item pane. Buttons and focus in the settings keep Zotero's
+   * accent color.
+   */
+  accentCard() {
+    const S = (k, a) => this.S(k, a);
+    const SB = this.SB;
+    const rows = [this.field(S("optAccent"), this.seg("accentMode", SB.SCHEMA.accentMode.values.map(v => ({
+      value: v, label: S("accent_" + v), tooltip: S("accent_" + v + "Tip"),
+    })), { rerender: true, label: S("optAccent").replace(/:\s*$/, "") }))];
+    if (SB.setting("accentMode") === "custom") {
+      const entry = {
+        color: SB.setting("accentColor"),
+        onChange: (c) => {
+          swatch.style.setProperty("--c", c);
+          this.win.clearTimeout(this._accentTimer);
+          this._accentTimer = this.win.setTimeout(() => this.setKey("accentColor", c), 80);
+        },
+      };
+      const swatch = this.h("button", {
+        class: "bac-swatch",
+        "aria-label": S("optAccentColor").replace(/:\s*$/, ""),
+        title: entry.color,
+        on: { click: () => {
+          if (this.picker && this.picker.entry === entry) {
+            this.closePicker(false);
+            return;
+          }
+          this.closePicker(false);
+          this.picker = new BetterAnnotations.ColorPicker(this, entry, swatch);
+          this.picker.open();
+        } },
+      }, this.h("span", { class: "bac-swatch-fill" }));
+      swatch.style.setProperty("--c", entry.color);
+      rows.push(this.keyed(this.field(S("optAccentColor"), swatch), "accentColor"));
+    }
+    const card = this.card(S("secAccent"), S("infoAccent"), S("cardAccent"), ...rows);
+    this.withReset(card, ["accentMode", "accentColor"]);
+    return card;
   },
 
   /**

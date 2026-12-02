@@ -262,7 +262,17 @@ BetterAnnotations.ColorPicker = class {
       this.hexIn.value = color;
     }
     this.updateVisuals(color);
-    this.pane.refreshRow(this.entry);
+    this.changed();
+  }
+
+  /** An entry of the profile shows its row anew; a single color (accent) reports the change itself. */
+  changed() {
+    if (typeof this.entry.onChange === "function") {
+      this.entry.onChange(this.entry.color);
+    }
+    else {
+      this.pane.refreshRow(this.entry);
+    }
   }
 
   updateVisuals(color) {
@@ -277,7 +287,7 @@ BetterAnnotations.ColorPicker = class {
       b.classList.toggle("bac-current", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     }
-    const other = this.pane.draft.colors.find(c => c !== this.entry && c.color === color);
+    const other = this.entry.onChange ? null : this.pane.draft.colors.find(c => c !== this.entry && c.color === color);
     this.warn.textContent = other
       ? this.pane.S("pickerDuplicate", { label: other.label.trim() || this.pane.S("unnamed") })
       : "";
@@ -293,7 +303,7 @@ BetterAnnotations.ColorPicker = class {
     this.cleanup = [];
     if (revert && this.entry.color !== this.initial) {
       this.entry.color = this.initial;
-      this.pane.refreshRow(this.entry);
+      this.changed();
     }
     else if (!revert && this.entry.color !== this.initial) {
       this.pane.SB.addRecentColor(this.entry.color);
