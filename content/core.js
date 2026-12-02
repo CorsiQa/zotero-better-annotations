@@ -353,7 +353,7 @@ var BetterAnnotations = {
     return (reader && reader._state) || null;
   },
 
-  /** Are descriptions of labels used (tab “Advanced”)? */
+  /** Are descriptions of labels used (card “Descriptions” on the page “Profiles”)? */
   descriptionsOn() {
     return this.setting("descriptionsEnabled") === true;
   },
