@@ -568,6 +568,13 @@ BetterAnnotations.Profiles = {
     if (!this.enabled()) {
       return this.defaultId();
     }
+    // An open document has one profile: the reader's. Otherwise the section
+    // (library view of the same file) could choose another one, e.g. after the
+    // annotations of the document changed (majority of their tags)
+    const reader = this.openReaders().find(r => r.itemID === attachmentID);
+    if (reader) {
+      return this.forReader(reader);
+    }
     let entry = this._files.get(attachmentID);
     if (!entry || entry.stale) {
       const item = Zotero.Items.get(attachmentID);
@@ -1112,9 +1119,60 @@ BetterAnnotations.Profiles = {
       if (tags) {
         u.tags = tags;
       }
+      this.labelTagsForRecolor(reader, byId.get(id), u);
       return u;
     });
     return target.fn.call(target.manager, Components.utils.cloneInto(updates, reader._iframeWindow));
+  },
+
+  /**
+   * “Labels as Tags”: the label tag changes in the same update as the color.
+   * Without this, the tag followed only after Zotero had saved the color and
+   * the plugin had saved the annotation a second time (visible delay).
+   * The library's cache learns the new color, so its observer skips the item.
+   */
+  labelTagsForRecolor(reader, existing, u) {
+    const SB = this.SB;
+    const Lib = SB.Library;
+    if (!existing || !SB.setting("tagsEnabled") || !Lib) {
+      return;
+    }
+    try {
+      const libraryID = this.readerItem(reader)?.libraryID;
+      if (!libraryID) {
+        return;
+      }
+      const source = u.tags || Array.from(existing.tags || []);
+      let list = source.map((t) => {
+        const o = { name: String(t.name ?? t.tag ?? t) };
+        if (t && t.color) {
+          o.color = String(t.color);
+        }
+        return o;
+      });
+      const color = SB.normalize(u.color);
+      const profile = this.profileOrNone(this.attribute(color, this.idForTags(list), this.cachedId(reader)));
+      const desired = Lib.tagForColor(color, profile);
+      const current = Lib.registry.get(Lib.regKey(libraryID, existing.id)) || null;
+      if (current === desired && (!desired || list.some(t => t.name === desired))) {
+        return;
+      }
+      if (current && current !== desired) {
+        list = list.filter(t => t.name !== current);
+      }
+      if (desired && !list.some(t => t.name === desired)) {
+        list.push({ name: desired });
+      }
+      u.tags = list;
+      Lib.setRegistry(libraryID, existing.id, desired);
+      const item = Zotero.Items.getByLibraryAndKey(libraryID, existing.id);
+      if (item && Lib.colorCache) {
+        Lib.colorCache.set(item.id, color);
+      }
+    }
+    catch (e) {
+      SB.logError(e);
+    }
   },
 
   /** Profile of a reader from the cache, without starting anything (safe inside the reader's calls). */

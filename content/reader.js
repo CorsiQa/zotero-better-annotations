@@ -522,10 +522,50 @@ BetterAnnotations.Reader = {
       else if (!prev && next && /separator/.test(next.className)) {
         this.hide(next);
       }
+      this.fixGroupLines(group.parentNode);
       return;
     }
     for (const r of rows) {
       this.hide(r);
+    }
+    // A group of the reader that now shows nothing goes with its line
+    if (group && group.classList.contains("group")
+      && Array.from(group.children).every(ch => ch.style.display === "none")) {
+      this.hide(group);
+      this.fixGroupLines(group.parentNode);
+    }
+  },
+
+  /**
+   * The reader draws the line between groups of a menu on every group that is
+   * not the last one (`.group:not(:last-child)`). A hidden last group would
+   * leave that line under the group before it, e.g. after “Delete”: the
+   * last and the first visible group lose line and spacing.
+   */
+  fixGroupLines(container) {
+    if (!container) {
+      return;
+    }
+    const groups = Array.from(container.children).filter(g => g.classList && g.classList.contains("group"));
+    const visible = groups.filter(g => g.style.display !== "none");
+    for (const g of groups) {
+      if (g.dataset.bacLine) {
+        g.style.removeProperty("box-shadow");
+        g.style.removeProperty("padding-bottom");
+        g.style.removeProperty("padding-top");
+        delete g.dataset.bacLine;
+      }
+    }
+    const last = visible[visible.length - 1];
+    if (last && last !== groups[groups.length - 1]) {
+      last.dataset.bacLine = "1";
+      last.style.setProperty("box-shadow", "none");
+      last.style.setProperty("padding-bottom", "0");
+    }
+    const first = visible[0];
+    if (first && first !== groups[0]) {
+      first.dataset.bacLine = "1";
+      first.style.setProperty("padding-top", "0");
     }
   },
 
@@ -1381,8 +1421,17 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
     for (const reader of readers) {
       try {
         const doc = reader._iframeWindow && reader._iframeWindow.document;
-        if (!doc || doc.querySelector("[data-bac-toolbar]")) {
+        if (!doc) {
           continue;
+        }
+        const existing = doc.querySelector("[data-bac-toolbar]");
+        if (existing) {
+          // A button no record knows (left by an earlier start of the plugin)
+          // would show a stale profile: it is built again
+          if ([...this._toolbars].some(rec => rec.reader === reader && rec.wrap.isSameNode(existing))) {
+            continue;
+          }
+          existing.remove();
         }
         const end = doc.querySelector(".toolbar .end") || doc.querySelector(".toolbar > :last-child");
         if (!end) {
@@ -2296,33 +2345,64 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
       return false;
     }
     const source = event.target.ownerDocument;
-    const docs = this.outsideDocs(doc).filter(d => d !== source);
-    const drag = { reader, color, profileId: profileId || null, label: label || color, docs, target: null, overlay: null, listeners: [], ghosts: new Map(), last: Date.now() };
+    const drag = { reader, color, profileId: profileId || null, label: label || color, docs: [], seen: new Set(), source,
+      target: null, overlay: null, listeners: [], ghosts: new Map(), last: Date.now() };
     const on = (d, type, fn) => {
       d.addEventListener(type, fn, true);
       drag.listeners.push(() => d.removeEventListener(type, fn, true));
     };
+    drag.on = on;
     // Own picture under the pointer, opaque, in whichever document the pointer is
-    for (const d of [source, ...docs]) {
-      on(d, "dragover", e => this._safe(() => {
-        drag.last = Date.now();
-        this.moveGhost(drag, d, e.clientX, e.clientY);
-      }));
-      // Ends the drag even if the dragged row was rebuilt meanwhile
-      on(d, "dragend", () => this.SB.setTimeout(() => this._drag === drag && this.endColorDrag(), 0));
-    }
-    for (const d of docs) {
-      on(d, "dragover", e => this._safe(() => this.onColorDragOver(drag, e)));
-      on(d, "dragleave", e => this._safe(() => {
-        if (!e.relatedTarget || e.relatedTarget.ownerDocument !== d) {
-          this.setDropTarget(drag, null);
-        }
-      }));
-      on(d, "drop", e => this._safe(() => this.onColorDrop(drag, e)));
-    }
+    this.watchDragDoc(drag, source, false);
+    this.attachDragDocs(drag);
     this._drag = drag;
     this.ensureReaderStyle(doc);
     return true;
+  },
+
+  /**
+   * Documents of the reader that accept the color. Collected again whenever
+   * the pointer enters a document: a view that the reader created or loaded
+   * again after the drag began (another page mode, a second view, a reload)
+   * would otherwise not react to the drag at all.
+   */
+  attachDragDocs(drag) {
+    const doc = drag.reader._iframeWindow && drag.reader._iframeWindow.document;
+    if (!doc) {
+      this.SB.log("drag: reader document missing");
+      return;
+    }
+    for (const d of this.outsideDocs(doc)) {
+      if (d !== drag.source && !drag.seen.has(d)) {
+        drag.docs.push(d);
+        this.watchDragDoc(drag, d, true);
+      }
+    }
+  },
+
+  watchDragDoc(drag, d, target) {
+    if (drag.seen.has(d)) {
+      return;
+    }
+    drag.seen.add(d);
+    const on = drag.on;
+    on(d, "dragenter", () => this._safe(() => this.attachDragDocs(drag)));
+    on(d, "dragover", e => this._safe(() => {
+      drag.last = Date.now();
+      this.moveGhost(drag, d, e.clientX, e.clientY);
+    }));
+    // Ends the drag even if the dragged row was rebuilt meanwhile
+    on(d, "dragend", () => this.SB.setTimeout(() => this._drag === drag && this.endColorDrag(), 0));
+    if (!target) {
+      return;
+    }
+    on(d, "dragover", e => this._safe(() => this.onColorDragOver(drag, e)));
+    on(d, "dragleave", e => this._safe(() => {
+      if (!e.relatedTarget || e.relatedTarget.ownerDocument !== d) {
+        this.setDropTarget(drag, null);
+      }
+    }));
+    on(d, "drop", e => this._safe(() => this.onColorDrop(drag, e)));
   },
 
   /** Picture of the dragged color: color and label, opaque (system drag images are translucent). */

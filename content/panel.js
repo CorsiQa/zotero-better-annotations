@@ -177,6 +177,12 @@ BetterAnnotations.Panel = {
         onItemChange: ({ body, item, tabType, setEnabled }) => {
           const target = this.targetFor(body, item, tabType);
           setEnabled(!!target);
+          // “Own Area” in a reader tab: the list is in its own pane, not in the section list
+          const own = target && target.mode === "reader" && SB.setting("sidenavPlacement") === "separate";
+          const host = body.closest("item-pane-custom-section") || body.parentElement;
+          if (host) {
+            host.style.display = own ? "none" : "";
+          }
           if (body.bacView) {
             body.bacView.target = target;
           }
@@ -328,6 +334,7 @@ BetterAnnotations.Panel = {
     const HTML = "http://www.w3.org/1999/xhtml";
     let group = nav.querySelector(".bac-sidenav-group");
     if (!separate) {
+      this.removeOwnPanes();
       if (group) {
         const hadButton = !!group.querySelector(".btn");
         nav.querySelector(".bac-sidenav-divider")?.remove();
@@ -366,9 +373,134 @@ BetterAnnotations.Panel = {
       btn.dataset.bacMenu = "1";
       // Own menu instead of Zotero's: it would move the button within the other group
       wrapper.addEventListener("contextmenu", e => this.openNavMenu(e), true);
+      // In reader tabs the button shows an own area, like Zotero's notes
+      wrapper.addEventListener("click", e => this.onOwnButton(e, nav), true);
+      wrapper.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          this.onOwnButton(e, nav);
+        }
+      }, true);
     }
+    if (!nav.dataset.bacOtherButtons) {
+      nav.dataset.bacOtherButtons = "1";
+      // Another button of the side navigation leaves the own area first
+      nav.addEventListener("click", e => this.onOtherButton(e, nav), true);
+    }
+    this.ensureOwnPane(nav);
     this.syncNavGroup(nav);
     this.watchNav(nav);
+  },
+
+  /**
+   * Own area in the context pane of reader tabs (“Own Area”): a panel next to
+   * Zotero's item pane and notes pane in the same deck. The section itself is
+   * hidden there, so the list exists once. In the library tab Zotero has no
+   * such deck: the section stays in the list, its button behind a divider.
+   */
+  ensureOwnPane(nav) {
+    const notes = nav.contextNotesPane;
+    const deck = notes && notes.parentElement;
+    if (!deck) {
+      return null;
+    }
+    let pane = Array.from(deck.children).find(c => c.classList && c.classList.contains("bac-context-pane"));
+    if (pane) {
+      return pane;
+    }
+    const doc = nav.ownerDocument;
+    const HTML = "http://www.w3.org/1999/xhtml";
+    pane = doc.createXULElement("vbox");
+    pane.className = "bac-context-pane";
+    pane.setAttribute("flex", "1");
+    pane.setAttribute("role", "tabpanel");
+    pane.setAttribute("aria-label", this.SB.S("pluginName"));
+    const root = doc.createElementNS(HTML, "div");
+    root.className = "bac-context-pane-root";
+    root.setAttribute("style", "flex:1;min-width:0;min-height:0;overflow:auto;padding:8px 8px 12px;box-sizing:border-box;");
+    pane.append(root);
+    deck.append(pane);
+    const view = new BetterAnnotations.PanelView(root, "pane");
+    view.target = this.currentReaderTarget();
+    pane.bacView = view;
+    this._views.add(view);
+    this._panes.add(pane);
+    view.render();
+    return pane;
+  },
+
+  _panes: new Set(),
+
+  ownPaneShown(nav) {
+    const pane = this.ensureOwnPane(nav);
+    return !!pane && pane.parentElement.selectedPanel === pane && !nav.container?._collapsed;
+  },
+
+  onOwnButton(e, nav) {
+    if (this.SB.setting("sidenavPlacement") !== "separate") {
+      return;
+    }
+    const pane = this.ensureOwnPane(nav);
+    if (!pane || (e.type === "click" && e.button !== 0)) {
+      return; // library tab: Zotero scrolls to the section
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    const view = pane.bacView;
+    if (view) {
+      view.target = this.currentReaderTarget();
+      view.render();
+    }
+    pane.parentElement.selectedPanel = pane;
+    try {
+      if (nav.container && nav.container._collapsed) {
+        nav.container._collapsed = false;
+      }
+      nav.render();
+    }
+    catch (err) {
+      this.SB.logError(err);
+    }
+    this.syncNavGroup(nav);
+  },
+
+  onOtherButton(e, nav) {
+    const btn = e.target && e.target.closest ? e.target.closest(".btn[data-pane]") : null;
+    if (!btn || btn.dataset.pane === this._sectionKey || btn.closest(".bac-sidenav-group")) {
+      return;
+    }
+    if (!this.ownPaneShown(nav)) {
+      return;
+    }
+    // Back to the item pane; Zotero then scrolls to the section or shows the notes
+    const deck = nav.contextNotesPane.parentElement;
+    deck.selectedPanel = Array.from(deck.children).find(c => nav.container && c.contains(nav.container)) || deck.children[0];
+    this.SB.setTimeout(() => this.syncNavGroup(nav), 0);
+  },
+
+  removeOwnPanes() {
+    for (const pane of [...this._panes]) {
+      const deck = pane.parentElement;
+      if (deck && deck.selectedPanel === pane) {
+        deck.selectedIndex = 0;
+      }
+      if (pane.bacView) {
+        this._views.delete(pane.bacView);
+      }
+      pane.remove();
+      this._panes.delete(pane);
+    }
+  },
+
+  /** The own area follows the selected reader tab. */
+  retargetPanes() {
+    const target = this.currentReaderTarget();
+    for (const pane of this._panes) {
+      const view = pane.bacView;
+      if (view && target && (!view.target || view.target.tabID !== target.tabID)) {
+        view.target = target;
+        view.render();
+      }
+    }
   },
 
   /** Divider and group follow the visibility of the button and the highlight of the main group. */
@@ -387,6 +519,17 @@ BetterAnnotations.Panel = {
       divider.hidden = hidden;
     }
     const main = nav.querySelector(".inherit-flex");
+    const own = this.ownPaneShown(nav);
+    if (own) {
+      // The own area is shown: its group is the highlighted one
+      if (main && main.classList.contains("highlight")) {
+        main.classList.remove("highlight");
+      }
+      if (!group.classList.contains("highlight")) {
+        group.classList.add("highlight");
+      }
+      return;
+    }
     const lit = !!main && main.classList.contains("highlight");
     if (group.classList.contains("highlight") !== lit) {
       group.classList.toggle("highlight", lit);
@@ -426,6 +569,7 @@ BetterAnnotations.Panel = {
   },
 
   unplaceSidenav() {
+    this.removeOwnPanes();
     for (const nav of [...this._navs]) {
       this.unwatchNav(nav);
       const group = nav.querySelector(".bac-sidenav-group");
@@ -501,6 +645,7 @@ BetterAnnotations.Panel = {
       this.SB.logError(e);
     }
     this._sectionKey = null;
+    this.removeOwnPanes();
     for (const view of [...this._views]) {
       if (view.kind === "section") {
         this._views.delete(view);
@@ -567,7 +712,14 @@ BetterAnnotations.Panel = {
         tabID = body.closest("item-details")?.tabID || null;
       }
       catch (e) {}
-      const reader = tabID ? Zotero.Reader.getByTabID(tabID) : null;
+      let reader = tabID ? Zotero.Reader.getByTabID(tabID) : null;
+      if (!reader) {
+        // Without the tab of the item pane: the selected reader tab, so the
+        // section shows the reader's profile and not the one of the library
+        const current = this.currentReaderTarget();
+        reader = current ? Zotero.Reader.getByTabID(current.tabID) : null;
+        tabID = current ? current.tabID : null;
+      }
       if (reader) {
         return { mode: "reader", tabID, attachmentIDs: [reader.itemID] };
       }
@@ -943,7 +1095,10 @@ BetterAnnotations.Panel = {
     }
     if (type === "tab") {
       if (event === "select" || event === "close" || event === "load") {
-        this.SB.setTimeout(() => this.retargetPopout(), 50);
+        this.SB.setTimeout(() => {
+          this.retargetPopout();
+          this.retargetPanes();
+        }, 50);
       }
       return;
     }
@@ -984,6 +1139,7 @@ BetterAnnotations.Panel = {
       if (id !== this._lastTabID) {
         this._lastTabID = id;
         this.retargetPopout();
+        this.retargetPanes();
       }
     }
     catch (e) {}
@@ -1289,7 +1445,7 @@ BetterAnnotations.PanelView = class {
     this.lastSignature = this.signature();
 
     // Toolbar: profile, descriptions, settings
-    const descKey = this.kind === "section" ? "sectionDescriptions" : "popoutDescriptions";
+    const descKey = this.kind === "popout" ? "popoutDescriptions" : "sectionDescriptions";
     const descOn = SB.descriptionsOn();
     const showDesc = descOn && SB.setting(descKey) === true;
     const keep = SB.setting("keepToolColor") !== false;
@@ -1323,7 +1479,10 @@ BetterAnnotations.PanelView = class {
     const parts = [this.style()];
     if (this.kind === "popout") {
       const title = target ? Panel.targetTitle(target) : "";
-      parts.push(this.h("div", { class: "bac-p-doc", text: title || S("panelNoDoc") }));
+      // The document is named in the window title; only its absence is said in the window
+      if (!title) {
+        parts.push(this.h("div", { class: "bac-p-hint bac-p-nodoc", text: S("panelNoDoc") }));
+      }
       try {
         this.doc.title = S("pluginName") + (title ? " – " + title : "");
       }
@@ -1632,7 +1791,7 @@ BetterAnnotations.PanelView = class {
     if (!open) {
       // Plain text like the label; only the pencil turns it into a field
       const text = this.h("div", {
-        class: "bac-p-desc bac-p-desc-text" + (this.kind === "section" ? " bac-p-clamp" : ""),
+        class: "bac-p-desc bac-p-desc-text" + (this.kind !== "popout" ? " bac-p-clamp" : ""),
         "data-key": "desc-" + entry.id,
         text: description,
       });
@@ -1707,6 +1866,8 @@ BetterAnnotations.PanelView = class {
 
   style() {
     const st = this.h("style");
+    // Accent color and swatch line: values of the design system (content/design-tokens.js)
+    const UI = this.SB.Design.UI;
     st.textContent = `${this.SB.COUNT_CSS}
 .bac-p-root { font: inherit; color: var(--fill-primary, CanvasText); }
 /* The section takes the width Zotero gives it and adds nothing to the least
@@ -1732,7 +1893,6 @@ BetterAnnotations.PanelView = class {
   outline: var(--width-focus-border, 2px) solid ${UI.accent}; outline-offset: -1px; }
 .bac-p-fallback { display: flex; flex-direction: column; margin: 0 0 6px; padding: 4px 0; border: 1px solid var(--fill-quinary, #ccc); border-radius: 6px; }
 .bac-p-fallback button { appearance: none; border: 0; background: none; text-align: start; padding: 3px 10px; font: inherit; color: inherit; }
-.bac-p-doc { font-weight: 600; margin: 2px 0 8px; overflow-wrap: anywhere; }
 .bac-p-list { display: flex; flex-direction: column; gap: 1px; }
 .bac-p-item { position: relative; }
 .bac-p-row { appearance: none; display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 8px; align-items: center;
