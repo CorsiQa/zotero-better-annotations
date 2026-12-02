@@ -1,0 +1,536 @@
+/* Better Annotations – annotations in the reader's sidebar
+ *
+ * Phase 4 of beta.3 (decisions E8, E10 of 2026-12-02):
+ * - number of lines of text and comment (1 to 5, Zotero shows 3), full text of
+ *   the selected annotation;
+ * - comments and tags hidden in all annotations but the selected one, with two
+ *   buttons next to Zotero's search and entries in the context menu;
+ * - a preview of the whole annotation after the pointer rests on it
+ *   (“dwell” of the design system, 1000 ms), when something is cut or hidden;
+ * - a click on an annotation scrolls only when it is not in view, and then
+ *   only in the reading direction (vertical, or horizontal in Zotero's
+ *   horizontal scrolling).
+ * All settings are global (Appearance → Annotations).
+ */
+
+/* global Zotero, BetterAnnotations */
+
+BetterAnnotations.Sidebar = {
+  DWELL: 1000, // design system: “dwell”, the wait of large previews (E8)
+  _docs: new Set(),
+  _views: new Set(),
+  _preview: null,
+
+  get SB() {
+    return BetterAnnotations;
+  },
+
+  _safe(fn) {
+    try {
+      return fn();
+    }
+    catch (e) {
+      this.SB.logError(e);
+      return undefined;
+    }
+  },
+
+  /** Called with the reader scan (every second): new readers, new views. */
+  scan() {
+    for (const reader of this.SB.Profiles.openReaders()) {
+      this._safe(() => {
+        const doc = reader._iframeWindow && reader._iframeWindow.document;
+        if (doc && doc.body) {
+          this.prepare(reader, doc);
+        }
+        this.patchNavigate(reader);
+      });
+    }
+  },
+
+  /** A setting changed: style and buttons of all readers. */
+  refresh() {
+    for (const doc of [...this._docs]) {
+      if (!doc.defaultView || !doc.documentElement || !doc.documentElement.isConnected) {
+        this._docs.delete(doc);
+        continue;
+      }
+      this._safe(() => {
+        this.updateStyle(doc);
+        this.updateButtons(doc);
+      });
+    }
+  },
+
+  shutdown() {
+    this.hidePreview();
+    for (const doc of this._docs) {
+      this._safe(() => {
+        const rec = doc._bacSidebar;
+        if (rec) {
+          rec.observer && rec.observer.disconnect();
+          doc.removeEventListener("mouseover", rec.over, true);
+          doc.removeEventListener("mousedown", rec.down, true);
+          doc.removeEventListener("scroll", rec.scroll, true);
+          doc.removeEventListener("keydown", rec.down, true);
+        }
+        doc._bacSidebar = null;
+        for (const el of doc.querySelectorAll("#bac-sidebar-style, .bac-side-tools, .bac-preview")) {
+          el.remove();
+        }
+      });
+    }
+    this._docs.clear();
+    for (const view of [...this._views]) {
+      if (view.__bacNavigate) {
+        view.navigate = view.__bacNavigate;
+        view.__bacNavigate = null;
+      }
+    }
+    this._views.clear();
+  },
+
+  // -------------------------------------------------------------------
+  // Style and buttons in a reader document
+  // -------------------------------------------------------------------
+
+  prepare(reader, doc) {
+    if (!doc._bacSidebar) {
+      const rec = {
+        reader,
+        over: e => this._safe(() => this.onOver(doc, e)),
+        down: () => this.hidePreview(),
+        scroll: () => this.hidePreview(),
+        observer: null,
+      };
+      doc._bacSidebar = rec;
+      doc.addEventListener("mouseover", rec.over, true);
+      doc.addEventListener("mousedown", rec.down, true);
+      doc.addEventListener("keydown", rec.down, true);
+      doc.addEventListener("scroll", rec.scroll, true);
+      this._docs.add(doc);
+      this.updateStyle(doc);
+    }
+    doc._bacSidebar.reader = reader;
+    this.updateButtons(doc);
+  },
+
+  updateStyle(doc) {
+    const SB = this.SB;
+    const lines = Math.max(1, Math.min(5, parseInt(SB.setting("sidebarLines"), 10) || 3));
+    const UI = SB.Design.UI;
+    let css = `
+/* Lines of text and comment of an annotation that is not expanded (Zotero: 3) */
+#annotationsView .annotation .expandable-editor:not(.expanded) .content { -webkit-line-clamp: ${lines}; }
+/* Buttons next to Zotero's search: like the view buttons on the left */
+.sidebar-toolbar .bac-side-tools { display: flex; gap: 2px; margin-inline-start: auto; }
+.sidebar-toolbar .bac-side-tools[hidden] { display: none; }
+.sidebar-toolbar .bac-side-tools + .end { margin-inline-start: 4px; }
+.bac-side-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--fill-secondary, GrayText); }
+.bac-side-btn:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
+.bac-side-btn[aria-pressed="true"] { background: var(--fill-quarternary, rgba(127,127,127,.25)); color: var(--fill-primary, CanvasText); }
+.bac-side-btn:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: -1px; }
+/* Preview of a whole annotation (dwell on an annotation in the sidebar) */
+.bac-preview { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; width: max-content; max-width: 360px;
+  padding: 6px 10px 8px; border-radius: 6px; font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background-color: Canvas; background-image: linear-gradient(var(--material-menu, Canvas), var(--material-menu, Canvas));
+  color: var(--fill-primary, CanvasText); border: var(--material-border-quarternary, 1px solid rgba(127,127,127,.35)); box-shadow: ${UI.tip}; }
+.bac-preview-head { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 4px; }
+.bac-preview-dot { flex: none; width: 10px; height: 10px; border-radius: 3.5px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
+.bac-preview-page { margin-inline-start: auto; font-weight: 400; color: var(--fill-secondary, GrayText); }
+.bac-preview-text { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 14; overflow: hidden;
+  padding-inline-start: 8px; border-inline-start: 2px solid var(--bac-preview-color, GrayText); }
+.bac-preview-comment { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
+.bac-preview-tags { margin-top: 6px; color: var(--fill-secondary, GrayText); overflow-wrap: anywhere; }
+`;
+    if (SB.setting("sidebarExpandSelected") !== false) {
+      css += `/* The selected annotation shows its whole text */
+#annotationsView .annotation.selected .expandable-editor .content { display: block; -webkit-line-clamp: unset; -webkit-box-orient: unset; }
+`;
+    }
+    if (SB.setting("sidebarHideComments") === true) {
+      css += "#annotationsView .annotation:not(.selected) .preview > .comment { display: none; }\n";
+    }
+    if (SB.setting("sidebarHideTags") === true) {
+      css += "#annotationsView .annotation:not(.selected) .preview > .tags { display: none; }\n";
+    }
+    let style = doc.getElementById("bac-sidebar-style");
+    if (!style) {
+      style = doc.createElement("style");
+      style.id = "bac-sidebar-style";
+      (doc.head || doc.documentElement).append(style);
+    }
+    if (style.textContent !== css) {
+      style.textContent = css;
+    }
+  },
+
+  /**
+   * Two buttons before Zotero's search in the sidebar: hide comments, hide
+   * tags. Only with the list of annotations; Zotero renders the bar anew,
+   * so the buttons are placed again when they are lost.
+   */
+  updateButtons(doc) {
+    const SB = this.SB;
+    const S = (k, a) => SB.S(k, a);
+    const bar = doc.querySelector(".sidebar-toolbar");
+    const end = bar && bar.querySelector(":scope > .end");
+    if (!bar || !end) {
+      return;
+    }
+    let box = bar.querySelector(":scope > .bac-side-tools");
+    if (!box) {
+      box = doc.createElement("div");
+      box.className = "bac-side-tools";
+      box.setAttribute("role", "group");
+      box.setAttribute("aria-label", S("pluginName"));
+      const make = (key, icon, label) => {
+        const btn = doc.createElement("button");
+        btn.className = "bac-side-btn";
+        btn.dataset.bacKey = key;
+        btn.setAttribute("aria-label", label);
+        btn.setAttribute("title", label);
+        btn.append(SB.Icons.make(doc, icon, 16));
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          SB.Store.setSetting(key, SB.setting(key) !== true).catch(err => SB.logError(err));
+        });
+        return btn;
+      };
+      box.append(
+        make("sidebarHideComments", "comment", S("sideHideComments")),
+        make("sidebarHideTags", "tag", S("sideHideTags")),
+      );
+      bar.insertBefore(box, end);
+      const rec = doc._bacSidebar;
+      if (rec && !rec.observer) {
+        // The list of annotations or another view (thumbnails, outline)
+        const view = doc.getElementById("annotationsView");
+        if (view) {
+          rec.observer = new doc.defaultView.MutationObserver(() => this._safe(() => this.updateButtons(doc)));
+          rec.observer.observe(view, { attributes: true, attributeFilter: ["class"] });
+        }
+      }
+    }
+    else if (box.nextElementSibling !== end) {
+      bar.insertBefore(box, end);
+    }
+    const view = doc.getElementById("annotationsView");
+    const shown = SB.setting("sidebarButtons") !== false && !!view && !view.classList.contains("hidden");
+    if (box.hidden === shown) {
+      box.hidden = !shown;
+    }
+    for (const btn of box.querySelectorAll("button[data-bac-key]")) {
+      const on = SB.setting(btn.dataset.bacKey) === true;
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  },
+
+  // -------------------------------------------------------------------
+  // Context menu of an annotation: comment and tags while they are hidden
+  // -------------------------------------------------------------------
+
+  /** Entries “Add Comment” and “Add Tags…” while comments or tags are hidden in the sidebar. */
+  extendMenu(reader, params, append) {
+    const SB = this.SB;
+    const ids = Array.from(params.ids || []);
+    const state = SB.readerState(reader);
+    if (ids.length !== 1 || !state || state.readOnly) {
+      return;
+    }
+    const a = Array.from(state.annotations || []).find(x => x.id === ids[0]);
+    if (!a || a.readOnly) {
+      return;
+    }
+    const items = [];
+    if (SB.setting("sidebarHideComments") === true && a.type !== "ink") {
+      items.push({ label: SB.S(a.comment ? "sideEditComment" : "sideAddComment"), onCommand: () => this.editComment(reader, a.id) });
+    }
+    if (SB.setting("sidebarHideTags") === true) {
+      items.push({ label: SB.S(a.tags && a.tags.length ? "sideEditTags" : "sideAddTags"), onCommand: () => this.editTags(reader, a.id) });
+    }
+    if (items.length) {
+      append(...items);
+    }
+  },
+
+  /** Select the annotation (its comment appears) and put the cursor into the comment. */
+  editComment(reader, id) {
+    const internal = reader._internalReader;
+    const doc = reader._iframeWindow && reader._iframeWindow.document;
+    if (!internal || !doc) {
+      return;
+    }
+    this._safe(() => internal.setSelectedAnnotations([id]));
+    doc.defaultView.setTimeout(() => this._safe(() => {
+      const el = doc.querySelector(`[data-sidebar-annotation-id="${doc.defaultView.CSS.escape(id)}"] .comment .content`)
+        || doc.querySelector(".annotation-popup .comment .content");
+      if (el) {
+        el.focus();
+      }
+    }), 120);
+  },
+
+  /** Zotero's tags popup of the annotation, at its place in the sidebar. */
+  editTags(reader, id) {
+    const internal = reader._internalReader;
+    const doc = reader._iframeWindow && reader._iframeWindow.document;
+    if (!internal || !doc || typeof internal._onOpenTagsPopup !== "function") {
+      return;
+    }
+    const el = doc.querySelector(`[data-sidebar-annotation-id="${doc.defaultView.CSS.escape(id)}"]`);
+    const r = el ? el.getBoundingClientRect() : { left: 40, bottom: 80 };
+    this._safe(() => internal._onOpenTagsPopup(id, r.left, el ? r.bottom - 8 : r.bottom));
+  },
+
+  // -------------------------------------------------------------------
+  // Preview of an annotation after a dwell
+  // -------------------------------------------------------------------
+
+  onOver(doc, e) {
+    const SB = this.SB;
+    const el = e.target && e.target.closest && e.target.closest("#annotationsView .annotation[data-sidebar-annotation-id]");
+    const current = this._preview;
+    if (current && current.el === el) {
+      return;
+    }
+    this.hidePreview();
+    if (!el || SB.setting("sidebarPreview") === false || el.classList.contains("selected")) {
+      return;
+    }
+    const win = doc.defaultView;
+    const wait = win.setTimeout(() => this._safe(() => {
+      if (this._preview && this._preview.wait === wait) {
+        this._preview.wait = null;
+        if (el.isConnected && el.matches(":hover")) {
+          this.showPreview(doc, el);
+        }
+      }
+    }), this.DWELL);
+    const leave = () => this.hidePreview();
+    el.addEventListener("mouseleave", leave, { once: true });
+    this._preview = { el, win, wait, leave, tip: null };
+  },
+
+  /** Is something of the annotation cut or hidden in the sidebar? */
+  hasHidden(el, a) {
+    const SB = this.SB;
+    for (const c of el.querySelectorAll(".expandable-editor .content")) {
+      if (c.scrollHeight > c.clientHeight + 1) {
+        return true;
+      }
+    }
+    return (SB.setting("sidebarHideComments") === true && !!a.comment)
+      || (SB.setting("sidebarHideTags") === true && !!(a.tags && a.tags.length));
+  },
+
+  showPreview(doc, el) {
+    const SB = this.SB;
+    const rec = doc._bacSidebar;
+    const reader = rec && rec.reader;
+    const state = SB.readerState(reader);
+    const id = el.getAttribute("data-sidebar-annotation-id");
+    const a = state && Array.from(state.annotations || []).find(x => x.id === id);
+    if (!a || !this.hasHidden(el, a)) {
+      return;
+    }
+    const color = SB.normalize(a.color);
+    const P = SB.Profiles;
+    const tagNames = (a.tags || []).map(t => t.name || t.tag || "").filter(Boolean);
+    let profile = P.profileForReader(reader);
+    if (P.enabled()) {
+      profile = P.profileOrNone(P.attribute(color, P.idForTags(tagNames), P.cachedId(reader)));
+    }
+    const tip = doc.createElement("div");
+    tip.className = "bac-preview";
+    tip.setAttribute("role", "tooltip");
+    if (color) {
+      tip.style.setProperty("--bac-preview-color", color);
+    }
+    const head = doc.createElement("div");
+    head.className = "bac-preview-head";
+    const dot = doc.createElement("span");
+    dot.className = "bac-preview-dot";
+    dot.style.background = color || "transparent";
+    const name = doc.createElement("span");
+    name.textContent = color ? SB.listName(color, profile) : "";
+    head.append(dot, name);
+    if (a.pageLabel) {
+      const page = doc.createElement("span");
+      page.className = "bac-preview-page";
+      page.textContent = SB.S("sidePreviewPage", { page: a.pageLabel });
+      head.append(page);
+    }
+    tip.append(head);
+    const plain = (html) => {
+      const d = doc.createElement("div");
+      d.innerHTML = String(html || "").replace(/<br\s*\/?>/gi, "\n");
+      return d.textContent;
+    };
+    if (a.text) {
+      const t = doc.createElement("div");
+      t.className = "bac-preview-text";
+      t.textContent = plain(a.text);
+      tip.append(t);
+    }
+    if (a.comment) {
+      const c = doc.createElement("div");
+      c.className = "bac-preview-comment";
+      c.textContent = plain(a.comment);
+      tip.append(c);
+    }
+    const shown = tagNames.filter(n => !(P.enabled() && SB.setting("hideProfileTags") !== false && P.idForTag(n)));
+    if (shown.length) {
+      const g = doc.createElement("div");
+      g.className = "bac-preview-tags";
+      g.textContent = shown.join(", ");
+      tip.append(g);
+    }
+    doc.body.append(tip);
+    // Beside the sidebar, at the height of the annotation, inside the window
+    const win = doc.defaultView;
+    const r = el.getBoundingClientRect();
+    const tr = tip.getBoundingClientRect();
+    let left = r.right + 8;
+    if (left + tr.width > win.innerWidth - 4) {
+      left = Math.max(4, r.left - tr.width - 8);
+    }
+    let top = Math.max(4, Math.min(r.top, win.innerHeight - tr.height - 4));
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+    if (this._preview) {
+      this._preview.tip = tip;
+    }
+  },
+
+  hidePreview() {
+    const p = this._preview;
+    this._preview = null;
+    if (!p) {
+      return;
+    }
+    try {
+      if (p.wait) {
+        p.win.clearTimeout(p.wait);
+      }
+      p.el.removeEventListener("mouseleave", p.leave);
+    }
+    catch (e) {}
+    if (p.tip) {
+      p.tip.remove();
+    }
+  },
+
+  // -------------------------------------------------------------------
+  // Scrolling to an annotation
+  // -------------------------------------------------------------------
+
+  /**
+   * Zotero centers an annotation in both directions when it is chosen in the
+   * sidebar, also when it is already in view. With “Scroll only when needed”
+   * the view stays where it is if the annotation is visible; otherwise it
+   * scrolls along the reading direction only. Only PDF views; EPUB and
+   * snapshots keep Zotero's behavior.
+   */
+  patchNavigate(reader) {
+    const internal = reader && reader._internalReader;
+    if (!internal) {
+      return;
+    }
+    const self = this;
+    for (const view of [internal._primaryView, internal._secondaryView]) {
+      if (!view || view.__bacNavigate || typeof view.navigate !== "function") {
+        continue;
+      }
+      const original = view.navigate;
+      view.__bacNavigate = original;
+      view.navigate = function (location, options) {
+        if (location && location.annotationID && !options && self.SB.setting("scrollIfNeeded") !== false) {
+          let handled = false;
+          try {
+            handled = self.scrollToAnnotation(view, location.annotationID);
+          }
+          catch (e) {
+            self.SB.logError(e);
+          }
+          if (handled) {
+            return Promise.resolve();
+          }
+        }
+        return original.apply(this, arguments);
+      };
+      this._views.add(view);
+    }
+  },
+
+  /** Returns true when the annotation was handled (visible, or scrolled to); false: Zotero navigates. */
+  scrollToAnnotation(view, id) {
+    const win = view._iframeWindow;
+    const app = win && win.PDFViewerApplication;
+    const viewer = app && app.pdfViewer;
+    if (!viewer || typeof view.getPositionBoundingViewRect !== "function") {
+      return false;
+    }
+    const a = Array.from(view._annotations || []).find(x => x.id === id);
+    const container = win.document.getElementById("viewerContainer");
+    if (!a || !a.position || !container) {
+      return false;
+    }
+    const rect = view.getPositionBoundingViewRect(a.position);
+    if (!rect || rect.some(v => typeof v !== "number" || !isFinite(v))) {
+      return false;
+    }
+    const L = container.scrollLeft;
+    const T = container.scrollTop;
+    const W = container.clientWidth;
+    const H = container.clientHeight;
+    // In view along an axis: inside, or larger than the view and overlapping it
+    const inAxis = (a1, a2, start, size) => (a1 >= start && a2 <= start + size)
+      || (a2 - a1 > size && a1 < start + size && a2 > start);
+    const overlaps = (a1, a2, start, size) => a1 < start + size && a2 > start;
+    const inX = inAxis(rect[0], rect[2], L, W);
+    const inY = inAxis(rect[1], rect[3], T, H);
+    if (inX && inY) {
+      return true;
+    }
+    const MARGIN = 20;
+    // Center an annotation that fits; a long one starts near the edge
+    const center = (a1, a2, size) => (a2 - a1 < size - 2 * MARGIN ? (a1 + a2) / 2 - size / 2 : a1 - MARGIN);
+    // The other axis only when the annotation would stay completely out of view there
+    const nearest = (a1, a2, start, size) => (a1 < start ? a1 - MARGIN : a2 - size + MARGIN);
+    const horizontal = viewer.scrollMode === 1; // PDF.js: HORIZONTAL
+    let left = L;
+    let top = T;
+    if (horizontal) {
+      if (!inX) {
+        left = center(rect[0], rect[2], W);
+      }
+      if (!overlaps(rect[1], rect[3], T, H)) {
+        top = nearest(rect[1], rect[3], T, H);
+      }
+    }
+    else {
+      if (!inY) {
+        top = center(rect[1], rect[3], H);
+      }
+      if (!overlaps(rect[0], rect[2], L, W)) {
+        left = nearest(rect[0], rect[2], L, W);
+      }
+    }
+    left = Math.max(0, Math.min(left, container.scrollWidth - W));
+    top = Math.max(0, Math.min(top, container.scrollHeight - H));
+    try {
+      view._onManualNavigation && view._onManualNavigation();
+    }
+    catch (e) {}
+    container.scrollTo({ left, top, behavior: "instant" });
+    try {
+      // Zotero's back button returns to where the click happened
+      view._pushHistoryPoint && view._pushHistoryPoint();
+    }
+    catch (e) {}
+    return true;
+  },
+};

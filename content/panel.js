@@ -1821,9 +1821,33 @@ BetterAnnotations.PanelView = class {
         });
         for (const color of colors) {
           const name = SB.listName(color, other);
+          // Draggable like the rows of the document's profile (decision E11):
+          // the annotation gets the color and the profile of this list
+          const drag = clickable ? {
+            draggable: "true",
+            on: {
+              dragstart: (e) => {
+                if (!SB.Reader.startColorDrag(reader, color, e, name, id)) {
+                  e.preventDefault();
+                  return;
+                }
+                e.dataTransfer.setData(SB.Reader.DRAG_TYPE, color);
+                e.dataTransfer.effectAllowed = "copy";
+                const ghost = this.dragGhost();
+                if (ghost) {
+                  e.dataTransfer.setDragImage(ghost, 0, 0);
+                  SB.Reader.moveGhostAt(e);
+                  SB.setTimeout(() => ghost.remove(), 0);
+                }
+              },
+              dragend: () => SB.Reader.endColorDrag(),
+            },
+          } : {};
           list.append(this.h("div", { role: "listitem", class: "bac-p-item" },
-            this.h("div", { class: "bac-p-row bac-p-other", title: S("panelRowTip", { label: name, n: counts.get(color) })
-              + (other.colors.some(c => c.color === color) || SB.stockName(color) ? "" : " (" + color + ")") },
+            this.h("div", { class: "bac-p-row bac-p-other" + (clickable ? " bac-p-drag" : ""), ...drag,
+              title: S("panelRowTip", { label: name, n: counts.get(color) })
+              + (other.colors.some(c => c.color === color) || SB.stockName(color) ? "" : " (" + color + ")")
+              + (clickable ? "\n" + S("panelDragHint") : "") },
             this.h("span", { class: "bac-p-dot", style: "background:" + color }),
             this.h("span", { class: "bac-p-name", text: name }),
             this.h("span", { class: "bac-p-n", text: String(counts.get(color)) }))));

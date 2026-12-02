@@ -434,8 +434,9 @@ BetterAnnotations.PaneController = class {
           const dot = this.h("span", { class: "bac-chip-dot" });
           dot.style.background = c;
           const label = text.labels[i];
+          const description = text.descriptions && text.descriptions[i];
           return label
-            ? this.h("span", { class: "bac-chip" }, dot, label)
+            ? this.h("span", { class: "bac-chip", title: description ? SB.tooltipText(label, description) : null }, dot, label)
             : this.h("span", { class: "bac-chip bac-chip-empty" }, dot, S("chipEmpty"));
         })),
         this.h("div", { class: "bac-bar bac-end bac-tpl-actions" }, this.button(S("btnUseTemplate"), () => this.useTemplate(t))),
@@ -443,7 +444,7 @@ BetterAnnotations.PaneController = class {
     });
     return this.h("div", { class: "bac-library bac-norow" },
       this.h("div", { class: "bac-library-title", text: S("libraryTitle") }),
-      this.h("div", { class: "bac-hint", text: S("libraryIntro") }),
+      this.h("div", { class: "bac-hint", text: S("libraryIntro") + " " + S(SB.descriptionsOn() ? "libraryDescOn" : "libraryDescOff") }),
       this.h("div", { class: "bac-tpl-grid" }, cards),
       this.h("div", { class: "bac-bar bac-community" },
         this.h("span", { class: "bac-hint bac-grow", text: S("libraryCommunity") }),
@@ -471,7 +472,11 @@ BetterAnnotations.PaneController = class {
     if (!name) {
       return;
     }
-    const colors = t.colors.map((color, i) => ({ id: SB.uid("c"), color, label: text.labels[i] || "", enabled: true }));
+    // Descriptions of the labels come along (shown once descriptions are on: Profiles → Labels)
+    const colors = t.colors.map((color, i) => ({
+      id: SB.uid("c"), color, label: text.labels[i] || "", enabled: true,
+      description: (text.descriptions && text.descriptions[i]) || "",
+    }));
     try {
       const saved = await this.own(() => this.Store.saveProfile({ id: SB.uid("p"), name, colors }));
       await this.afterNewProfile(saved);

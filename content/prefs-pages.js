@@ -348,7 +348,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     this.toolbarBox = this.h("div");
     const toolbar = this.card(S("secToolbar"), S("infoToolbar") + "\n\n" + S("cardCenterTools") + " " + S("hintCenterTools"),
       S("cardToolbar"), this.toolbarBox);
-    this.withReset(toolbar, ["showToolbarButton", "statsSharedHint", "statsDescriptions", "centerReaderTools"]);
+    this.withReset(toolbar, ["showToolbarButton", "statsSharedHint", "statsDescriptions", "statsWidth", "statsHeight", "centerReaderTools"]);
 
     this.sectionBox = this.h("div");
     const section = this.card(S("secSidebar"), S("infoItemPane"), S("cardSidebar"), this.sectionBox);
@@ -356,8 +356,9 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       { switchKey: "showItemPaneSection" });
 
     this.annotationsBox = this.h("div");
-    const annotations = this.card(S("secAnnotationsView"), S("infoAnnotationsView"), S("cardAnnotationsView"), this.annotationsBox);
-    this.withReset(annotations, ["hideProfileTags", "profileTagColor"]);
+    const annotations = this.card(S("secAnnotationsView"), S("infoAnnotationsCard"), S("cardAnnotationsView"), this.annotationsBox);
+    this.withReset(annotations, ["sidebarLines", "sidebarExpandSelected", "sidebarPreview", "sidebarHideComments", "sidebarHideTags",
+      "sidebarButtons", "scrollIfNeeded", "hideProfileTags", "profileTagColor"]);
 
     panel.append(popup, menu, toolbar, section, annotations);
     this.renderToolbarCard();
@@ -408,6 +409,20 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     if (on && SB.descriptionsOn()) {
       sub.push(this.check("statsDescriptions", "optStatsDescriptions"));
     }
+    if (on) {
+      // Size of the statistics: set by dragging their corner, reset here
+      const w = SB.setting("statsWidth");
+      const h = SB.setting("statsHeight");
+      const custom = w > 0 || h > 0;
+      sub.push(this.keyed(this.field(S("optStatsSize"), this.h("span", { class: "bac-group" },
+        this.h("span", { class: "bac-hint-inline", text: custom ? S("statsSizeValue", { w: w || "–", h: h || "–" }) : S("statsSizeAuto") }),
+        custom ? this.button(S("btnResetShort"), async () => {
+          await this.setKey("statsWidth", 0);
+          await this.setKey("statsHeight", 0);
+          this.renderToolbarCard();
+        }) : null)), "statsWidth"),
+      this.hint(S("hintStatsSize")));
+    }
     this.fill(this.toolbarBox,
       this.h("div", { class: "bac-checks" },
         this.check("showToolbarButton", "optToolbarButton", { after: () => this.renderToolbarCard() }),
@@ -418,9 +433,9 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
   },
 
   /**
-   * Card “Annotations”: how annotations appear in the reader and in Zotero.
-   * Today the profile tag (only with one profile per document); later the
-   * options of phase 4 (lines, preview, tags and comments).
+   * Card “Annotations”: how annotations appear in the reader's sidebar
+   * (lines, full text when selected, preview, comments and tags), whether a
+   * click on one scrolls, and with one profile per document the profile tag.
    */
   renderAnnotationsCard() {
     const S = (k, a) => this.S(k, a);
@@ -428,14 +443,32 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     if (!this.annotationsBox) {
       return;
     }
-    this.fill(this.annotationsBox, P.enabled()
+    const sidebar = this.subsection([S("subSidebarList"), S("infoSidebarList")],
+      this.number("sidebarLines", "optSidebarLines", { info: S("optSidebarLinesHint") }),
+      this.h("div", { class: "bac-checks" },
+        this.check("sidebarExpandSelected", "optSidebarExpandSelected"),
+        this.check("sidebarPreview", "optSidebarPreview"),
+        this.hint(S("hintSidebarPreview")),
+        this.check("sidebarHideComments", "optSidebarHideComments"),
+        this.check("sidebarHideTags", "optSidebarHideTags"),
+        this.hint(S("hintSidebarHide")),
+        this.check("sidebarButtons", "optSidebarButtons")),
+    );
+    const scrolling = this.subsection([S("subScrolling"), S("infoScrolling")],
+      this.h("div", { class: "bac-checks" },
+        this.check("scrollIfNeeded", "optScrollIfNeeded"),
+        this.hint(S("hintScrollIfNeeded"))),
+    );
+    const profileTags = this.subsection([S("subProfileTags"), S("infoAnnotationsView")], P.enabled()
       ? this.h("div", { class: "bac-checks" },
         this.check("hideProfileTags", "optHideProfileTags"),
         this.hint(S("hintHideProfileTags")),
         this.check("profileTagColor", "optProfileTagColor", { after: () => P.syncTagColors().catch(e => this.SB.logError(e)) }),
         this.hint(S("hintTagColor")))
       : this.hint(S("hintAnnotationsPerDoc")));
+    this.fill(this.annotationsBox, sidebar, scrolling, profileTags);
   },
+
 
   // --- Page “Library” --------------------------------------------------------
 

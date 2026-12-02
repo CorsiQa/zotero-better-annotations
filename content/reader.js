@@ -43,6 +43,7 @@ BetterAnnotations.Reader = {
     };
     this._unlisten = this.SB.Store.onChange(() => this._safe(() => {
       this.refreshAccent();
+      this.SB.Sidebar.refresh();
       this.refreshToolbars();
       this.refreshTagMarks();
     }));
@@ -79,6 +80,7 @@ BetterAnnotations.Reader = {
     this.endColorDrag();
     this.hideTip();
     this.stopScan();
+    this._safe(() => this.SB.Sidebar.shutdown());
     if (this._unlisten) {
       this._unlisten();
       this._unlisten = null;
@@ -258,6 +260,8 @@ BetterAnnotations.Reader = {
       readOnly = !!BetterAnnotations.readerState(reader)?.readOnly || annotations.some(a => a.readOnly);
     }
     catch (e) {}
+    // Comment and tags while they are hidden in the sidebar: before the colors
+    this._safe(() => this.SB.Sidebar.extendMenu(reader, params, append));
     this.buildColorMenu(reader, append, {
       current,
       readOnly,
@@ -1363,8 +1367,13 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
   font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
   background: var(--material-background, Canvas); color: var(--fill-primary, CanvasText);
   border: 1px solid var(--fill-quinary, rgba(127,127,127,.35)); box-shadow: ${D.shared.shadow["shadow-float"]}; }
-/* Statistics: between 260 and 340 px; names are shortened, hints wrap */
-[data-bac-panel="stats"] { min-width: 260px; max-width: 340px; }
+/* Statistics: 260 to 340 px by default; the corner changes the size (saved).
+   The head stays at the top, only the rows scroll. */
+[data-bac-panel="stats"] { min-width: 260px; max-width: 340px; min-height: 120px; display: flex; flex-direction: column; overflow: hidden;
+  padding-bottom: 0; resize: both; }
+[data-bac-panel="stats"][style*="width"] { max-width: calc(100vw - 12px); }
+[data-bac-panel="stats"] > .bac-head { flex: none; margin-bottom: 0; }
+[data-bac-panel="stats"] > .bac-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px 0 8px; }
 /* Head with title and buttons, a line below it (as in the item pane) */
 [data-bac-panel] .bac-head { display: flex; align-items: center; justify-content: flex-start; gap: 2px; padding: 0 8px 4px 12px; margin-bottom: 4px;
   font-weight: 600; min-height: 28px; border-bottom: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); }
@@ -1493,6 +1502,8 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
         }
         this._safe(() => this.scanReaders());
         this._safe(() => this.refreshCounts());
+        // Annotations in the sidebar: style, buttons, scrolling (phase 4)
+        this._safe(() => this.SB.Sidebar.scan());
       }, 1000);
     }
   },
@@ -1970,8 +1981,54 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
   showStats(reader, doc, anchor, onClose) {
     const { panel, place } = this.openPanel(doc, anchor, "stats", onClose);
     this.fillStats(reader, doc, panel);
+    // Size chosen by dragging the corner: kept for all readers (0: automatic)
+    const w = this.SB.setting("statsWidth");
+    const h = this.SB.setting("statsHeight");
+    if (w > 0) {
+      panel.style.width = w + "px";
+    }
+    if (h > 0) {
+      panel.style.height = h + "px";
+    }
     place();
+    this.watchStatsSize(doc, panel);
     return panel;
+  },
+
+  /**
+   * The corner of the statistics resizes them (CSS resize); Firefox writes
+   * the new size into the inline style. It is saved once the drag ends.
+   */
+  watchStatsSize(doc, panel) {
+    const win = doc.defaultView;
+    const SB = this.SB;
+    let last = [panel.style.width, panel.style.height].join("|");
+    let timer = null;
+    const save = () => {
+      const now = [panel.style.width, panel.style.height].join("|");
+      if (now === last || !panel.isConnected) {
+        return;
+      }
+      last = now;
+      const w = Math.round(parseFloat(panel.style.width) || 0);
+      const h = Math.round(parseFloat(panel.style.height) || 0);
+      SB.Store.setSetting("statsWidth", w).then(() => SB.Store.setSetting("statsHeight", h)).catch(e => SB.logError(e));
+    };
+    const observer = new win.MutationObserver(() => {
+      win.clearTimeout(timer);
+      timer = win.setTimeout(save, 400);
+    });
+    observer.observe(panel, { attributes: true, attributeFilter: ["style"] });
+    const rec = this._panels.find(r => r.panel === panel);
+    if (rec) {
+      const cleanup = rec.cleanup;
+      rec.cleanup = () => {
+        observer.disconnect();
+        win.clearTimeout(timer);
+        save();
+        cleanup();
+      };
+    }
   },
 
   /**
@@ -1982,6 +2039,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
   fillStats(reader, doc, panel) {
     const SB = this.SB;
     const P = SB.Profiles;
+    const scrolled = panel.querySelector(".bac-body")?.scrollTop || 0;
     panel.replaceChildren();
     const activeId = P.forReader(reader);
     const summary = P.summarize(P.readerList(reader));
@@ -2023,7 +2081,10 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
       headButton("describe", SB.S("panelDescriptions"), shown,
         () => SB.Store.setSetting("statsDescriptions", !shown));
     }
-    panel.append(head);
+    // The head with its buttons stays at the top; only the rows scroll
+    const body = doc.createElement("div");
+    body.className = "bac-body";
+    panel.append(head, body);
     const source = this.sourceText(reader);
     // The document's profile with all its labels (as in the item pane), then
     // the other profiles with the colors they use, then “No profile”
@@ -2041,9 +2102,9 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
         if (id === activeId && source) {
           g.setAttribute("title", source);
         }
-        panel.append(g);
+        body.append(g);
       }
-      this.appendStatRows(doc, panel, profile, summary.colors.get(id) || new Map(), max, id === activeId);
+      this.appendStatRows(doc, body, profile, summary.colors.get(id) || new Map(), max, id === activeId);
     }
     // All annotations, or with the filter the shown ones (as in the item pane)
     // As a row: the number stands in the column of the numbers above
@@ -2056,14 +2117,14 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
     totalN.className = "bac-stat-n";
     totalN.textContent = String(totals.shown);
     total.append(totalName, totalN);
-    panel.append(total);
+    body.append(total);
     if (filtered) {
       const line = P.othersText(summary, activeId);
       if (line) {
         const el = doc.createElement("div");
         el.className = "bac-menu-hint bac-others";
         el.textContent = line;
-        panel.append(el);
+        body.append(el);
       }
     }
     const hint = SB.setting("statsSharedHint") !== false ? P.sharedColorsText(summary) : "";
@@ -2071,8 +2132,9 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
       const h = doc.createElement("div");
       h.className = "bac-menu-hint bac-menu-warn";
       h.textContent = hint;
-      panel.append(h);
+      body.append(h);
     }
+    body.scrollTop = scrolled;
   },
 
   /**

@@ -83,6 +83,15 @@ var BetterAnnotations = {
     // Appearance → Annotations (page without advanced settings, decision of 2026-12-02)
     hideProfileTags: { def: true, type: "bool" },
     profileTagColor: { def: true, type: "bool" },
+    // Appearance → Annotations: the reader's sidebar (phase 4, decisions E8 and E10: global)
+    sidebarLines: { def: 3, type: "int", min: 1, max: 5 },
+    sidebarExpandSelected: { def: true, type: "bool" },
+    sidebarPreview: { def: true, type: "bool" },
+    sidebarHideComments: { def: false, type: "bool" },
+    sidebarHideTags: { def: false, type: "bool" },
+    sidebarButtons: { def: true, type: "bool" },
+    // A click on an annotation scrolls only when it is out of view, along the reading direction
+    scrollIfNeeded: { def: true, type: "bool" },
     // Appearance → Selection Popup
     popupLayout: { def: "flow", type: "enum", values: ["flow", "fixed"] },
     popupFixedColumns: { def: 9, type: "int", min: 4, max: 17 },
@@ -97,6 +106,9 @@ var BetterAnnotations = {
     // Appearance → Reader Toolbar (button with the statistics, Zotero's tools above the middle)
     showToolbarButton: { def: true, type: "bool" },
     statsSharedHint: { def: true, type: "bool" },
+    // Size of the statistics after dragging its corner (0: automatic)
+    statsWidth: { def: 0, type: "int", min: 0, max: 2000 },
+    statsHeight: { def: 0, type: "int", min: 0, max: 2000 },
     centerReaderTools: { def: true, type: "bool" },
     // Library → Labels as Tags
     tagsEnabled: { def: false, type: "bool" },
@@ -834,7 +846,7 @@ BetterAnnotations.Icons = {
 
   /**
    * Line icon in the current text color. kind: funnel, funnel-plus,
-   * funnel-one, keep, describe, tune, edit, marker, profiles, globe, close, chevron,
+   * funnel-one, keep, describe, comment, tag, tune, edit, marker, profiles, globe, close, chevron,
    * bars, up, down. size: displayed size in px (the grid is 16 units, chevron 8,
    * bars 20). weight: line width on screen in px (1 as Zotero's icons; the
    * close cross of the design system uses 1.5).
@@ -885,6 +897,15 @@ BetterAnnotations.Icons = {
         break;
       case "describe":
         line("M1.5 3.5h13M1.5 6.5h13M1.5 9.5h9M1.5 12.5h6");
+        break;
+      case "comment":
+        // Comments of annotations: a speech bubble
+        line("M2.5 2.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-6l-3 3v-3h-2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z");
+        break;
+      case "tag":
+        // Tags: a label with a hole
+        line("M1.5 2.5v5l7 7 6-6-7-7h-5a1 1 0 0 0-1 1z");
+        shape("circle", { cx: 5, cy: 6, r: 1.2 });
         break;
       case "tune":
         // Settings: three sliders

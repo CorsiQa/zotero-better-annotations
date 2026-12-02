@@ -52,6 +52,8 @@ BetterAnnotations.PREFS_CSS = `
   box-shadow: inset 0 0 0 1px var(--bac-swatch-line); }
 #bac-root .bac-swatch:hover .bac-swatch-fill { box-shadow: inset 0 0 0 1px var(--bac-swatch-line-hover); }
 #bac-root .bac-swatch:focus-visible { outline: 2px solid var(--bac-accent); outline-offset: -2px; }
+/* A value beside its button (size of the statistics) */
+#bac-root .bac-hint-inline { color: var(--fill-secondary); align-self: center; margin-inline-end: 6px; font-variant-numeric: tabular-nums; }
 /* Options of a checkbox: indented under it (reader toolbar) */
 #bac-root .bac-checks.bac-sub { padding-inline-start: 22px; margin: 0 0 4px; }
 #bac-root .bac-labelcol { flex: 1; min-width: 0; display: flex; flex-direction: column; }

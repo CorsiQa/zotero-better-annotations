@@ -43,6 +43,7 @@ async function startup({ id, version, rootURI }, reason) {
     Services.scriptloader.loadSubScript(rootURI + "content/conflicts.js");
     Services.scriptloader.loadSubScript(rootURI + "content/export.js");
     Services.scriptloader.loadSubScript(rootURI + "content/reader.js");
+    Services.scriptloader.loadSubScript(rootURI + "content/sidebar.js");
     Services.scriptloader.loadSubScript(rootURI + "content/panel.js");
     Services.scriptloader.loadSubScript(rootURI + "content/prefs-style.js");
     Services.scriptloader.loadSubScript(rootURI + "content/color-picker.js");
