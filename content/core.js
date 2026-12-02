@@ -86,6 +86,7 @@ var BetterAnnotations = {
     // Appearance → Annotations: the reader's sidebar (phase 4, decisions E8 and E10: global)
     sidebarLines: { def: 3, type: "int", min: 1, max: 5 },
     sidebarExpandSelected: { def: true, type: "bool" },
+    sidebarOutlineSelected: { def: true, type: "bool" },
     sidebarPreview: { def: true, type: "bool" },
     sidebarHideComments: { def: false, type: "bool" },
     sidebarHideTags: { def: false, type: "bool" },
@@ -129,6 +130,8 @@ var BetterAnnotations = {
     hideDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
     animations: { def: true, type: "bool" },
     animationDuration: { def: 120, type: "int", min: 50, max: 400, advanced: true },
+    // Preview of an annotation in the reader's sidebar: “dwell” of the design system (E8)
+    previewDelay: { def: 1000, type: "int", min: 250, max: 3000, advanced: true },
     // Animate even if the system asks for reduced motion (a notice says so once)
     ignoreReducedMotion: { def: true, type: "bool" },
     // General → Menus (advanced card): every entry the plugin adds to Zotero's menus

@@ -550,7 +550,7 @@ BetterAnnotations.STRINGS["zh-TW"] = {
   "optSidebarLinesHint": "1 到 5。Zotero 預設顯示 3 行。",
   "optSidebarExpandSelected": "顯示所選註解的完整文字",
   "optSidebarPreview": "游標停留在註解上時顯示預覽",
-  "hintSidebarPreview": "一秒後顯示，僅當文字被截斷或評論、標籤被隱藏時。",
+  "hintSidebarPreview": "游標停留後顯示（一般 → 時間與動畫），僅當文字被截斷或評論、標籤被隱藏時。",
   "optSidebarHideComments": "隱藏評論",
   "optSidebarHideTags": "隱藏標籤",
   "hintSidebarHide": "所選註解仍會顯示它們。可透過註解的右鍵選單新增評論或標籤。",
@@ -562,9 +562,16 @@ BetterAnnotations.STRINGS["zh-TW"] = {
   "subProfileTags": "設定檔標籤",
   "infoAnnotationsCard": "註解在閱讀器側邊欄中的顯示方式、閱讀器如何捲動到註解，以及在每份文件使用各自設定檔時設定檔標籤的顯示方式。",
   "optStatsSize": "統計的大小：",
-  "statsSizeValue": "{w} × {h} px",
   "statsSizeAuto": "自動",
-  "hintStatsSize": "拖曳統計右下角即可調整大小。",
+  "hintStatsSize": "拖曳統計右下角，或在此輸入寬度和高度。",
   "libraryDescOn": "每個範本都為每個名稱提供說明。",
-  "libraryDescOff": "每個範本都為每個名稱提供說明。在「名稱」中開啟說明後即可看到。"
+  "libraryDescOff": "每個範本都為每個名稱提供說明。在「名稱」中開啟說明後即可看到。",
+  "optSidebarOutlineSelected": "僅用邊框標示所選註解",
+  "statsSizeCustom": "自訂",
+  "optStatsWidth": "寬度：",
+  "optStatsHeight": "高度：",
+  "optPreviewDelay": "註解預覽延遲：",
+  "infoPreviewDelay": "游標在閱讀器側邊欄中的註解上停留多久後顯示預覽。比其他延遲更長，避免游標劃過清單時彈出預覽。",
+  "sidePreviewComment": "評論",
+  "sidePreviewTags": "標籤"
 };

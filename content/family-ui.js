@@ -16,6 +16,12 @@
  *    switch, “i”, close and icon buttons), “More plugins”.
  *  - menuCSS(), menuIcon(): Zotero's context menu for the plugins' own menus
  *    (values of Zotero 10 on Windows 11, measured 24.11.2026).
+ *  - fontScale(): factor for the font sizes (1.1.0).
+ *
+ * Font sizes (1.1.0): the sizes of the design system are written as
+ * calc(Npx * var(--<prefix>-fs, 1)). Without the variable everything looks as
+ * in 1.0.0; a plugin sets it from fontScale() so the text follows a larger
+ * base font (Zotero's View → Font Size where the context scales).
  * Plugin-specific parts (lists, pickers, own pages) stay in the plugin.
  */
 
@@ -24,7 +30,24 @@
 /* global DESIGN_SHARED */
 
 FamilyHost.Kit = {
-  VERSION: "1.0.0",
+  VERSION: "1.1.0",
+
+  /**
+   * Factor of the font size of a context: its inherited size against the 13 px
+   * the design system is drawn for. Small deviations (rounding, platform
+   * fonts) count as 1, so the look stays the same at the default size.
+   */
+  fontScale(el) {
+    try {
+      const win = el.ownerDocument.defaultView;
+      const size = parseFloat(win.getComputedStyle(el).fontSize);
+      const f = size > 0 ? size / 13 : 1;
+      return Math.abs(f - 1) < 0.04 ? 1 : Math.round(f * 1000) / 1000;
+    }
+    catch (e) {
+      return 1;
+    }
+  },
 
   /**
    * Values the design system prescribes in its text rather than as tokens
@@ -103,9 +126,9 @@ ${R} .${p}-end { justify-content: flex-end; }
 ${R} .${p}-spacer { flex: 1; }
 ${R} .${p}-grow { flex: 1; margin: 0; }
 ${R}.${p}-busy, ${R}.${p}-busy * { cursor: progress !important; }
-${R} .${p}-hint { color: var(--${p}-muted); font-size: 12px; margin: 0 0 6px; line-height: 1.45; }
-${R} .${p}-path { user-select: text; font-size: 11px; word-break: break-all; }
-${R} .${p}-warn { color: var(--${p}-danger); font-size: 11px; }
+${R} .${p}-hint { color: var(--${p}-muted); font-size: calc(12px * var(--${p}-fs, 1)); margin: 0 0 6px; line-height: 1.45; }
+${R} .${p}-path { user-select: text; font-size: calc(11px * var(--${p}-fs, 1)); word-break: break-all; }
+${R} .${p}-warn { color: var(--${p}-danger); font-size: calc(11px * var(--${p}-fs, 1)); }
 /* XUL buttons (Zotero's style) a little lower, text closer to the edges */
 ${R} .${p}-xbtn { min-height: 22px; margin: 0; padding-block: 0; padding-inline: 6px; }
 ${R} .${p}-xbtn .button-box { padding-block: 0; padding-inline: 2px; }
@@ -121,10 +144,10 @@ ${R} .${p}-header { display: flex; align-items: flex-start; gap: 14px; padding: 
 ${R} .${p}-logo { width: 46px; height: 46px; flex: none; }
 ${R} .${p}-head-main { flex: 1; min-width: 0; }
 ${R} .${p}-head-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-${R} .${p}-name { font-size: 16px; font-weight: 700; }
-${R} .${p}-version { font-size: 11px; padding: 0 7px; line-height: 16px; border-radius: var(--${p}-radius-pill); background: var(--${p}-raise);
+${R} .${p}-name { font-size: calc(16px * var(--${p}-fs, 1)); font-weight: 700; }
+${R} .${p}-version { font-size: calc(11px * var(--${p}-fs, 1)); padding: 0 7px; line-height: calc(16px * var(--${p}-fs, 1)); border-radius: var(--${p}-radius-pill); background: var(--${p}-raise);
   border: 1px solid var(--${p}-border); font-variant-numeric: tabular-nums; }
-${R} .${p}-badge { font-size: 11px; padding: 0 7px; line-height: 16px; border-radius: var(--${p}-radius-pill); font-weight: 600; white-space: nowrap; }
+${R} .${p}-badge { font-size: calc(11px * var(--${p}-fs, 1)); padding: 0 7px; line-height: calc(16px * var(--${p}-fs, 1)); border-radius: var(--${p}-radius-pill); font-weight: 600; white-space: nowrap; }
 ${R} .${p}-badge[hidden] { display: none; }
 /* Status colors are Zotero's; the text mixes them with the text color, so it stays readable in light and dark mode */
 ${R} .${p}-badge-ok, ${R} .${p}-fam-badge.${p}-fam-on { --${p}-st: var(--accent-green, #39bf68); }
@@ -141,11 +164,11 @@ ${R} .${p}-lang-row { display: flex; align-items: center; gap: 4px; color: var(-
 ${R} .${p}-globe { flex: none; }
 ${R} .${p}-lang { margin: 0; min-width: 0; }
 ${R} .${p}-update-hint .${p}-bar { margin: 6px 0 0; padding: 0; }
-${R} .${p}-update-hint { margin-top: 6px; padding: 6px 8px; border-radius: 6px; font-size: 12px; line-height: 1.4;
+${R} .${p}-update-hint { margin-top: 6px; padding: 6px 8px; border-radius: 6px; font-size: calc(12px * var(--${p}-fs, 1)); line-height: 1.4;
   background: color-mix(in srgb, var(--${p}-accent) 10%, var(--${p}-bg)); border: 1px solid color-mix(in srgb, var(--${p}-accent) 30%, transparent); }
 
 /* ---- Switch “Show advanced settings” and what it hides ---------------------- */
-${R} .${p}-adv-toggle { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--${p}-muted); }
+${R} .${p}-adv-toggle { display: flex; align-items: center; gap: 8px; font-size: calc(12px * var(--${p}-fs, 1)); color: var(--${p}-muted); }
 ${R} .${p}-adv-toggle > .${p}-switch { margin: 0; }
 ${R} .${p}-adv-hidden { display: none !important; }
 /* Basic mode: a dot at the switch (and in the head of a card) while hidden advanced values differ from their defaults */
@@ -204,10 +227,10 @@ ${R} .${p}-card { position: relative; margin-bottom: 12px; border-radius: 6px; b
   background: var(--${p}-bg); overflow: hidden; }
 ${R} .${p}-card-head { padding: 7px var(--${p}-pad); background: var(--${p}-head); }
 ${R} .${p}-card-title { display: flex; align-items: center; gap: 6px; height: 20px; }
-${R} .${p}-card-title h3 { margin: 0; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+${R} .${p}-card-title h3 { margin: 0; font-size: calc(13px * var(--${p}-fs, 1)); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 ${R} .${p}-card-title .${p}-title-gap { flex: 1; }
 ${R} .${p}-card-title .${p}-switch { margin-inline-start: 0; }
-${R} .${p}-card-desc { margin-top: 0; color: var(--${p}-muted); font-size: 12px; line-height: 1.3; }
+${R} .${p}-card-desc { margin-top: 0; color: var(--${p}-muted); font-size: calc(12px * var(--${p}-fs, 1)); line-height: 1.3; }
 ${R} .${p}-card-body { padding: 0 var(--${p}-pad) 2px; }
 ${R} .${p}-card-body[hidden] { display: none; }
 /* A card that is off: only head and description, the title muted */
@@ -271,8 +294,8 @@ ${R} .${p}-group { display: inline-flex; flex: none; flex-wrap: nowrap; align-it
 ${R} .${p}-group > button { margin: 0; }
 /* Segments: two to four short values; 1 px between them, the chosen one in the accent color */
 ${R} .${p}-segs { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--${p}-border); border-radius: 6px; overflow: hidden; }
-${R} .${p}-seg { -moz-appearance: none; appearance: none; border: none; margin: 0; min-width: 0; padding: 2px 8px; font: inherit; font-size: 12.5px;
-  line-height: 16px; background: transparent; color: inherit; cursor: pointer; }
+${R} .${p}-seg { -moz-appearance: none; appearance: none; border: none; margin: 0; min-width: 0; padding: 2px 8px; font: inherit; font-size: calc(12.5px * var(--${p}-fs, 1));
+  line-height: calc(16px * var(--${p}-fs, 1)); background: transparent; color: inherit; cursor: pointer; }
 ${R} .${p}-seg + .${p}-seg { border-inline-start: 1px solid var(--${p}-border); }
 ${R} .${p}-seg:hover:not(.${p}-seg-on) { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 ${R} .${p}-seg-on { background: var(--${p}-accent); color: var(--${p}-on-accent); }
@@ -287,13 +310,13 @@ ${R} .${p}-step-btn { -moz-appearance: none; appearance: none; display: inline-f
 ${R} .${p}-step-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--fill-primary, #000) 8%, var(--${p}-bg)); }
 ${R} .${p}-step-btn:disabled { color: var(--${p}-muted); opacity: .45; cursor: default; }
 ${R} .${p}-step-val { -moz-appearance: textfield; appearance: textfield; width: 4ch; height: auto; min-height: 0; margin: 0; padding: 0 4px;
-  line-height: 22px; border: none; border-radius: 0; box-sizing: content-box;
+  line-height: calc(22px * var(--${p}-fs, 1)); border: none; border-radius: 0; box-sizing: content-box;
   border-inline: 1px solid var(--${p}-line); text-align: center; font: inherit; font-variant-numeric: tabular-nums; background: transparent; color: inherit; outline: none; }
 /* Slider with number field and unit: track 4 px, handle 14 px in the accent color */
 ${R} .${p}-rangepair { display: flex; align-items: center; gap: 8px; justify-self: stretch; min-width: 0; }
 ${R} .${p}-field > .${p}-rangepair { justify-self: end; width: 340px; max-width: 100%; }
 ${R} .${p}-range-end { flex: none; display: inline-flex; align-items: center; gap: 4px; }
-${R} .${p}-range-unit { color: var(--${p}-muted); font-size: 11.5px; min-width: 2ch; }
+${R} .${p}-range-unit { color: var(--${p}-muted); font-size: calc(11.5px * var(--${p}-fs, 1)); min-width: 2ch; }
 ${R} .${p}-range { position: relative; flex: 1; min-width: 140px; height: 20px; }
 ${R} .${p}-range-track, ${R} .${p}-range-fill { position: absolute; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; }
 ${R} .${p}-range-track { left: 0; right: 0; background: var(--${p}-line); }
@@ -325,12 +348,12 @@ ${R} .${p}-switch:focus-visible { outline: 2px solid var(--${p}-accent); outline
 /* Small, quiet “i”; stronger on hover and focus */
 ${R} .${p}-info { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; flex: none;
   box-sizing: border-box; border-radius: 50%; border: 1px solid currentColor; color: var(--${p}-muted);
-  font: italic 700 8.5px/1 Georgia, serif; cursor: help; user-select: none; }
+  font: italic 700 calc(8.5px * var(--${p}-fs, 1))/1 Georgia, serif; cursor: help; user-select: none; }
 ${R} .${p}-info:hover, ${R} .${p}-info:focus { color: var(--${p}-accent); outline: none; }
 ${R} .${p}-info:focus-visible { outline: 2px solid var(--${p}-accent); outline-offset: 1px; }
 ${R} .${p}-info-pop { display: none; position: fixed; z-index: 1000; width: 330px; padding: 10px 12px;
   border-radius: 6px; background: var(--${p}-raise); color: var(--fill-primary, CanvasText); border: 1px solid var(--${p}-border);
-  box-shadow: var(--${p}-shadow-float); font: 12px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; font-style: normal; font-weight: normal;
+  box-shadow: var(--${p}-shadow-float); font: calc(12px * var(--${p}-fs, 1))/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; font-style: normal; font-weight: normal;
   cursor: default; white-space: normal; text-align: left; }
 ${R} .${p}-info:hover .${p}-info-pop, ${R} .${p}-info:focus .${p}-info-pop { display: block; }
 ${R} .${p}-info-par { display: block; white-space: pre-line; }
@@ -351,12 +374,12 @@ ${R} .${p}-fam-item { display: grid; grid-template-columns: 44px minmax(0, 1fr) 
 ${R} .${p}-fam-logo { width: 44px; height: 44px; align-self: start; }
 ${R} .${p}-fam-main { min-width: 0; }
 ${R} .${p}-fam-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-${R} .${p}-fam-name { font-size: 13.5px; font-weight: 700; }
-${R} .${p}-fam-badge { font-size: 10.5px; font-weight: 600; padding: 0 7px; border-radius: var(--${p}-radius-pill); line-height: 16px; white-space: nowrap;
+${R} .${p}-fam-name { font-size: calc(13.5px * var(--${p}-fs, 1)); font-weight: 700; }
+${R} .${p}-fam-badge { font-size: calc(10.5px * var(--${p}-fs, 1)); font-weight: 600; padding: 0 7px; border-radius: var(--${p}-radius-pill); line-height: calc(16px * var(--${p}-fs, 1)); white-space: nowrap;
   color: var(--${p}-muted); border: 1px solid var(--${p}-line); background: var(--${p}-bg); }
 ${R} .${p}-fam-badge[hidden] { display: none; }
 ${R} .${p}-fam-tag { margin-top: 2px; line-height: 1.4; }
-${R} .${p}-fam-points { margin: 4px 0 0; padding-inline-start: 16px; color: var(--${p}-muted); font-size: 12px; line-height: 1.45; }
+${R} .${p}-fam-points { margin: 4px 0 0; padding-inline-start: 16px; color: var(--${p}-muted); font-size: calc(12px * var(--${p}-fs, 1)); line-height: 1.45; }
 ${R} .${p}-fam-act { align-self: center; }
 ${R} .${p}-fam-soon .${p}-fam-logo { filter: grayscale(1); opacity: .55; }
 ${R} .${p}-fam-soon .${p}-fam-name, ${R} .${p}-fam-soon .${p}-fam-tag { color: var(--${p}-muted); }
@@ -420,7 +443,7 @@ ${R} .${p}-card.${p}-flash > .${p}-card-head { animation: ${p}-flash-head 2.6s e
 }
 .${p}-mi { appearance: none; -moz-appearance: none; display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box;
   min-height: 21px; margin: 0; padding: 2px 9px; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit;
-  line-height: 17px; text-align: start; white-space: nowrap; cursor: default; }
+  line-height: calc(17px * var(--${p}-fs, 1)); text-align: start; white-space: nowrap; cursor: default; }
 .${p}-mi:hover:not(:disabled), .${p}-mi:focus-visible { background-color: rgba(0,0,0,.06); background-color: -moz-menuhover; color: -moz-menuhovertext; outline: none; } /* design-allow: values of Zotero's context menu (design system) */
 @media (prefers-color-scheme: dark) {
   .${p}-mi:hover:not(:disabled), .${p}-mi:focus-visible { background-color: rgba(255,255,255,.08); background-color: -moz-menuhover; } /* design-allow: values of Zotero's context menu (design system) */
@@ -431,12 +454,12 @@ ${R} .${p}-card.${p}-flash > .${p}-card-head { animation: ${p}-flash-head 2.6s e
 /* The check mark is lighter than the text, as in Windows' menus */
 .${p}-mi-icon > svg > path[stroke] { opacity: .75; }
 .${p}-mi-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.${p}-mi-accel { flex: none; margin-inline-start: 16px; color: var(--fill-secondary, GrayText); font-size: 11px; font-variant-numeric: tabular-nums; }
+.${p}-mi-accel { flex: none; margin-inline-start: 16px; color: var(--fill-secondary, GrayText); font-size: calc(11px * var(--${p}-fs, 1)); font-variant-numeric: tabular-nums; }
 .${p}-msep { height: 1px; margin: 4px 10px; background: #dbdbdb; } /* design-allow: values of Zotero's context menu (design system) */
 @media (prefers-color-scheme: dark) {
   .${p}-msep { background: rgba(255,255,255,.14); } /* design-allow: values of Zotero's context menu (design system) */
 }
-.${p}-mcaption { padding: 2px 9px; line-height: 17px; font-weight: 600; white-space: nowrap; }
+.${p}-mcaption { padding: 2px 9px; line-height: calc(17px * var(--${p}-fs, 1)); font-weight: 600; white-space: nowrap; }
 `;
   },
 

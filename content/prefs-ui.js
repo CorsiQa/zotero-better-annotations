@@ -323,6 +323,8 @@ BetterAnnotations.PaneController = class {
   render() {
     this.closePicker(false);
     this.closePopover();
+    // Font sizes of the page follow the base font of the window (A32; 1 at Zotero's 13 px)
+    this.root.style.setProperty("--bac-fs", String(this.SB.Kit.fontScale(this.root.parentElement || this.root)));
     const scroller = this.pageScroller();
     const scrollTop = scroller ? scroller.scrollTop : 0;
     const style = this.root.querySelector("style");
@@ -644,7 +646,7 @@ BetterAnnotations.PaneController = class {
    * Number with − and + (instead of the system's spin buttons): a field for
    * typing, arrow keys and the two buttons.
    */
-  stepper(value, min, max, label, onChange, fallback) {
+  stepper(value, min, max, label, onChange, fallback, step = 1) {
     let current = Number(value);
     const input = this.h("input", {
       class: "bac-step-val",
@@ -686,13 +688,13 @@ BetterAnnotations.PaneController = class {
         onChange(current);
       }
     };
-    dec.addEventListener("click", () => commit(current - 1));
-    inc.addEventListener("click", () => commit(current + 1));
+    dec.addEventListener("click", () => commit(current - step));
+    inc.addEventListener("click", () => commit(current + step));
     input.addEventListener("change", () => commit(input.value));
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowUp" || e.key === "ArrowDown") {
         e.preventDefault();
-        commit(current + (e.key === "ArrowUp" ? 1 : -1));
+        commit(current + (e.key === "ArrowUp" ? step : -step));
       }
       else if (e.key === "Enter") {
         commit(input.value);
@@ -782,10 +784,12 @@ BetterAnnotations.PaneController = class {
   }
 
   /** Row with a number field for a setting (a whole number in a small range). */
-  number(key, labelKey, { info = null, after = null } = {}) {
+  number(key, labelKey, { info = null, after = null, min = null, max = null, step = 1, value = null } = {}) {
     const rule = this.SB.SCHEMA[key];
-    return this.keyed(this.field(this.S(labelKey), this.stepper(this.SB.setting(key), rule.min, rule.max, this.S(labelKey),
-      v => this.setKey(key, v).then(() => after && after(v)), rule.def), info), key);
+    const lo = min !== null ? min : rule.min;
+    const hi = max !== null ? max : rule.max;
+    return this.keyed(this.field(this.S(labelKey), this.stepper(value !== null ? value : this.SB.setting(key), lo, hi, this.S(labelKey),
+      v => this.setKey(key, v).then(() => after && after(v)), rule.def || lo, step), info), key);
   }
 
   /**

@@ -550,7 +550,7 @@ BetterAnnotations.STRINGS.pl = {
   "optSidebarLinesHint": "Od 1 do 5. Zotero pokazuje 3.",
   "optSidebarExpandSelected": "Pokazuj cały tekst wybranej adnotacji",
   "optSidebarPreview": "Pokazuj podgląd, gdy wskaźnik zatrzyma się na adnotacji",
-  "hintSidebarPreview": "Po sekundzie, tylko gdy tekst jest skrócony albo komentarze lub znaczniki są ukryte.",
+  "hintSidebarPreview": "Gdy wskaźnik się zatrzyma (Ogólne → Czasy i animacje), tylko gdy tekst jest skrócony albo komentarze lub znaczniki są ukryte.",
   "optSidebarHideComments": "Ukryj komentarze",
   "optSidebarHideTags": "Ukryj znaczniki",
   "hintSidebarHide": "Wybrana adnotacja nadal je pokazuje. Menu kontekstowe adnotacji pozwala dodać komentarz lub znaczniki.",
@@ -562,9 +562,16 @@ BetterAnnotations.STRINGS.pl = {
   "subProfileTags": "Znaczniki profili",
   "infoAnnotationsCard": "Jak adnotacje wyglądają na pasku bocznym czytnika, jak czytnik do nich przewija i, przy profilu dla każdego dokumentu, jak wyglądają ich znaczniki profili.",
   "optStatsSize": "Rozmiar statystyki:",
-  "statsSizeValue": "{w} × {h} px",
   "statsSizeAuto": "Automatyczny",
-  "hintStatsSize": "Przeciągnij prawy dolny róg statystyki, aby zmienić jej rozmiar.",
+  "hintStatsSize": "Przeciągnij prawy dolny róg statystyki lub wpisz tutaj szerokość i wysokość.",
   "libraryDescOn": "Każdy szablon zawiera opis każdej etykiety.",
-  "libraryDescOff": "Każdy szablon zawiera opis każdej etykiety. Zobaczysz je po włączeniu opisów w sekcji „Etykiety”."
+  "libraryDescOff": "Każdy szablon zawiera opis każdej etykiety. Zobaczysz je po włączeniu opisów w sekcji „Etykiety”.",
+  "optSidebarOutlineSelected": "Oznaczaj wybraną adnotację tylko ramką",
+  "statsSizeCustom": "Własny",
+  "optStatsWidth": "Szerokość:",
+  "optStatsHeight": "Wysokość:",
+  "optPreviewDelay": "Podgląd adnotacji po:",
+  "infoPreviewDelay": "Jak długo wskaźnik musi pozostać na adnotacji na pasku bocznym czytnika, zanim pojawi się podgląd. Dłużej niż inne opóźnienia, aby podgląd nie wyskakiwał, gdy wskaźnik przesuwa się po liście.",
+  "sidePreviewComment": "Komentarz",
+  "sidePreviewTags": "Znaczniki"
 };

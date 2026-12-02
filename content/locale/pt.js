@@ -550,7 +550,7 @@ BetterAnnotations.STRINGS.pt = {
   "optSidebarLinesHint": "De 1 a 5. O Zotero mostra 3.",
   "optSidebarExpandSelected": "Mostrar o texto completo da anotação selecionada",
   "optSidebarPreview": "Mostrar uma prévia quando o ponteiro para sobre uma anotação",
-  "hintSidebarPreview": "Após um segundo, apenas se o texto estiver cortado ou se comentários ou etiquetas estiverem ocultos.",
+  "hintSidebarPreview": "Quando o ponteiro para sobre ela (Geral → Tempos e animações), apenas se o texto estiver cortado ou se comentários ou etiquetas estiverem ocultos.",
   "optSidebarHideComments": "Ocultar comentários",
   "optSidebarHideTags": "Ocultar etiquetas",
   "hintSidebarHide": "A anotação selecionada continua a mostrá-los. O menu de contexto de uma anotação adiciona um comentário ou etiquetas.",
@@ -562,9 +562,16 @@ BetterAnnotations.STRINGS.pt = {
   "subProfileTags": "Etiquetas de perfil",
   "infoAnnotationsCard": "Como as anotações aparecem na barra lateral do leitor, como o leitor rola até elas e, com um perfil por documento, como aparecem suas etiquetas de perfil.",
   "optStatsSize": "Tamanho das estatísticas:",
-  "statsSizeValue": "{w} × {h} px",
   "statsSizeAuto": "Automático",
-  "hintStatsSize": "Arraste o canto inferior direito das estatísticas para mudar o tamanho.",
+  "hintStatsSize": "Arraste o canto inferior direito das estatísticas ou informe aqui a largura e a altura.",
   "libraryDescOn": "Cada modelo traz uma descrição para cada rótulo.",
-  "libraryDescOff": "Cada modelo traz uma descrição para cada rótulo. Você as vê quando ativa as descrições em “Rótulos”."
+  "libraryDescOff": "Cada modelo traz uma descrição para cada rótulo. Você as vê quando ativa as descrições em “Rótulos”.",
+  "optSidebarOutlineSelected": "Marcar a anotação selecionada apenas com uma moldura",
+  "statsSizeCustom": "Personalizado",
+  "optStatsWidth": "Largura:",
+  "optStatsHeight": "Altura:",
+  "optPreviewDelay": "Prévia de anotações após:",
+  "infoPreviewDelay": "Quanto tempo o ponteiro fica sobre uma anotação na barra lateral do leitor antes de a prévia aparecer. Mais que os outros atrasos, para que a prévia não surja enquanto o ponteiro percorre a lista.",
+  "sidePreviewComment": "Comentário",
+  "sidePreviewTags": "Etiquetas"
 };

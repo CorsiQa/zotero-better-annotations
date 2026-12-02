@@ -357,7 +357,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
 
     this.annotationsBox = this.h("div");
     const annotations = this.card(S("secAnnotationsView"), S("infoAnnotationsCard"), S("cardAnnotationsView"), this.annotationsBox);
-    this.withReset(annotations, ["sidebarLines", "sidebarExpandSelected", "sidebarPreview", "sidebarHideComments", "sidebarHideTags",
+    this.withReset(annotations, ["sidebarLines", "sidebarExpandSelected", "sidebarOutlineSelected", "sidebarPreview", "sidebarHideComments", "sidebarHideTags",
       "sidebarButtons", "scrollIfNeeded", "hideProfileTags", "profileTagColor"]);
 
     panel.append(popup, menu, toolbar, section, annotations);
@@ -398,6 +398,9 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
    * options) and the place of Zotero's tools. Two functions, so two
    * checkboxes instead of a switch in the head.
    */
+  /** Size of the statistics when “Custom” is chosen: their usual size (CSS: 260 to 340 px wide). */
+  STATS_SIZE: { w: 300, h: 360 },
+
   renderToolbarCard() {
     const S = (k, a) => this.S(k, a);
     const SB = this.SB;
@@ -410,18 +413,32 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       sub.push(this.check("statsDescriptions", "optStatsDescriptions"));
     }
     if (on) {
-      // Size of the statistics: set by dragging their corner, reset here
+      // Size of the statistics: automatic, or width and height in px. Dragging
+      // their corner sets the same values; the fields are the way without
+      // dragging (WCAG 2.5.7).
       const w = SB.setting("statsWidth");
       const h = SB.setting("statsHeight");
       const custom = w > 0 || h > 0;
-      sub.push(this.keyed(this.field(S("optStatsSize"), this.h("span", { class: "bac-group" },
-        this.h("span", { class: "bac-hint-inline", text: custom ? S("statsSizeValue", { w: w || "–", h: h || "–" }) : S("statsSizeAuto") }),
-        custom ? this.button(S("btnResetShort"), async () => {
+      sub.push(this.keyed(this.field(S("optStatsSize"), this.segments([
+        { value: "auto", label: S("statsSizeAuto") },
+        { value: "custom", label: S("statsSizeCustom") },
+      ], custom ? "custom" : "auto", async (v) => {
+        if (v === "auto") {
           await this.setKey("statsWidth", 0);
           await this.setKey("statsHeight", 0);
-          this.renderToolbarCard();
-        }) : null)), "statsWidth"),
-      this.hint(S("hintStatsSize")));
+        }
+        else {
+          await this.setKey("statsWidth", this.STATS_SIZE.w);
+          await this.setKey("statsHeight", this.STATS_SIZE.h);
+        }
+        this.renderToolbarCard();
+      }, S("optStatsSize").replace(/:\s*$/, ""))), "statsWidth", "statsHeight"));
+      if (custom) {
+        sub.push(
+          this.number("statsWidth", "optStatsWidth", { min: 260, max: 1200, step: 20, value: w || this.STATS_SIZE.w }),
+          this.number("statsHeight", "optStatsHeight", { min: 120, max: 1200, step: 20, value: h || this.STATS_SIZE.h }));
+      }
+      sub.push(this.hint(S("hintStatsSize")));
     }
     this.fill(this.toolbarBox,
       this.h("div", { class: "bac-checks" },
@@ -447,6 +464,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       this.number("sidebarLines", "optSidebarLines", { info: S("optSidebarLinesHint") }),
       this.h("div", { class: "bac-checks" },
         this.check("sidebarExpandSelected", "optSidebarExpandSelected"),
+        this.check("sidebarOutlineSelected", "optSidebarOutlineSelected"),
         this.check("sidebarPreview", "optSidebarPreview"),
         this.hint(S("hintSidebarPreview")),
         this.check("sidebarHideComments", "optSidebarHideComments"),
@@ -680,12 +698,14 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       adv.push(ms("tooltipDelay", "optDelayTooltip", "infoDelayTooltip"), ms("statsDelay", "optDelayStats", "infoDelayStats"));
     }
     adv.push(ms("hideDelay", "optHideDelay", "infoHideDelay"));
+    // Longer wait for the large preview of annotations in the reader's sidebar
+    adv.push(ms("previewDelay", "optPreviewDelay", "infoPreviewDelay", 50));
     if (anim) {
       adv.push(ms("animationDuration", "optAnimationDuration", "infoAnimationDuration", 10));
     }
     const card = this.card(S("secTiming"), S("infoTiming"), S("cardTiming"), ...rows, this.advanced(adv));
     return this.withReset(card, ["hoverDelay", "animations", "ignoreReducedMotion", "delaysSeparate", "tooltipDelay", "statsDelay",
-      "hideDelay", "animationDuration"]);
+      "hideDelay", "previewDelay", "animationDuration"]);
   },
 
   /**

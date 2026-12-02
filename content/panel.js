@@ -1942,6 +1942,21 @@ BetterAnnotations.PanelView = class {
       const clamp = v => Math.max(0, Math.min(32, Math.round(v)));
       root.style.setProperty("--bac-bleed-l", clamp(left - paneLeft) + "px");
       root.style.setProperty("--bac-bleed-r", clamp(paneRight - right) + "px");
+      if (this.kind === "popout" || this.kind === "pane") {
+        // The bar with the buttons stays at the top while the list scrolls:
+        // it covers the padding above it and needs the color of what is behind
+        root.style.setProperty("--bac-pad-top", Math.round(parseFloat(cs.paddingTop || 0)) + "px");
+        const win = root.ownerDocument.defaultView;
+        let bg = "Canvas";
+        for (let el = root; el && el.nodeType === 1; el = el.parentElement) {
+          const c = win.getComputedStyle(el).backgroundColor;
+          if (c && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c)) {
+            bg = c;
+            break;
+          }
+        }
+        root.style.setProperty("--bac-p-bg", bg);
+      }
     }
     catch (e) {}
   }
@@ -2094,8 +2109,11 @@ BetterAnnotations.PanelView = class {
     const st = this.h("style");
     // Accent color and swatch line: values of the design system (content/design-tokens.js)
     const UI = this.SB.Design.UI;
+    // Font sizes follow the font of the pane (A32): Zotero's font size scales the item pane
+    const fs = this.SB.Kit.fontScale(this.root.parentElement || this.root);
     st.textContent = `${this.SB.COUNT_CSS}
 ${this.SB.accentCSS(".bac-p-root")}
+.bac-p-root { --bac-fs: ${fs}; }
 .bac-p-root { font: inherit; color: var(--fill-primary, CanvasText); }
 /* The section takes the width Zotero gives it and adds nothing to the least
    width of the pane: otherwise a long profile name keeps the pane from getting
@@ -2103,6 +2121,10 @@ ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-section { contain: inline-size; }
 /* Bar with profile and buttons, a line below it (as in the statistics) */
 .bac-p-bar { display: flex; align-items: center; gap: 2px; margin: 0 0 6px; padding-bottom: 5px; }
+/* Separate window and own area: the bar stays at the top, only the list scrolls below it */
+.bac-p-popout > .bac-p-bar, .bac-p-pane > .bac-p-bar { position: sticky; top: 0; z-index: 3;
+  margin-top: calc(-1 * var(--bac-pad-top, 0px)); padding-top: var(--bac-pad-top, 0px); background: var(--bac-p-bg, Canvas);
+  box-shadow: calc(-1 * var(--bac-bleed-l, 0px)) 0 0 var(--bac-p-bg, Canvas), var(--bac-bleed-r, 0px) 0 0 var(--bac-p-bg, Canvas); }
 .bac-p-menu { appearance: none; flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 24px; margin: 0 4px 0 0;
   padding: 0 7px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; text-align: start; overflow: hidden; }
 
@@ -2144,7 +2166,7 @@ ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-editable:hover .bac-p-n, .bac-p-editable .bac-p-row:focus-visible .bac-p-n { visibility: hidden; }
 .bac-p-edit-btn:focus-visible { background: var(--material-sidepane, Canvas); }
 .bac-p-desc { display: block; box-sizing: border-box; width: calc(100% - 20px); min-height: 0; margin: 0 0 4px 20px;
-  padding: 0 7px; color: var(--fill-secondary, GrayText); font: inherit; font-size: 12px; line-height: 1.4; }
+  padding: 0 7px; color: var(--fill-secondary, GrayText); font: inherit; font-size: calc(12px * var(--bac-fs, 1)); line-height: 1.4; }
 /* Text: no field look, not selectable; a click selects the color like the row */
 .bac-p-desc-text { white-space: pre-line; overflow-wrap: anywhere; user-select: none; -moz-user-select: none; cursor: default; }
 .bac-p-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }

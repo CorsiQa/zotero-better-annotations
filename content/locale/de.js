@@ -550,7 +550,7 @@ BetterAnnotations.STRINGS.de = {
   "optSidebarLinesHint": "1 bis 5. Zotero zeigt 3.",
   "optSidebarExpandSelected": "Vollständigen Text der ausgewählten Annotation zeigen",
   "optSidebarPreview": "Vorschau zeigen, wenn der Mauszeiger auf einer Annotation verweilt",
-  "hintSidebarPreview": "Nach einer Sekunde, nur wenn Text gekürzt ist oder Kommentare oder Tags ausgeblendet sind.",
+  "hintSidebarPreview": "Nach kurzem Verweilen (Allgemein → Zeiten und Animationen), nur wenn Text gekürzt ist oder Kommentare oder Tags ausgeblendet sind.",
   "optSidebarHideComments": "Kommentare ausblenden",
   "optSidebarHideTags": "Tags ausblenden",
   "hintSidebarHide": "Die ausgewählte Annotation zeigt sie weiterhin. Über das Kontextmenü einer Annotation fügst du Kommentar oder Tags hinzu.",
@@ -562,9 +562,16 @@ BetterAnnotations.STRINGS.de = {
   "subProfileTags": "Profil-Tags",
   "infoAnnotationsCard": "Wie Annotationen in der Seitenleiste des Readers erscheinen, wie der Reader zu ihnen scrollt und, mit einem Profil je Dokument, wie ihre Profil-Tags erscheinen.",
   "optStatsSize": "Größe der Statistik:",
-  "statsSizeValue": "{w} × {h} px",
   "statsSizeAuto": "Automatisch",
-  "hintStatsSize": "Ziehe an der unteren rechten Ecke der Statistik, um ihre Größe zu ändern.",
+  "hintStatsSize": "Ziehe an der unteren rechten Ecke der Statistik oder gib Breite und Höhe hier ein.",
   "libraryDescOn": "Jede Vorlage bringt zu jedem Label eine Beschreibung mit.",
-  "libraryDescOff": "Jede Vorlage bringt zu jedem Label eine Beschreibung mit. Du siehst sie, wenn du unter „Labels“ die Beschreibungen einschaltest."
+  "libraryDescOff": "Jede Vorlage bringt zu jedem Label eine Beschreibung mit. Du siehst sie, wenn du unter „Labels“ die Beschreibungen einschaltest.",
+  "optSidebarOutlineSelected": "Ausgewählte Annotation nur mit einem Rahmen markieren",
+  "statsSizeCustom": "Eigene",
+  "optStatsWidth": "Breite:",
+  "optStatsHeight": "Höhe:",
+  "optPreviewDelay": "Vorschau von Annotationen nach:",
+  "infoPreviewDelay": "Wie lange der Mauszeiger auf einer Annotation in der Seitenleiste des Readers verweilt, bis ihre Vorschau erscheint. Länger als die übrigen Verzögerungen, damit die Vorschau nicht aufspringt, während der Mauszeiger über die Liste fährt.",
+  "sidePreviewComment": "Kommentar",
+  "sidePreviewTags": "Tags"
 };

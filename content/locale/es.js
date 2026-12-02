@@ -550,7 +550,7 @@ BetterAnnotations.STRINGS.es = {
   "optSidebarLinesHint": "De 1 a 5. Zotero muestra 3.",
   "optSidebarExpandSelected": "Mostrar el texto completo de la anotación seleccionada",
   "optSidebarPreview": "Mostrar una vista previa cuando el puntero se detiene sobre una anotación",
-  "hintSidebarPreview": "Tras un segundo, solo si el texto está recortado o hay comentarios o marcas ocultos.",
+  "hintSidebarPreview": "Tras detenerse el puntero (General → Tiempos y animaciones), solo si el texto está recortado o hay comentarios o marcas ocultos.",
   "optSidebarHideComments": "Ocultar comentarios",
   "optSidebarHideTags": "Ocultar marcas",
   "hintSidebarHide": "La anotación seleccionada los sigue mostrando. El menú contextual de una anotación añade un comentario o marcas.",
@@ -562,9 +562,16 @@ BetterAnnotations.STRINGS.es = {
   "subProfileTags": "Marcas de perfil",
   "infoAnnotationsCard": "Cómo aparecen las anotaciones en la barra lateral del lector, cómo se desplaza el lector hasta ellas y, con un perfil por documento, cómo aparecen sus marcas de perfil.",
   "optStatsSize": "Tamaño de las estadísticas:",
-  "statsSizeValue": "{w} × {h} px",
   "statsSizeAuto": "Automático",
-  "hintStatsSize": "Arrastra la esquina inferior derecha de las estadísticas para cambiar su tamaño.",
+  "hintStatsSize": "Arrastra la esquina inferior derecha de las estadísticas o introduce aquí el ancho y el alto.",
   "libraryDescOn": "Cada plantilla trae una descripción para cada etiqueta.",
-  "libraryDescOff": "Cada plantilla trae una descripción para cada etiqueta. Las verás cuando actives las descripciones en «Etiquetas»."
+  "libraryDescOff": "Cada plantilla trae una descripción para cada etiqueta. Las verás cuando actives las descripciones en «Etiquetas».",
+  "optSidebarOutlineSelected": "Marcar la anotación seleccionada solo con un marco",
+  "statsSizeCustom": "Propio",
+  "optStatsWidth": "Ancho:",
+  "optStatsHeight": "Alto:",
+  "optPreviewDelay": "Vista previa de anotaciones tras:",
+  "infoPreviewDelay": "Cuánto tiempo se detiene el puntero sobre una anotación en la barra lateral del lector antes de que aparezca su vista previa. Más que los demás retrasos, para que no aparezca mientras el puntero recorre la lista.",
+  "sidePreviewComment": "Comentario",
+  "sidePreviewTags": "Marcas"
 };

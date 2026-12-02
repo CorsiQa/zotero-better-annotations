@@ -550,7 +550,7 @@ BetterAnnotations.STRINGS.ja = {
   "optSidebarLinesHint": "1～5。Zotero の標準は 3 です。",
   "optSidebarExpandSelected": "選択中の注釈のテキストをすべて表示",
   "optSidebarPreview": "ポインターを注釈の上に置いたままにするとプレビューを表示",
-  "hintSidebarPreview": "1 秒後に表示します。テキストが省略されているか、コメントやタグが隠れている場合のみです。",
+  "hintSidebarPreview": "ポインターを置いたままにすると表示されます（一般 → タイミングとアニメーション）。テキストが省略されているか、コメントやタグが隠れている場合のみです。",
   "optSidebarHideComments": "コメントを隠す",
   "optSidebarHideTags": "タグを隠す",
   "hintSidebarHide": "選択中の注釈には引き続き表示されます。注釈のコンテキストメニューからコメントやタグを追加できます。",
@@ -562,9 +562,16 @@ BetterAnnotations.STRINGS.ja = {
   "subProfileTags": "プロファイルタグ",
   "infoAnnotationsCard": "リーダーのサイドバーでの注釈の表示、注釈へのスクロール、文書ごとのプロファイルでのプロファイルタグの表示です。",
   "optStatsSize": "統計のサイズ：",
-  "statsSizeValue": "{w} × {h} px",
   "statsSizeAuto": "自動",
-  "hintStatsSize": "統計の右下の角をドラッグするとサイズを変更できます。",
+  "hintStatsSize": "統計の右下の角をドラッグするか、ここで幅と高さを入力します。",
   "libraryDescOn": "各テンプレートには、ラベルごとの説明が含まれています。",
-  "libraryDescOff": "各テンプレートには、ラベルごとの説明が含まれています。「ラベル」で説明をオンにすると表示されます。"
+  "libraryDescOff": "各テンプレートには、ラベルごとの説明が含まれています。「ラベル」で説明をオンにすると表示されます。",
+  "optSidebarOutlineSelected": "選択中の注釈を枠だけで示す",
+  "statsSizeCustom": "カスタム",
+  "optStatsWidth": "幅：",
+  "optStatsHeight": "高さ：",
+  "optPreviewDelay": "注釈のプレビューまでの時間：",
+  "infoPreviewDelay": "リーダーのサイドバーで注釈にポインターを置いてからプレビューが表示されるまでの時間です。一覧の上をポインターが通過するだけで表示されないよう、ほかの遅延より長くしています。",
+  "sidePreviewComment": "コメント",
+  "sidePreviewTags": "タグ"
 };

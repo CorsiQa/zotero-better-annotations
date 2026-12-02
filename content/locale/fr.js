@@ -550,7 +550,7 @@ BetterAnnotations.STRINGS.fr = {
   "optSidebarLinesHint": "De 1 à 5. Zotero en affiche 3.",
   "optSidebarExpandSelected": "Afficher le texte complet de l’annotation sélectionnée",
   "optSidebarPreview": "Afficher un aperçu lorsque le pointeur s’arrête sur une annotation",
-  "hintSidebarPreview": "Après une seconde, seulement si le texte est tronqué ou si des commentaires ou marqueurs sont masqués.",
+  "hintSidebarPreview": "Quand le pointeur s’y arrête (Général → Délais et animations), seulement si le texte est tronqué ou si des commentaires ou marqueurs sont masqués.",
   "optSidebarHideComments": "Masquer les commentaires",
   "optSidebarHideTags": "Masquer les marqueurs",
   "hintSidebarHide": "L’annotation sélectionnée les affiche toujours. Le menu contextuel d’une annotation permet d’ajouter un commentaire ou des marqueurs.",
@@ -562,9 +562,16 @@ BetterAnnotations.STRINGS.fr = {
   "subProfileTags": "Marqueurs de profil",
   "infoAnnotationsCard": "Comment les annotations apparaissent dans la barre latérale du lecteur, comment le lecteur y défile et, avec un profil par document, comment apparaissent leurs marqueurs de profil.",
   "optStatsSize": "Taille des statistiques :",
-  "statsSizeValue": "{w} × {h} px",
   "statsSizeAuto": "Automatique",
-  "hintStatsSize": "Faites glisser le coin inférieur droit des statistiques pour changer leur taille.",
+  "hintStatsSize": "Faites glisser le coin inférieur droit des statistiques ou saisissez ici la largeur et la hauteur.",
   "libraryDescOn": "Chaque modèle apporte une description pour chaque libellé.",
-  "libraryDescOff": "Chaque modèle apporte une description pour chaque libellé. Vous les voyez une fois les descriptions activées sous « Libellés »."
+  "libraryDescOff": "Chaque modèle apporte une description pour chaque libellé. Vous les voyez une fois les descriptions activées sous « Libellés ».",
+  "optSidebarOutlineSelected": "Marquer l’annotation sélectionnée seulement par un cadre",
+  "statsSizeCustom": "Personnalisée",
+  "optStatsWidth": "Largeur :",
+  "optStatsHeight": "Hauteur :",
+  "optPreviewDelay": "Aperçu des annotations après :",
+  "infoPreviewDelay": "Durée pendant laquelle le pointeur reste sur une annotation de la barre latérale du lecteur avant que son aperçu apparaisse. Plus long que les autres délais, pour que l’aperçu ne surgisse pas quand le pointeur parcourt la liste.",
+  "sidePreviewComment": "Commentaire",
+  "sidePreviewTags": "Marqueurs"
 };

@@ -13,11 +13,11 @@ Changes for the next release are collected here. The section is renamed to the v
 - **Reset** for each card (↺) and for each page. Switches that change your library (“Profile applies”, “Labels as Tags”) are never reset
 - **Accent color** under General, as in Better Tabs: Zotero Blue (default), Brand Violet, gray or a color of your choice. It marks the profile in the head of an annotation, the target while you drag a color and the chosen label in the section; the profile label was Brand Violet before
 - **Own pane next to the reader:** the section “Better Annotations” can get its own button in the side navigation of the reader, like Zotero's notes. It then fills the whole pane instead of sitting below the item information. Drag the button below the other buttons or use “Move to an Area of Its Own” in its context menu; both work back as well
-- **Reader sidebar** (Appearance → Annotations): 1 to 5 lines of text and comment (Zotero shows 3), the whole text of the selected annotation, and a preview of the whole annotation when the pointer rests on one for a second and something of it is cut or hidden
+- **Reader sidebar** (Appearance → Annotations): 1 to 5 lines of text and comment (Zotero shows 3), the whole text of the selected annotation, and a preview of the whole annotation when the pointer rests on one and something of it is cut or hidden (comment and tags below a line with their icons; the label is not repeated as a tag). The wait is set under General → Timing and Animations (advanced, 1000 ms). The selected annotation is marked by its frame only, without Zotero's blue background (can be switched off)
 - **Hide comments and tags** in the reader sidebar, with two buttons next to Zotero's search. The selected annotation still shows them; its context menu offers “Add Comment” and “Add Tags…”
 - **Scroll only when needed:** a click on an annotation in the sidebar keeps the page where it is while the annotation is visible. Otherwise the page scrolls only along the reading direction, vertically or, with horizontal scrolling, horizontally (PDFs; can be switched off)
 - **Templates with descriptions:** every label of the ready-made templates comes with a one-sentence description in all languages; it is taken over with the template and shown as tooltip in the template library
-- **Size of the statistics:** drag the lower right corner of the statistics of the toolbar button; the size is kept and can be reset under Appearance → Reader Toolbar
+- **Size of the statistics:** drag the lower right corner of the statistics of the toolbar button, or enter width and height under Appearance → Reader Toolbar
 - **More Plugins** on the page “About”: the other plugins of the family “Better for Zotero”
 
 ### Changed
@@ -32,7 +32,8 @@ Changes for the next release are collected here. The section is renamed to the v
 - **Controls:** short choices as segments, durations as sliders, swatches at 16 px with a larger click area, the chosen palette color with a check mark, the palette menu in the style of Zotero's context menu, notices in paragraphs
 - The first entry of the language menu is now called “Zotero language”
 - Recoloring an annotation of another profile in the reader (context menu, color menu, selection popup) moves it into the profile of the document, so it gets the label of the color there
-- The head of the statistics with its buttons stays at the top; only the rows scroll
+- The head of the statistics with its buttons stays at the top; only the rows scroll. The same holds for the bar of the separate window and of the own area
+- Font sizes follow Zotero's font size also where the plugin sets them itself (family kit 1.1.0)
 - Colors of other profiles in the section “Better Annotations” can be dragged onto annotations as well; the annotation gets the color and that profile
 - The label fields use Zotero's own text field; the hex field of the color picker is 7 characters wide
 - The labels in the selection popup appear after the delay under General → Timing and Animations; this replaces “Show labels immediately”. “Customize Annotations…” can be switched off separately in the context menu of an annotation and in the color menu of the toolbar. Your previous choices are taken over
@@ -42,6 +43,7 @@ Changes for the next release are collected here. The section is renamed to the v
 - Before the settings are converted to the new structure, the plugin saves a copy as profiles.before-v5.json in its data folder
 
 ### Fixed
+- The profile label in the head of an annotation no longer flickers while a comment is typed
 - After the section was moved back from its own area, its button did nothing until Zotero restarted
 - After a switch between light and dark mode, the area around the tabs of the settings kept the colors of the other mode
 - The toolbar button and the section “Better Annotations” always show the same profile for a document; the toolbar button is rebuilt when Zotero replaces the toolbar

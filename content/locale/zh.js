@@ -550,7 +550,7 @@ BetterAnnotations.STRINGS.zh = {
   "optSidebarLinesHint": "1 到 5。Zotero 默认显示 3 行。",
   "optSidebarExpandSelected": "显示所选注释的完整文本",
   "optSidebarPreview": "指针停留在注释上时显示预览",
-  "hintSidebarPreview": "一秒后显示，仅当文本被截断或评论、标签被隐藏时。",
+  "hintSidebarPreview": "指针停留后显示（常规 → 时间与动画），仅当文本被截断或评论、标签被隐藏时。",
   "optSidebarHideComments": "隐藏评论",
   "optSidebarHideTags": "隐藏标签",
   "hintSidebarHide": "所选注释仍会显示它们。可通过注释的右键菜单添加评论或标签。",
@@ -562,9 +562,16 @@ BetterAnnotations.STRINGS.zh = {
   "subProfileTags": "配置方案标签",
   "infoAnnotationsCard": "注释在阅读器侧边栏中的显示方式、阅读器如何滚动到注释，以及在每个文档使用各自配置方案时配置方案标签的显示方式。",
   "optStatsSize": "统计的大小：",
-  "statsSizeValue": "{w} × {h} px",
   "statsSizeAuto": "自动",
-  "hintStatsSize": "拖动统计右下角即可调整大小。",
+  "hintStatsSize": "拖动统计右下角，或在此输入宽度和高度。",
   "libraryDescOn": "每个模板都为每个名称提供说明。",
-  "libraryDescOff": "每个模板都为每个名称提供说明。在“名称”中开启说明后即可看到。"
+  "libraryDescOff": "每个模板都为每个名称提供说明。在“名称”中开启说明后即可看到。",
+  "optSidebarOutlineSelected": "仅用边框标示所选注释",
+  "statsSizeCustom": "自定义",
+  "optStatsWidth": "宽度：",
+  "optStatsHeight": "高度：",
+  "optPreviewDelay": "注释预览延迟：",
+  "infoPreviewDelay": "指针在阅读器侧边栏中的注释上停留多久后显示预览。比其他延迟更长，避免指针划过列表时弹出预览。",
+  "sidePreviewComment": "评论",
+  "sidePreviewTags": "标签"
 };

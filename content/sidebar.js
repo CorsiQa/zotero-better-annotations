@@ -16,7 +16,7 @@
 /* global Zotero, BetterAnnotations */
 
 BetterAnnotations.Sidebar = {
-  DWELL: 1000, // design system: “dwell”, the wait of large previews (E8)
+  DWELL: 1000, // design system: “dwell”, the wait of large previews (E8); General → Timing (advanced)
   _docs: new Set(),
   _views: new Set(),
   _preview: null,
@@ -33,6 +33,12 @@ BetterAnnotations.Sidebar = {
       this.SB.logError(e);
       return undefined;
     }
+  },
+
+  /** Wait before the preview appears, in ms. */
+  dwell() {
+    const v = parseInt(this.SB.setting("previewDelay"), 10);
+    return Number.isFinite(v) ? v : this.DWELL;
   },
 
   /** Called with the reader scan (every second): new readers, new views. */
@@ -133,7 +139,7 @@ BetterAnnotations.Sidebar = {
 .bac-side-btn:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: -1px; }
 /* Preview of a whole annotation (dwell on an annotation in the sidebar) */
 .bac-preview { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; width: max-content; max-width: 360px;
-  padding: 6px 10px 8px; border-radius: 6px; font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding: 6px 10px 8px; border-radius: 6px; font: calc(12px * var(--bac-fs, 1))/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
   background-color: Canvas; background-image: linear-gradient(var(--material-menu, Canvas), var(--material-menu, Canvas));
   color: var(--fill-primary, CanvasText); border: var(--material-border-quarternary, 1px solid rgba(127,127,127,.35)); box-shadow: ${UI.tip}; }
 .bac-preview-head { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 4px; }
@@ -141,9 +147,18 @@ BetterAnnotations.Sidebar = {
 .bac-preview-page { margin-inline-start: auto; font-weight: 400; color: var(--fill-secondary, GrayText); }
 .bac-preview-text { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 14; overflow: hidden;
   padding-inline-start: 8px; border-inline-start: 2px solid var(--bac-preview-color, GrayText); }
-.bac-preview-comment { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
-.bac-preview-tags { margin-top: 6px; color: var(--fill-secondary, GrayText); overflow-wrap: anywhere; }
+/* Comment and tags: each below a line, with the icon of the sidebar buttons in front (as in Zotero's card: text, line, comment) */
+.bac-preview-row { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); }
+.bac-preview-row > svg { flex: none; margin-top: 1px; color: var(--fill-secondary, GrayText); }
+.bac-preview-row > div { min-width: 0; }
+.bac-preview-comment { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
+.bac-preview-tags { color: var(--fill-secondary, GrayText); overflow-wrap: anywhere; }
 `;
+    if (SB.setting("sidebarOutlineSelected") !== false) {
+      css += `/* The selected annotation keeps its background; Zotero's frame marks it */
+#annotationsView .annotation.selected { background: var(--material-background) !important; }
+`;
+    }
     if (SB.setting("sidebarExpandSelected") !== false) {
       css += `/* The selected annotation shows its whole text */
 #annotationsView .annotation.selected .expandable-editor .content { display: block; -webkit-line-clamp: unset; -webkit-box-orient: unset; }
@@ -308,7 +323,7 @@ BetterAnnotations.Sidebar = {
           this.showPreview(doc, el);
         }
       }
-    }), this.DWELL);
+    }), this.dwell());
     const leave = () => this.hidePreview();
     el.addEventListener("mouseleave", leave, { once: true });
     this._preview = { el, win, wait, leave, tip: null };
@@ -375,18 +390,28 @@ BetterAnnotations.Sidebar = {
       t.textContent = plain(a.text);
       tip.append(t);
     }
+    // A row below a line, with an icon: comment and tags stand apart from the text
+    const row = (icon, cls, text, label) => {
+      const r = doc.createElement("div");
+      r.className = "bac-preview-row";
+      const svg = SB.Icons.make(doc, icon, 12);
+      const body = doc.createElement("div");
+      body.className = cls;
+      body.textContent = text;
+      body.setAttribute("aria-label", label + ": " + text);
+      r.append(svg, body);
+      tip.append(r);
+    };
     if (a.comment) {
-      const c = doc.createElement("div");
-      c.className = "bac-preview-comment";
-      c.textContent = plain(a.comment);
-      tip.append(c);
+      row("comment", "bac-preview-comment", plain(a.comment), SB.S("sidePreviewComment"));
     }
-    const shown = tagNames.filter(n => !(P.enabled() && SB.setting("hideProfileTags") !== false && P.idForTag(n)));
+    // Not repeated: the label of the head (label tag) and, if hidden, the profile tag
+    const labelTag = color && SB.Library && SB.Library.tagForColor ? SB.Library.tagForColor(color, profile) : null;
+    const labelName = name.textContent.trim().toLowerCase();
+    const shown = tagNames.filter(n => n !== labelTag && n.trim().toLowerCase() !== labelName
+      && !(P.enabled() && SB.setting("hideProfileTags") !== false && P.idForTag(n)));
     if (shown.length) {
-      const g = doc.createElement("div");
-      g.className = "bac-preview-tags";
-      g.textContent = shown.join(", ");
-      tip.append(g);
+      row("tag", "bac-preview-tags", shown.join(", "), SB.S("sidePreviewTags"));
     }
     doc.body.append(tip);
     // Beside the sidebar, at the height of the annotation, inside the window

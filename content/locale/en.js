@@ -550,7 +550,7 @@ BetterAnnotations.STRINGS.en = {
   "optSidebarLinesHint": "1 to 5. Zotero shows 3.",
   "optSidebarExpandSelected": "Show the whole text of the selected annotation",
   "optSidebarPreview": "Show a preview when the pointer rests on an annotation",
-  "hintSidebarPreview": "After one second, only when text is cut or comments or tags are hidden.",
+  "hintSidebarPreview": "After the pointer rests on it (General → Timing and Animations), only when text is cut or comments or tags are hidden.",
   "optSidebarHideComments": "Hide comments",
   "optSidebarHideTags": "Hide tags",
   "hintSidebarHide": "The selected annotation still shows them. The context menu of an annotation adds a comment or tags.",
@@ -562,9 +562,16 @@ BetterAnnotations.STRINGS.en = {
   "subProfileTags": "Profile Tags",
   "infoAnnotationsCard": "How annotations appear in the reader's sidebar, how the reader scrolls to them and, with a profile per document, how their profile tags appear.",
   "optStatsSize": "Size of the statistics:",
-  "statsSizeValue": "{w} × {h} px",
   "statsSizeAuto": "Automatic",
-  "hintStatsSize": "Drag the lower right corner of the statistics to change their size.",
+  "hintStatsSize": "Drag the lower right corner of the statistics, or enter width and height here.",
   "libraryDescOn": "Each template brings a description for each label.",
-  "libraryDescOff": "Each template brings a description for each label. You see them once you turn on descriptions under “Labels”."
+  "libraryDescOff": "Each template brings a description for each label. You see them once you turn on descriptions under “Labels”.",
+  "optSidebarOutlineSelected": "Mark the selected annotation only with a frame",
+  "statsSizeCustom": "Custom",
+  "optStatsWidth": "Width:",
+  "optStatsHeight": "Height:",
+  "optPreviewDelay": "Preview of annotations after:",
+  "infoPreviewDelay": "How long the pointer rests on an annotation in the reader's sidebar before its preview appears. Longer than the other delays, so the preview does not pop up while the pointer passes over the list.",
+  "sidePreviewComment": "Comment",
+  "sidePreviewTags": "Tags"
 };

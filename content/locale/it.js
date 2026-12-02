@@ -550,7 +550,7 @@ BetterAnnotations.STRINGS.it = {
   "optSidebarLinesHint": "Da 1 a 5. Zotero ne mostra 3.",
   "optSidebarExpandSelected": "Mostra il testo completo dell’annotazione selezionata",
   "optSidebarPreview": "Mostra un’anteprima quando il puntatore si ferma su un’annotazione",
-  "hintSidebarPreview": "Dopo un secondo, solo se il testo è troncato o se commenti o tag sono nascosti.",
+  "hintSidebarPreview": "Quando il puntatore vi si ferma (Generale → Tempi e animazioni), solo se il testo è troncato o se commenti o tag sono nascosti.",
   "optSidebarHideComments": "Nascondi commenti",
   "optSidebarHideTags": "Nascondi tag",
   "hintSidebarHide": "L’annotazione selezionata continua a mostrarli. Il menu contestuale di un’annotazione aggiunge un commento o dei tag.",
@@ -562,9 +562,16 @@ BetterAnnotations.STRINGS.it = {
   "subProfileTags": "Tag di profilo",
   "infoAnnotationsCard": "Come appaiono le annotazioni nella barra laterale del lettore, come il lettore vi scorre e, con un profilo per documento, come appaiono i loro tag di profilo.",
   "optStatsSize": "Dimensioni delle statistiche:",
-  "statsSizeValue": "{w} × {h} px",
   "statsSizeAuto": "Automatiche",
-  "hintStatsSize": "Trascina l’angolo in basso a destra delle statistiche per cambiarne le dimensioni.",
+  "hintStatsSize": "Trascina l’angolo in basso a destra delle statistiche o inserisci qui larghezza e altezza.",
   "libraryDescOn": "Ogni modello porta una descrizione per ogni etichetta.",
-  "libraryDescOff": "Ogni modello porta una descrizione per ogni etichetta. Le vedi quando attivi le descrizioni in «Etichette»."
+  "libraryDescOff": "Ogni modello porta una descrizione per ogni etichetta. Le vedi quando attivi le descrizioni in «Etichette».",
+  "optSidebarOutlineSelected": "Contrassegna l’annotazione selezionata solo con una cornice",
+  "statsSizeCustom": "Personalizzate",
+  "optStatsWidth": "Larghezza:",
+  "optStatsHeight": "Altezza:",
+  "optPreviewDelay": "Anteprima delle annotazioni dopo:",
+  "infoPreviewDelay": "Quanto a lungo il puntatore resta su un’annotazione nella barra laterale del lettore prima che appaia l’anteprima. Più degli altri ritardi, così l’anteprima non compare mentre il puntatore scorre l’elenco.",
+  "sidePreviewComment": "Commento",
+  "sidePreviewTags": "Tag"
 };

@@ -48,6 +48,14 @@ BetterAnnotations.Reader = {
       this.refreshTagMarks();
     }));
     this.startScan();
+    // Zotero's font size (View → Font Size): factor of the plugin's text in the reader and the item pane
+    try {
+      this._fontObserver = Zotero.Prefs.registerObserver("fontSize", () => this._safe(() => {
+        this.refreshAccent();
+        this.SB.Panel.refreshAll();
+      }));
+    }
+    catch (e) {}
     for (const [type, fn] of Object.entries(this._handlers)) {
       try {
         Zotero.Reader.registerEventListener(type, fn, this.SB.id);
@@ -70,6 +78,13 @@ BetterAnnotations.Reader = {
       catch (e) {}
     }
     this._handlers = null;
+    if (this._fontObserver) {
+      try {
+        Zotero.Prefs.unregisterObserver(this._fontObserver);
+      }
+      catch (e) {}
+      this._fontObserver = null;
+    }
     for (const obs of this._centerObservers || []) {
       try {
         obs.disconnect();
@@ -1287,7 +1302,13 @@ BetterAnnotations.Reader = {
 
   /** Accent color of the plugin in a reader document; updated when the setting changes. */
   ensureAccentStyle(doc) {
-    const css = this.SB.accentCSS(":root");
+    // Font sizes follow Zotero's font size, as the reader's own interface does (A32)
+    let fs = 1;
+    try {
+      fs = parseFloat(Zotero.Prefs.get("fontSize")) || 1;
+    }
+    catch (e) {}
+    const css = this.SB.accentCSS(":root") + `\n:root { --bac-fs: ${Math.round(fs * 1000) / 1000}; }`;
     let el = doc.getElementById("bac-accent-style");
     if (!el) {
       el = doc.createElement("style");
@@ -1328,7 +1349,7 @@ header[data-bac-chip] > .end { flex: 1 1 0; min-width: 0; }
 header[data-bac-chip] .custom-sections { flex: 0 1 auto; min-width: 0; }
 header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
 .bac-chip { display: inline-flex; flex: 0 1 auto; min-width: 2.5em; max-width: 100%; overflow: hidden; white-space: pre; box-sizing: border-box;
-  font-size: 10.5px; line-height: 16px; padding: 0 6px; border-radius: 9px;
+  font-size: calc(10.5px * var(--bac-fs, 1)); line-height: calc(16px * var(--bac-fs, 1)); padding: 0 6px; border-radius: 9px;
   color: color-mix(in srgb, var(--bac-hl) 70%, CanvasText); background: color-mix(in srgb, var(--bac-hl) 14%, transparent);
   margin-inline-end: 4px; /* with the gap of the container: as far from the next icon as the icons from each other */ }
 .bac-chip-h { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -1364,7 +1385,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
 .bac-tb-nocount .bac-tb-count { display: none; }
 [data-bac-panel] { position: fixed; z-index: 2147483646; min-width: 200px; max-width: 360px; max-height: calc(100vh - 16px); overflow: auto;
   padding: 4px 0; border-radius: 6px; box-sizing: border-box;
-  font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: calc(13px * var(--bac-fs, 1))/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
   background: var(--material-background, Canvas); color: var(--fill-primary, CanvasText);
   border: 1px solid var(--fill-quinary, rgba(127,127,127,.35)); box-shadow: ${D.shared.shadow["shadow-float"]}; }
 /* Statistics: 260 to 340 px by default; the corner changes the size (saved).
@@ -1388,7 +1409,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
 [data-bac-panel] .bac-group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Hints wrap at the width of the panel and do not widen it */
 [data-bac-panel] .bac-menu-hint, [data-bac-panel] .bac-others { box-sizing: border-box; width: 0; min-width: 100%; }
-[data-bac-panel] .bac-menu-hint { padding: 2px 12px; line-height: 1.4; white-space: normal; font-size: 12px; color: var(--fill-secondary, GrayText); }
+[data-bac-panel] .bac-menu-hint { padding: 2px 12px; line-height: 1.4; white-space: normal; font-size: calc(12px * var(--bac-fs, 1)); color: var(--fill-secondary, GrayText); }
 [data-bac-panel] .bac-menu-warn { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); }
 [data-bac-panel] .bac-menu-warn::before { content: "⚠ "; color: var(--accent-orange, #d97706); }
 [data-bac-panel] .bac-stat { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; padding: 3px 12px; }
@@ -1398,15 +1419,15 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
 [data-bac-panel] .bac-stat-n { font-variant-numeric: tabular-nums; opacity: .8; }
 [data-bac-panel] .bac-stat-zero .bac-stat-n, [data-bac-panel] .bac-stat-zero .bac-stat-name { opacity: .55; }
 /* Below the lists: total (line above), hints 4 px apart, warning (line above) */
-[data-bac-panel] .bac-total { padding-top: 6px; margin-top: 6px; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); font-size: 12px; }
+[data-bac-panel] .bac-total { padding-top: 6px; margin-top: 6px; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); font-size: calc(12px * var(--bac-fs, 1)); }
 [data-bac-panel] .bac-total + .bac-menu-hint { margin-top: 2px; }
 [data-bac-panel] .bac-total .bac-stat-name { grid-column: 1 / 3; color: var(--fill-secondary, GrayText); }
 [data-bac-panel] .bac-bar { grid-column: 2 / 4; height: 3px; border-radius: 1.5px; margin-top: 2px; }
-[data-bac-panel] .bac-stat-desc { grid-column: 2 / 4; margin: 1px 0 3px; font-size: 12px; line-height: 1.3; white-space: pre-line;
+[data-bac-panel] .bac-stat-desc { grid-column: 2 / 4; margin: 1px 0 3px; font-size: calc(12px * var(--bac-fs, 1)); line-height: 1.3; white-space: pre-line;
   color: var(--fill-secondary, GrayText); }
 .bac-tip { position: fixed; z-index: 2147483647; pointer-events: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px;
   box-sizing: border-box; width: max-content; max-width: 340px; padding: 4px 8px; border-radius: 5px;
-  font: 12px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: calc(12px * var(--bac-fs, 1))/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
   /* Opaque: the menu colour of Zotero over a solid ground (menus may be translucent) */
   background-color: Canvas; background-image: linear-gradient(var(--material-menu, Canvas), var(--material-menu, Canvas));
   color: var(--fill-primary, CanvasText);
@@ -2300,6 +2321,12 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
     }
     const rec = { reader, pending: false, observer: null };
     rec.observer = new main.MutationObserver(() => {
+      // Zotero renders the card head anew on every change of an annotation
+      // (each key typed in a comment) and drops the label: it is put back at
+      // once, before the next paint, so it does not flicker. The own changes
+      // are not reported back to the observer.
+      this._safe(() => this.markChips(doc));
+      rec.observer.takeRecords();
       if (rec.pending) {
         return;
       }
@@ -2318,10 +2345,16 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
   /** Show profile labels in the annotation heads and hide the profile tags (if set). */
   markTags(doc) {
     const P = this.SB.Profiles;
+    const hide = P.enabled() && this.SB.setting("hideProfileTags") !== false;
+    this.markChips(doc);
+    this.markTagLines(doc, hide);
+  },
+
+  /** Profile labels in the card heads (only changes what differs). */
+  markChips(doc) {
+    const P = this.SB.Profiles;
     const rec = this._tagWatch.get(doc);
     const enabled = P.enabled();
-    const hide = enabled && this.SB.setting("hideProfileTags") !== false;
-    // Profile labels in the card heads
     const names = new Map();
     if (enabled && rec && rec.reader) {
       for (const a of Array.from(BetterAnnotations.readerState(rec.reader)?.annotations || [])) {
@@ -2358,7 +2391,11 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
         box.prepend(chip);
       }
     }
-    // Profile tags in the tag lines
+  },
+
+  /** Profile tags hidden in the tag lines. */
+  markTagLines(doc, hide) {
+    const P = this.SB.Profiles;
     const placeholder = this.SB.S("readerAddTags");
     for (const box of doc.querySelectorAll(".tags")) {
       if (box.closest(".selector")) {
@@ -2370,7 +2407,6 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
       for (const span of spans) {
         const off = hide && P.isProfileTag((span.textContent || "").trim());
         span.toggleAttribute("data-bac-hidden", off);
-        span.removeAttribute("data-bac-last");
         if (off) {
           hidden++;
         }
@@ -2378,14 +2414,15 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
           lastVisible = span;
         }
       }
-      // No comma after the last visible tag
-      if (lastVisible && hidden) {
-        lastVisible.setAttribute("data-bac-last", "");
+      // No comma after the last visible tag; attributes change only where they
+      // differ, so the observer is not woken up again by the plugin itself
+      for (const span of spans) {
+        span.toggleAttribute("data-bac-last", !!hidden && span === lastVisible);
       }
       // Only profile tags: like an annotation without tags. The line appears
       // with Zotero's prompt only while the annotation is selected (CSS).
       box.toggleAttribute("data-bac-only", !!hidden && !lastVisible);
-      if (hidden && !lastVisible) {
+      if (hidden && !lastVisible && box.getAttribute("data-bac-placeholder") !== placeholder) {
         box.setAttribute("data-bac-placeholder", placeholder);
       }
     }
@@ -2501,7 +2538,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip) { flex: none; }
     if (!ghost) {
       ghost = doc.createElementNS("http://www.w3.org/1999/xhtml", "div");
       ghost.style.cssText = "position:fixed;z-index:2147483647;pointer-events:none;display:flex;align-items:center;gap:6px;"
-        + "padding:3px 8px;border-radius:5px;font:12px system-ui,-apple-system,'Segoe UI',sans-serif;white-space:nowrap;"
+        + "padding:3px 8px;border-radius:5px;font:calc(12px * var(--bac-fs, 1)) system-ui,-apple-system,'Segoe UI',sans-serif;white-space:nowrap;"
         + "background:Canvas;color:CanvasText;border:1px solid var(--fill-quinary, GrayText);box-shadow:" + this.SB.Design.UI.tip + ";";
       const dot = doc.createElementNS("http://www.w3.org/1999/xhtml", "span");
       dot.style.cssText = "width:10px;height:10px;border-radius:3.5px;flex:none;box-shadow:inset 0 0 0 1px " + this.SB.Design.UI.swatchLine + ";background:" + drag.color;
