@@ -12,7 +12,7 @@ Changes for the next release are collected here. The section is renamed to the v
 - **Advanced settings:** a switch at the top shows fine values and rare variants in every card, set apart by a colored line. While it is off, a dot shows hidden values that differ from their defaults
 - **Reset** for each card (↺) and for each page. Switches that change your library (“Profile applies”, “Labels as Tags”) are never reset
 - **Accent color** under General, as in Better Tabs: Zotero Blue (default), Brand Violet, gray or a color of your choice. It marks the profile in the head of an annotation, the target while you drag a color and the chosen label in the section; the profile label was Brand Violet before
-- **Own pane next to the reader:** the section “Better Annotations” can get its own button in the side navigation of the reader, like Zotero's notes. It then fills the whole pane instead of sitting below the item information. Drag the button below the other buttons or use “Move to Own Area” in its context menu; both work back as well
+- **Own pane next to the reader:** the section “Better Annotations” can get its own button in the side navigation of the reader, like Zotero's notes. It then fills the whole pane instead of sitting below the item information. Drag the button below the other buttons or use “Move to an Area of Its Own” in its context menu; both work back as well
 - **More Plugins** on the page “About”: the other plugins of the family “Better for Zotero”
 
 ### Changed
