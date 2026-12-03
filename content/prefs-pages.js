@@ -116,10 +116,13 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     panel.append(profile);
 
     // What a label carries besides its name; off after the installation
-    const labels = this.card(S("secLabels"), S("infoLabels"), S("cardLabels"),
+    const labels = this.card(S("secLabels"), S("infoLabels") + "\n\n" + S("infoSubs"), S("cardLabels"),
       this.h("div", { class: "bac-checks" },
         this.check("descriptionsEnabled", "optDescriptions", { rerender: true }),
-        this.hint(S("descriptionsIntro"))),
+        this.hint(S("descriptionsIntro")),
+        // Subcategories write tags only when one is chosen; ↺ does not switch them off (data)
+        this.check("subsEnabled", "optSubs", { rerender: true }),
+        this.hint(S(SB.Subs.enabled() ? "subsIntroOn" : "subsIntro"))),
     );
     this.withReset(labels, ["descriptionsEnabled"]);
     panel.append(labels);
@@ -522,11 +525,13 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     const enabled = !!this.SB.setting("tagsEnabled");
     const n = this.Library.registry.size;
     this.setCardSwitch(this.tagsBox, enabled, S("optTagsEnabled"), v => this.onTagsToggle(v));
+    const subsRow = this.subsCleanupRow();
     if (!enabled) {
       // Tags added earlier can still be removed while the function is off (cleanup row)
       this.fill(this.tagsBox,
         n ? this.h("div", { class: "bac-bar" }, this.h("span", { class: "bac-hint bac-grow", text: S("tagsCount", { n }) }),
           this.button(S("btnRemoveTags"), () => this.removeTags())) : null,
+        subsRow,
       );
       return;
     }
@@ -544,8 +549,44 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
         this.button(S("btnApplyTags"), () => this.applyTags()),
         this.button(S("btnRemoveTags"), () => this.removeTags(), { disabled: !n }),
       ),
-      this.advanced(this.keyed(this.field(S("optTagPrefix"), prefix), "tagPrefix"), this.hint(S("tagPrefixHint"))),
+      this.advanced(this.keyed(this.field(S("optTagPrefix"), prefix), "tagPrefix"), this.hint(S(this.SB.Subs.enabled() ? "tagPrefixHintSubs" : "tagPrefixHint"))),
+      subsRow,
     );
+  },
+
+  /**
+   * Tags of subcategories (phase 6): their number and an action that removes
+   * them from all annotations (with undo in the history). Also while
+   * subcategories are off; hidden while there are none.
+   */
+  subsCleanupRow() {
+    const S = (k, a) => this.S(k, a);
+    const hasTree = this.Store.getProfiles().some(p => p.colors.some(c => Array.isArray(c.subs) && c.subs.length));
+    if (!hasTree) {
+      return null;
+    }
+    const text = this.h("span", { class: "bac-hint bac-grow", text: S("subsTagsCounting") });
+    const btn = this.button(S("btnRemoveSubTags"), () => this.removeSubTags(), { disabled: true });
+    const row = this.h("div", { class: "bac-bar" }, text, btn);
+    this.SB.Subs.planRemove(null, null).then((plan) => {
+      if (!row.isConnected) {
+        return;
+      }
+      text.textContent = S("subsTagsCount", { n: plan.length });
+      this.setDisabled(btn, !plan.length);
+    }).catch(e => this.SB.logError(e));
+    return row;
+  },
+
+  async removeSubTags() {
+    const plan = await this.SB.Subs.planRemove(null, null);
+    if (!plan.length) {
+      return;
+    }
+    if (!this.confirmAction(this.S("dlgSubsCleanupTitle"), this.S("dlgSubsCleanupText", { n: plan.length }), this.S("dlgSubsRemove"))) {
+      return;
+    }
+    await this.runLibraryTask(() => this.Library.run("subsRemove", { profile: "" }, plan));
   },
 
   // --- Export (page Library) --------------------------------------------------

@@ -1022,6 +1022,35 @@ BetterAnnotations.Panel = {
     return P.summarize(P.fileList(target.attachmentIDs));
   },
 
+  /** Annotations per subcategory of a profile in a target: Map node ID -> n (see Subs.countIn). */
+  subCounts(target, profile) {
+    const Subs = this.SB.Subs;
+    const P = this.SB.Profiles;
+    if (!Subs.enabled() || !target || profile.standard) {
+      return new Map();
+    }
+    const reader = this.readerOf(target);
+    if (reader && BetterAnnotations.readerState(reader)?.annotations) {
+      const docId = P.forReader(reader);
+      return Subs.countIn(reader, P.readerAnnotations(reader).filter(a => P.ofReaderAnnotation(a, docId) === profile.id), profile);
+    }
+    const list = [];
+    for (const att of Zotero.Items.get(target.attachmentIDs || []).filter(Boolean)) {
+      const docId = P.forFile(att.id);
+      let annotations = [];
+      try {
+        annotations = att.getAnnotations();
+      }
+      catch (e) {}
+      for (const a of annotations) {
+        if (P.ofItem(a, docId) === profile.id) {
+          list.push({ color: a.annotationColor, tags: a.getTags() });
+        }
+      }
+    }
+    return Subs.countIn(null, list, profile);
+  },
+
   /** Title of the item a target belongs to. */
   targetTitle(target) {
     try {
@@ -1247,6 +1276,7 @@ BetterAnnotations.Panel = {
         if (n > state.count) {
           this._oneShot.delete(reader);
           this.SB.Reader.pickToolColor(reader, state.color); // same color again = back to the pointer
+          this.SB.Subs.setTool(reader, null, null);
           this.refreshAll();
         }
         else if (n < state.count) {
@@ -1287,6 +1317,7 @@ BetterAnnotations.Panel = {
       this._oneShot.delete(reader);
       if (this.SB.Reader.activeToolColor(reader) === state.color) {
         this.SB.Reader.pickToolColor(reader, state.color); // same color again = back to the pointer
+        this.SB.Subs.setTool(reader, null, null);
       }
     }
   },
@@ -1496,7 +1527,10 @@ BetterAnnotations.PanelView = class {
       tool = reader ? String(this.SB.Reader.activeToolColor(reader) || "") : "";
       // Number and colors (and tags): recoloring and assigning change the lists
       n = reader ? Array.from(BetterAnnotations.readerState(reader)?.annotations || [])
-        .map(a => a.color + (a.tags ? a.tags.length : 0)).join(",") : "";
+        .map(a => a.color + (a.tags ? Array.from(a.tags).map(t => t.name).join("|") : "")).join(",") : "";
+      // The tool's subcategory marks its row
+      const t = reader && this.SB.Subs.toolFor(reader);
+      tool += t ? ":" + t.id : "";
       filter = reader && this.SB.Profiles.filterActive(reader) ? "f" : "";
     }
     catch (e) {}
@@ -1712,6 +1746,7 @@ BetterAnnotations.PanelView = class {
     const clickable = !!reader && !BetterAnnotations.readerState(reader)?.readOnly;
     const listEl = this.h("div", { class: "bac-p-list", role: "list" });
     let snapshot = null;
+    let subCounts = null;
     for (const r of rows) {
       const name = this.h("span", { class: "bac-p-name", text: r.name });
       if (r.hidden) {
@@ -1729,7 +1764,9 @@ BetterAnnotations.PanelView = class {
       }
       let row;
       if (clickable) {
-        const active = toolColor === r.color;
+        // With a subcategory of the tool, its row is marked instead of the color
+        const toolSub = SB.Subs.toolFor(reader);
+        const active = toolColor === r.color && !(toolSub && toolSub.color === r.color && SB.Subs.node(r.entry, toolSub.id));
         // A div, not a button: Firefox does not start drags on buttons
         row = this.h("div", {
           class: "bac-p-row bac-p-click" + (active ? " bac-p-active" : ""),
@@ -1776,7 +1813,12 @@ BetterAnnotations.PanelView = class {
                 SB.Reader.colorSnapshot(reader, once, r.color, profile.id);
               }
               else {
-                SB.Reader.pickToolColor(reader, r.color);
+                // The color alone: a subcategory of the tool ends
+                const hadSub = !!SB.Subs.toolFor(reader);
+                SB.Subs.setTool(reader, null, null);
+                if (!(hadSub && toolColor === r.color)) {
+                  SB.Reader.pickToolColor(reader, r.color);
+                }
                 if (SB.Reader.activeToolColor(reader)) {
                   Panel.armOneShot(reader, r.color);
                 }
@@ -1800,6 +1842,45 @@ BetterAnnotations.PanelView = class {
         item.append(this.descriptionField(profile, r.entry, description, canEdit, clickable ? () => row.click() : null));
       }
       listEl.append(item);
+      // Subcategories (phase 6): indented below the label; the triangle hides them
+      const nodes = SB.Subs.enabled() && r.entry && !profile.standard && !r.hidden ? SB.Subs.list(r.entry) : [];
+      if (nodes.length) {
+        subCounts = subCounts || Panel.subCounts(target, profile);
+        const closed = (SB.setting("subsClosed") || []).includes(r.entry.id);
+        const setClosed = (value) => {
+          const list = (SB.setting("subsClosed") || []).filter(x => x !== r.entry.id);
+          if (value) {
+            list.push(r.entry.id);
+          }
+          SB.Store.setSetting("subsClosed", list.slice(-50)).catch(err => SB.logError(err));
+        };
+        item.classList.add("bac-p-hassubs");
+        const label = S("subToggle", { label: r.name });
+        item.append(this.h("button", {
+          class: "bac-p-toggle",
+          "data-key": "toggle-" + r.entry.id,
+          "aria-expanded": closed ? "false" : "true",
+          "aria-label": label,
+          title: label,
+          on: { click: (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setClosed(!closed);
+          } },
+        }, SB.Icons.make(this.doc, "chevron", 8)));
+        // Keyboard on the row, as in trees: → opens, ← closes
+        row.addEventListener("keydown", (e) => {
+          if ((e.key === "ArrowRight" && closed) || (e.key === "ArrowLeft" && !closed)) {
+            e.preventDefault();
+            setClosed(!closed);
+          }
+        });
+        if (!closed) {
+          for (const node of nodes) {
+            listEl.append(this.subItem(reader, profile, r, node, subCounts, clickable));
+          }
+        }
+      }
     }
     const filtered = view === "Only";
     const others = [...summary.byProfile.keys()].filter(id => id !== profile.id && summary.byProfile.get(id));
@@ -1895,6 +1976,7 @@ BetterAnnotations.PanelView = class {
     }
     this.root.replaceChildren(...parts);
     this.root.classList.add("bac-p-root", "bac-p-" + this.kind);
+    this.root.classList.toggle("bac-p-subcols", !!this.root.querySelector(".bac-p-hassubs"));
     this.bleed();
     this.fitBar();
     if (this.setSummary) {
@@ -1903,6 +1985,95 @@ BetterAnnotations.PanelView = class {
       }
       catch (e) {}
     }
+  }
+
+  /**
+   * Row of a subcategory below its label: a click chooses the color and the
+   * subcategory for the tool (or colors the selection once), dragging puts
+   * both on an annotation or selected text.
+   */
+  subItem(reader, profile, r, node, counts, clickable) {
+    const SB = this.SB;
+    const S = (k, a) => this.S(k, a);
+    const Subs = SB.Subs;
+    const n = Subs.total(counts, node);
+    const path = Subs.pathText(node, r.entry, true);
+    let tip = S("panelRowTip", { label: path, n });
+    if (node.description && SB.descriptionsOn()) {
+      tip = SB.tooltipText(tip, node.description);
+    }
+    const content = [
+      this.h("span", { class: "bac-p-name", text: node.label }),
+      this.h("span", { class: "bac-p-n" + (n ? "" : " bac-p-zero"), text: String(n) }),
+    ];
+    let row;
+    if (clickable) {
+      const tool = Subs.toolFor(reader);
+      const active = !!tool && tool.id === node.id && SB.Reader.toolColor(reader) === r.color && !!SB.Reader.activeToolColor(reader);
+      let snapshot = null;
+      row = this.h("div", {
+        class: "bac-p-row bac-p-sub bac-p-click" + (active ? " bac-p-active" : ""),
+        role: "button",
+        tabindex: "0",
+        draggable: "true",
+        "data-level": String(node.level),
+        "data-key": "sub-" + node.id,
+        "aria-pressed": active ? "true" : "false",
+        title: tip + "\n" + S(active ? "panelClickHintOff" : "panelClickHint"),
+        on: {
+          keydown: (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              row.click();
+            }
+          },
+          dragstart: (e) => {
+            if (!SB.Reader.startColorDrag(reader, r.color, e, path, profile.id, node.id)) {
+              e.preventDefault();
+              return;
+            }
+            e.dataTransfer.setData(SB.Reader.DRAG_TYPE, r.color);
+            e.dataTransfer.effectAllowed = "copy";
+            const ghost = this.dragGhost();
+            if (ghost) {
+              e.dataTransfer.setDragImage(ghost, 0, 0);
+              SB.Reader.moveGhostAt(e);
+              SB.setTimeout(() => ghost.remove(), 0);
+            }
+          },
+          dragend: () => SB.Reader.endColorDrag(),
+          mousedown: () => {
+            snapshot = SB.Reader.selectionSnapshot(reader);
+          },
+          click: () => {
+            const once = snapshot || SB.Reader.selectionSnapshot(reader);
+            snapshot = null;
+            if (once) {
+              SB.Reader.colorSnapshot(reader, once, r.color, profile.id, node.id);
+            }
+            else if (active) {
+              // Again: back to the pointer, without the subcategory
+              Subs.setTool(reader, null, null);
+              SB.Reader.pickToolColor(reader, r.color);
+            }
+            else {
+              if (SB.Reader.activeToolColor(reader) !== r.color) {
+                SB.Reader.pickToolColor(reader, r.color);
+              }
+              Subs.setTool(reader, r.color, node.id);
+              if (SB.Reader.activeToolColor(reader)) {
+                this.Panel.armOneShot(reader, r.color);
+              }
+            }
+            SB.setTimeout(() => this.render(), 30);
+          },
+        },
+      }, content);
+    }
+    else {
+      row = this.h("div", { class: "bac-p-row bac-p-sub", "data-level": String(node.level), title: tip }, content);
+    }
+    return this.h("div", { role: "listitem", class: "bac-p-item" }, row);
   }
 
   /** Heading of a profile in a list: “Name • ✎ n”. */
@@ -2151,6 +2322,19 @@ ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-click { cursor: default; user-select: none; -moz-user-select: none; }
 .bac-p-ghost { position: fixed; top: -10px; left: -10px; width: 1px; height: 1px; pointer-events: none; }
 .bac-p-row.bac-p-active { background: color-mix(in srgb, var(--bac-hl) 14%, transparent); border-color: color-mix(in srgb, var(--bac-hl) 45%, transparent); }
+/* Subcategories: indented below their label, a triangle at the end of the label row hides them */
+.bac-p-sub { grid-template-columns: minmax(0, 1fr) auto; padding-inline-start: 26px; font-size: calc(12px * var(--bac-fs, 1)); }
+.bac-p-sub[data-level="3"] { padding-inline-start: 40px; }
+/* A column for the triangles: all numbers stay in line (also the total) */
+.bac-p-subcols .bac-p-row { padding-inline-end: 26px; }
+.bac-p-toggle { appearance: none; position: absolute; top: 1px; right: 1px; display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--fill-secondary, GrayText); }
+.bac-p-toggle:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
+.bac-p-toggle:focus-visible { outline: var(--width-focus-border, 2px) solid ${UI.accent}; outline-offset: -1px; }
+.bac-p-toggle > svg { transition: transform .12s; }
+.bac-p-toggle[aria-expanded="false"] > svg { transform: rotate(-90deg); }
+.bac-p-root:dir(rtl) .bac-p-toggle[aria-expanded="false"] > svg { transform: rotate(90deg); }
+.bac-p-hassubs .bac-p-edit-btn { right: 25px; }
 .bac-p-dot { width: 12px; height: 12px; border-radius: 3px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
 .bac-p-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bac-p-name i { color: var(--fill-secondary, GrayText); }

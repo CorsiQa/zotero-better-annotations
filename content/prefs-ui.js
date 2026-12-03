@@ -286,12 +286,23 @@ BetterAnnotations.PaneController = class {
       c.label = typeof c.label === "string" ? c.label : "";
       c.enabled = c.enabled !== false;
       c.description = typeof c.description === "string" ? c.description : "";
+      // Subcategories (phase 6): two levels, each node with label, description and (level 2) children
+      c.subs = Array.isArray(c.subs) ? c.subs : [];
+      for (const s of c.subs) {
+        s.description = typeof s.description === "string" ? s.description : "";
+        s.subs = Array.isArray(s.subs) ? s.subs : [];
+        for (const t of s.subs) {
+          t.description = typeof t.description === "string" ? t.description : "";
+        }
+      }
     }
     this.snapshot = this.serialize(this.draft);
   }
 
   serialize(d) {
-    return JSON.stringify(d.colors.map(c => [c.id, c.color, c.label, c.enabled !== false, this.SB.cleanDescription(c.description)]));
+    const desc = x => this.SB.cleanDescription(x);
+    const subs = list => (list || []).map(s => [s.id, s.label, desc(s.description), subs(s.subs)]);
+    return JSON.stringify(d.colors.map(c => [c.id, c.color, c.label, c.enabled !== false, desc(c.description), subs(c.subs)]));
   }
 
   isDirty() {
@@ -2115,10 +2126,15 @@ BetterAnnotations.PaneController = class {
       maxlength: "200",
       on: {
         input: (e) => {
+          const had = !!entry.label.trim();
           entry.label = e.target.value;
           e.target.classList.toggle("bac-empty", entry.label === "");
           this.renumber();
           this.updateDirty();
+          // Subcategories need a label: their buttons follow it
+          if (had !== !!entry.label.trim()) {
+            row.querySelector(".bac-subs")?._bacRender?.();
+          }
         },
         keydown: (e) => {
           if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
@@ -2128,7 +2144,8 @@ BetterAnnotations.PaneController = class {
         },
       },
     });
-    const labelCol = this.h("div", { class: "bac-labelcol" }, input, this.SB.descriptionsOn() ? this.descriptionEditor(entry) : null);
+    const labelCol = this.h("div", { class: "bac-labelcol" }, input, this.SB.descriptionsOn() ? this.descriptionEditor(entry) : null,
+      this.SB.Subs.enabled() ? this.subsEditor(entry) : null);
     const usage = this.h("span", { class: "bac-usage" });
     const shared = this.h("span", { class: "bac-shared", role: "img", hidden: true });
     const del = this.h("button", {
@@ -2137,8 +2154,10 @@ BetterAnnotations.PaneController = class {
       "aria-label": S("tipDelete"),
       on: { click: () => this.removeColor(entry.id) },
     }, this.SB.Icons.make(this.doc, "close", 14, 1.5));
-    // Other profiles with this color, then the annotations with it
-    row.append(handle, visible, pos, swatch, labelCol, shared, usage, del);
+    // Other profiles with this color, then the annotations with it; + adds a subcategory (phase 6)
+    const subsBox = labelCol.querySelector(".bac-subs");
+    row.append(...[handle, visible, pos, swatch, labelCol, shared, usage, subsBox && subsBox._bacAdd, del].filter(Boolean));
+    subsBox?._bacRender?.();
     return row;
   }
 
@@ -2182,6 +2201,158 @@ BetterAnnotations.PaneController = class {
       }
     });
     return area;
+  }
+
+  /**
+   * Subcategories of a label (phase 6), below its field: folded to “▸ n
+   * subcategories”; open, one field per subcategory, level 3 indented.
+   * Enter adds the next one, Alt+↑/↓ moves it, + adds one below a level-2
+   * subcategory, × deletes. Needs a label (it is part of the tag).
+   */
+  subsEditor(entry) {
+    const S = (k, a) => this.S(k, a);
+    const SB = this.SB;
+    const doc = this.doc;
+    this.subsOpen = this.subsOpen || new Set();
+    const box = this.h("div", { class: "bac-subs" });
+    const max = SB.Subs.MAX_PER_LEVEL;
+    const icon = (kind, size) => SB.Icons.make(doc, kind, size || 12);
+    const addNode = (list, level, after) => {
+      if (list.length >= max) {
+        return;
+      }
+      const node = { id: SB.uid("s"), label: "", description: "" };
+      if (level === 2) {
+        node.subs = [];
+      }
+      const i = after ? list.indexOf(after) + 1 : list.length;
+      list.splice(i, 0, node);
+      this.subsOpen.add(entry.id);
+      this.updateDirty();
+      render(node.id);
+    };
+    const nodeRow = (node, siblings, level) => {
+      const named = entry.label.trim();
+      const input = this.h("input", {
+        class: "bac-label bac-sub-label",
+        type: "text",
+        value: node.label,
+        placeholder: S(level === 2 ? "phSub" : "phSub3"),
+        maxlength: String(SB.Subs.MAX_LABEL),
+        "aria-label": S(level === 2 ? "ariaSub" : "ariaSub3", { label: named }),
+        "data-sub": node.id,
+        on: {
+          input: (e) => {
+            node.label = e.target.value;
+            this.updateDirty();
+          },
+          keydown: (e) => {
+            if (e.key === "Enter" && !e.isComposing) {
+              e.preventDefault();
+              addNode(siblings, level, node);
+            }
+            else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+              e.preventDefault();
+              const i = siblings.indexOf(node);
+              const j = i + (e.key === "ArrowUp" ? -1 : 1);
+              if (j >= 0 && j < siblings.length) {
+                siblings.splice(i, 1);
+                siblings.splice(j, 0, node);
+                this.updateDirty();
+                render(node.id);
+              }
+            }
+          },
+        },
+      });
+      const buttons = [];
+      if (level === 2) {
+        buttons.push(this.h("button", {
+          class: "bac-del bac-sub-btn",
+          title: S("btnAddSub3"),
+          "aria-label": S("btnAddSub3") + ": " + (node.label.trim() || S("phSub")),
+          disabled: node.subs.length >= max,
+          on: { click: () => addNode(node.subs, 3, null) },
+        }, icon("plus", 12)));
+      }
+      buttons.push(this.h("button", {
+        class: "bac-del",
+        title: S("tipDeleteSub"),
+        "aria-label": S("tipDeleteSub") + ": " + (node.label.trim() || S("phSub")),
+        on: {
+          click: () => {
+            const i = siblings.indexOf(node);
+            siblings.splice(i, 1);
+            this.updateDirty();
+            // Focus on the neighbour, else on the label
+            const next = siblings[Math.min(i, siblings.length - 1)];
+            render(next ? next.id : null);
+          },
+        },
+      }, icon("close", 12)));
+      const col = this.h("div", { class: "bac-sub-col" }, input,
+        SB.descriptionsOn() ? this.descriptionEditor(node) : null);
+      return this.h("div", { class: "bac-sub-row", "data-level": String(level), role: "listitem" }, col, ...buttons);
+    };
+    const render = (focusId) => {
+      const subs = entry.subs;
+      const count = subs.length + subs.reduce((n, s) => n + s.subs.length, 0);
+      const open = count > 0 && this.subsOpen.has(entry.id);
+      const parts = [];
+      // “▸ Subcategories (n)” above the list; adding is the + in the row of the label
+      if (count) {
+        parts.push(this.h("button", {
+          class: "bac-subs-btn bac-subs-toggle",
+          "aria-expanded": open ? "true" : "false",
+          on: {
+            click: () => {
+              if (open) {
+                this.subsOpen.delete(entry.id);
+              }
+              else {
+                this.subsOpen.add(entry.id);
+              }
+              render();
+            },
+          },
+        }, icon("chevron", 8), this.h("span", { text: S("subsCount", { n: count }) })));
+      }
+      if (open) {
+        const list = this.h("div", { class: "bac-sub-list", role: "list", "aria-label": S("subListLabel", { label: entry.label.trim() }) });
+        for (const s of subs) {
+          list.append(nodeRow(s, subs, 2));
+          for (const t of s.subs) {
+            list.append(nodeRow(t, s.subs, 3));
+          }
+        }
+        parts.push(list);
+      }
+      box.replaceChildren(...parts);
+      box.hidden = !parts.length;
+      // + in the row of the label: needs a label and room
+      const add = this.rowFor(entry.id)?.querySelector(".bac-sub-add") || box._bacAdd;
+      if (add) {
+        const named = !!entry.label.trim();
+        add.disabled = !named || subs.length >= max;
+        add.setAttribute("title", named ? S("btnAddSub") : S("subsNeedLabel"));
+      }
+      if (focusId) {
+        box.querySelector(`[data-sub="${focusId}"]`)?.focus();
+      }
+      else if (focusId === null) {
+        this.rowFor(entry.id)?.querySelector(".bac-label")?.focus();
+      }
+    };
+    // + beside the label (added to the row by makeRow): a new subcategory at the end, the list opens
+    box._bacAdd = this.h("button", {
+      class: "bac-del bac-sub-btn bac-sub-add",
+      "aria-label": S("btnAddSub") + ": " + (entry.label.trim() || entry.color),
+      on: { click: () => addNode(entry.subs, 2, null) },
+    }, icon("plus", 12));
+    render();
+    // The label decides whether subcategories can be added
+    box._bacRender = () => render();
+    return box;
   }
 
   rowFor(id) {
@@ -2629,6 +2800,35 @@ BetterAnnotations.PaneController = class {
       this.alert(this.S("dlgEmpty"));
       return false;
     }
+    // Subcategories: no “/” (it separates the levels in the tag), no name twice on one level
+    const checkSubs = (list, label) => {
+      const seen = new Set();
+      for (const s of list || []) {
+        const name = String(s.label || "").replace(/\s+/g, " ").trim();
+        if (!name) {
+          continue;
+        }
+        if (name.includes(this.SB.Subs.SEP)) {
+          this.alert(this.S("dlgSubSlash", { name }));
+          return false;
+        }
+        const key = name.toLocaleLowerCase();
+        if (seen.has(key)) {
+          this.alert(this.S("dlgSubDuplicate", { name, label }));
+          return false;
+        }
+        seen.add(key);
+        if (!checkSubs(s.subs, label + " \u203a " + name)) {
+          return false;
+        }
+      }
+      return true;
+    };
+    for (const c of this.draft.colors) {
+      if (!checkSubs(c.subs, c.label.trim() || c.color)) {
+        return false;
+      }
+    }
     const seen = new Set();
     for (const c of this.draft.colors) {
       if (seen.has(c.color)) {
@@ -2730,6 +2930,35 @@ BetterAnnotations.PaneController = class {
       }
     }
 
+    // 2b. Subcategories (phase 6): renamed ones follow in the library, deleted ones on request
+    let subRenames = [];
+    let subRemove = [];
+    if (SB.Subs.enabled() && base && !this.isPreset()) {
+      const diff = this.subsDiff(base, this.draft);
+      try {
+        if (diff.renames.length) {
+          subRenames = await SB.Subs.planRename(this.baseId, diff.renames);
+        }
+        if (diff.removed.length) {
+          const plan = await SB.Subs.planRemove(this.baseId, diff.removed);
+          if (plan.length) {
+            const list = [...new Set(diff.removed.map(r => "• " + r.path))].slice(0, 12).join("\n");
+            const choice = this.confirm3(this.S("dlgSubsRemoveTitle"), this.S("dlgSubsRemoveText", { list, n: plan.length }),
+              this.S("dlgSubsRemove"), this.S("dlgKeepTags"), 2);
+            if (choice === 1) {
+              return false;
+            }
+            if (choice === 0) {
+              subRemove = plan;
+            }
+          }
+        }
+      }
+      catch (e) {
+        SB.logError(e);
+      }
+    }
+
     let recolor = false;
     // With “Profile per Document” only the annotations of this profile change
     const recolorOnly = SB.Profiles.enabled() ? this.baseId : null;
@@ -2784,7 +3013,7 @@ BetterAnnotations.PaneController = class {
     }
 
     // 3. Change the library (after saving, so that tags get the new labels)
-    if (recolor || doRenames.length) {
+    if (recolor || doRenames.length || subRenames.length || subRemove.length) {
       await this.runLibraryTask(async () => {
         const total = { done: 0, skipped: 0 };
         const add = (r) => {
@@ -2797,6 +3026,12 @@ BetterAnnotations.PaneController = class {
         }
         for (const r of doRenames) {
           add(await Library.run("tagsRename", { from: r.fromTag, to: r.toTag }, Library.planRenameTag(r.fromTag, r.toTag)));
+        }
+        if (subRenames.length) {
+          add(await Library.run("subsRename", { profile: this.draft.name }, subRenames));
+        }
+        if (subRemove.length) {
+          add(await Library.run("subsRemove", { profile: this.draft.name }, subRemove));
         }
         return total;
       });
@@ -2847,6 +3082,40 @@ BetterAnnotations.PaneController = class {
   discard() {
     this.loadDraft(this.baseId);
     this.render();
+  }
+
+  /**
+   * Subcategories that changed between the saved profile and the draft:
+   * renames [{ colors, from, to }] (paths with the label, also after a new
+   * label) and removed ones [{ colors, key, path }]. A label left empty keeps
+   * the tags as they are.
+   */
+  subsDiff(base, draft) {
+    const Subs = this.SB.Subs;
+    const renames = [];
+    const removed = [];
+    for (const b of base.colors) {
+      const oldList = Subs.list(b);
+      if (!oldList.length) {
+        continue;
+      }
+      const d = draft.colors.find(x => x.id === b.id);
+      if (d && !d.label.trim()) {
+        continue;
+      }
+      const colors = d ? [...new Set([b.color, d.color])] : [b.color];
+      const newList = d ? Subs.list(d) : [];
+      for (const n of oldList) {
+        const m = newList.find(x => x.id === n.id);
+        if (!m) {
+          removed.push({ colors, key: n.key, path: Subs.pathText(n, b, true) });
+        }
+        else if (m.key !== n.key) {
+          renames.push({ colors, from: n.key, to: m.key });
+        }
+      }
+    }
+    return { renames, removed };
   }
 
   resetToPlus() {

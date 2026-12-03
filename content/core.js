@@ -111,6 +111,10 @@ var BetterAnnotations = {
     statsWidth: { def: 0, type: "int", min: 0, max: 2000 },
     statsHeight: { def: 0, type: "int", min: 0, max: 2000 },
     centerReaderTools: { def: true, type: "bool" },
+    // Profiles → Labels: subcategories below each label, stored as tags (phase 6, off: writes to the library)
+    subsEnabled: { def: false, type: "bool" },
+    // Prefixes of “Labels as Tags” used for tags of subcategories so far (they are still recognized)
+    subsPrefixes: { def: [], type: "list", internal: true },
     // Library → Labels as Tags
     tagsEnabled: { def: false, type: "bool" },
     tagPrefix: { def: "", type: "string", max: 40, advanced: true },
@@ -143,6 +147,7 @@ var BetterAnnotations = {
     // States switched at the element itself
     keepToolColor: { def: true, type: "bool", view: true },
     panelShowOthers: { def: false, type: "bool", view: true }, // item pane: also list the other profiles of the document
+    subsClosed: { def: [], type: "list", view: true }, // item pane: labels whose subcategories are folded
     paletteOrder: { def: "rainbow", type: "enum", values: ["rainbow", "zotero"], view: true },
     // Internal
     uiTab: { def: "profiles", type: "enum", values: ["profiles", "display", "library", "general", "about"], internal: true },
@@ -862,8 +867,8 @@ BetterAnnotations.Icons = {
 
   /**
    * Line icon in the current text color. kind: funnel, funnel-plus,
-   * funnel-one, keep, describe, comment, tag, tune, edit, marker, profiles, globe, close, chevron,
-   * bars, up, down. size: displayed size in px (the grid is 16 units, chevron 8,
+   * funnel-one, keep, describe, comment, tag, tune, edit, marker, profiles, globe, close, plus, chevron,
+   * bars, up, down, comment-off, tag-off. size: displayed size in px (the grid is 16 units, chevron 8,
    * bars 20). weight: line width on screen in px (1 as Zotero's icons; the
    * close cross of the design system uses 1.5).
    */
@@ -948,6 +953,10 @@ BetterAnnotations.Icons = {
         break;
       case "close":
         line("M4.5 4.5l7 7M11.5 4.5l-7 7");
+        break;
+      case "plus":
+        // Add (subcategories)
+        line("M8 2.5v11M2.5 8h11");
         break;
       case "up":
         line("M8 13.5v-11M3.5 7 8 2.5 12.5 7");
@@ -1271,6 +1280,10 @@ BetterAnnotations.Store = {
       if (description) {
         entry.description = description;
       }
+      const subs = this.sanitizeSubs(c.subs, 2);
+      if (subs.length) {
+        entry.subs = subs;
+      }
       colors.push(entry);
       if (colors.length >= SB.MAX_COLORS) {
         break;
@@ -1286,6 +1299,43 @@ BetterAnnotations.Store = {
       colors,
       modified: typeof p.modified === "string" ? p.modified : new Date().toISOString(),
     };
+  },
+
+  /**
+   * Subcategories of a color (phase 6): two levels, names unique per level
+   * (case ignored), empty names dropped. level: 2 below the color, 3 below that.
+   */
+  sanitizeSubs(list, level) {
+    const SB = this.SB;
+    const out = [];
+    const seen = new Set();
+    for (const s of Array.isArray(list) ? list : []) {
+      if (!s || typeof s !== "object") {
+        continue;
+      }
+      const label = typeof s.label === "string" ? s.label.replace(/\s+/g, " ").trim().slice(0, SB.Subs.MAX_LABEL) : "";
+      const key = label.toLocaleLowerCase();
+      if (!label || seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      const node = { id: typeof s.id === "string" && s.id ? s.id : SB.uid("s"), label };
+      const description = SB.cleanDescription(s.description);
+      if (description) {
+        node.description = description;
+      }
+      if (level < 3) {
+        const kids = this.sanitizeSubs(s.subs, level + 1);
+        if (kids.length) {
+          node.subs = kids;
+        }
+      }
+      out.push(node);
+      if (out.length >= SB.Subs.MAX_PER_LEVEL) {
+        break;
+      }
+    }
+    return out;
   },
 
   async persist() {
@@ -1475,6 +1525,9 @@ BetterAnnotations.Store = {
         const out = { color: c.color, label: c.label, enabled: c.enabled !== false };
         if (c.description) {
           out.description = c.description;
+        }
+        if (Array.isArray(c.subs) && c.subs.length) {
+          out.subs = JSON.parse(JSON.stringify(c.subs));
         }
         return out;
       }),

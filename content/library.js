@@ -489,6 +489,7 @@ BetterAnnotations.Library = {
   describe(entry) {
     const key = { recolor: "hRecolor", tagsApply: "hTagsApply", tagsRemove: "hTagsRemove",
       tagsRename: "hTagsRename", restore: "hRestore", profileAssign: "hProfileAssign", profileRename: "hProfileRename",
+      subsRename: "hSubsRename", subsRemove: "hSubsRemove",
       profileRemove: "hProfileRemove", profileAssignAll: "hProfileAssignAll", profileRemoveAll: "hProfileRemoveAll" }[entry.type] || "hRecolor";
     const params = Object.assign({ n: entry.count }, entry.params || {});
     if (entry.type === "restore" && params.created) {
@@ -542,7 +543,8 @@ BetterAnnotations.Library = {
     const tags = options.tags ?? this.SB.setting("tagsEnabled");
     const match = await this.scopeFilter(options.scope);
     const Profiles = this.SB.Profiles;
-    const resolver = (options.only || (tags && !options.profile)) ? await Profiles.resolver() : null;
+    const subs = this.SB.Subs.enabled();
+    const resolver = (options.only || ((tags || subs) && !options.profile)) ? await Profiles.resolver() : null;
     const profiles = new Map();
     const profileOf = (r) => {
       if (options.profile) {
@@ -555,6 +557,7 @@ BetterAnnotations.Library = {
       return profiles.get(id);
     };
     const changes = [];
+    const rowOf = new Map();
     for (const r of await this.changeable()) {
       if (!map.has(r.c) || !match(r) || (options.only && resolver.of(r) !== options.only)) {
         continue;
@@ -572,6 +575,11 @@ BetterAnnotations.Library = {
         }
       }
       changes.push(ch);
+      rowOf.set(ch, r);
+    }
+    // Subcategories: the one with the same name under the new color, else none (U4)
+    if (subs) {
+      await this.SB.Subs.addToRecolor(changes, ch => profileOf(rowOf.get(ch)));
     }
     return changes;
   },

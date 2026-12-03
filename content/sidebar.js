@@ -140,6 +140,7 @@ BetterAnnotations.Sidebar = {
   color: var(--fill-primary, CanvasText); border: var(--material-border-quarternary, 1px solid rgba(127,127,127,.35)); box-shadow: ${UI.tip}; }
 .bac-preview-head { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 4px; }
 .bac-preview-dot { flex: none; width: 10px; height: 10px; border-radius: 3.5px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
+.bac-preview-path { min-width: 0; font-weight: 400; overflow-wrap: anywhere; }
 .bac-preview-page { margin-inline-start: auto; font-weight: 400; color: var(--fill-secondary, GrayText); }
 .bac-preview-text { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 14; overflow: hidden;
   padding-inline-start: 8px; border-inline-start: 2px solid var(--bac-preview-color, GrayText); }
@@ -373,6 +374,14 @@ BetterAnnotations.Sidebar = {
     const name = doc.createElement("span");
     name.textContent = color ? SB.listName(color, profile) : "";
     head.append(dot, name);
+    // Subcategory after the label: “Method › Interview › Guide” (its tag is not repeated below)
+    const sub = SB.Subs.ofAnnotation(reader, a);
+    if (sub) {
+      const path = doc.createElement("span");
+      path.className = "bac-preview-path";
+      path.textContent = "\u203a " + SB.Subs.pathText(sub.node);
+      head.append(path);
+    }
     if (a.pageLabel) {
       const page = doc.createElement("span");
       page.className = "bac-preview-page";
@@ -409,7 +418,7 @@ BetterAnnotations.Sidebar = {
     // Not repeated: the label of the head (label tag) and, if hidden, the profile tag
     const labelTag = color && SB.Library && SB.Library.tagForColor ? SB.Library.tagForColor(color, profile) : null;
     const labelName = name.textContent.trim().toLowerCase();
-    const shown = tagNames.filter(n => n !== labelTag && n.trim().toLowerCase() !== labelName
+    const shown = tagNames.filter(n => n !== labelTag && n.trim().toLowerCase() !== labelName && !(sub && n === sub.tag)
       && !(P.enabled() && SB.setting("hideProfileTags") !== false && P.idForTag(n)));
     if (shown.length) {
       row("tag", "bac-preview-tags", shown.join(", "), SB.S("sidePreviewTags"));

@@ -101,7 +101,10 @@ BetterAnnotations.Profiles = {
     }
     for (const reader of [...this._wrapped.keys()]) {
       this.setFilter(reader, false);
-      this.unwrap(reader);
+      // Subcategories still need the wrapper (tool, new colors)
+      if (!this.SB.Subs.enabled()) {
+        this.unwrap(reader);
+      }
     }
     this._readers = new WeakMap();
     this._files.clear();
@@ -933,6 +936,8 @@ BetterAnnotations.Profiles = {
       const self = this;
       const wrapped = Components.utils.exportFunction(function (annotation) {
         self.tagIncoming(reader, annotation);
+        // Subcategory of the tool (phase 6)
+        self.SB.Subs.incoming(reader, Components.utils.waiveXrays(annotation));
         return original.call(manager, annotation);
       }, win);
       const token = "w" + (++this._token);
@@ -1074,7 +1079,8 @@ BetterAnnotations.Profiles = {
 
   /** Called by the wrapper when the reader changes annotations (its own color menus). */
   retagIncoming(reader, annotations) {
-    if (this._tagging || !this.tagsEnabled()) {
+    const subs = this.SB.Subs.enabled();
+    if (this._tagging || (!this.tagsEnabled() && !subs)) {
       return;
     }
     this._tagging = true;
@@ -1096,9 +1102,17 @@ BetterAnnotations.Profiles = {
         if (["text", "comment", "position", "pageLabel", "sortIndex"].some(k => a[k] !== undefined)) {
           continue;
         }
+        const u = { id: a.id, color: a.color };
         const tags = this.tagsForRecolor(reader, byId.get(a.id), a.color);
         if (tags) {
-          a.tags = Components.utils.cloneInto(tags, reader._iframeWindow);
+          u.tags = tags;
+        }
+        // Subcategory with the same name under the new color (U4)
+        if (subs) {
+          this.SB.Subs.forRecolor(reader, byId.get(a.id), u);
+        }
+        if (u.tags) {
+          a.tags = Components.utils.cloneInto(u.tags, reader._iframeWindow);
         }
       }
     }
@@ -1115,7 +1129,7 @@ BetterAnnotations.Profiles = {
    * pane): color and, if needed, the profile tag in one update, through the
    * reader's own function (not the wrapper).
    */
-  recolor(reader, ids, color, preferred) {
+  recolor(reader, ids, color, preferred, subId) {
     const target = this.originalUpdate(reader);
     if (!target) {
       throw new Error("_internalReader._annotationManager missing");
@@ -1128,6 +1142,8 @@ BetterAnnotations.Profiles = {
         u.tags = tags;
       }
       this.labelTagsForRecolor(reader, byId.get(id), u);
+      // Subcategory: the chosen one (subId; null: none), else the one with the same name (U4)
+      this.SB.Subs.forRecolor(reader, byId.get(id), u, subId);
       return u;
     });
     return target.fn.call(target.manager, Components.utils.cloneInto(updates, reader._iframeWindow));
@@ -1271,7 +1287,7 @@ BetterAnnotations.Profiles = {
    * the tag is added here and the reader's own function is called directly,
    * not through the wrapper.
    */
-  addAnnotation(reader, payload, preferred) {
+  addAnnotation(reader, payload, preferred, subId) {
     const target = this.originalAdd(reader);
     if (!target) {
       throw new Error("_internalReader._annotationManager missing");
@@ -1279,6 +1295,12 @@ BetterAnnotations.Profiles = {
     const data = Object.assign({}, payload);
     if (this.tagsEnabled()) {
       data.tags = this.tagsForNew(reader, data.tags, preferred, data.color);
+    }
+    if (subId && this.SB.Subs.enabled()) {
+      const color = this.SB.normalize(data.color);
+      const profile = this.profileOrNone(this.attribute(color, this.idForTags(this.SB.Subs.plain(data.tags)),
+        preferred && this.hasColor(preferred, color) ? preferred : this.cachedId(reader)));
+      data.tags = this.SB.Subs.tagsForNew(data.tags, profile, color, subId);
     }
     return target.fn.call(target.manager, Components.utils.cloneInto(data, reader._iframeWindow));
   },

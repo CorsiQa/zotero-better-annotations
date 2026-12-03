@@ -69,6 +69,26 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-desc:hover { border-color: var(--bac-border); }
 #bac-root .bac-desc:focus { color: inherit; background: var(--bac-bg); border-color: var(--bac-border);
   outline: 2px solid color-mix(in srgb, var(--bac-accent) 55%, transparent); outline-offset: 0; }
+/* Subcategories below a label (phase 6): a flat toggle and add button in the tone of the description,
+   fields indented per level, + and × like the delete button of the row */
+#bac-root .bac-subs { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+#bac-root .bac-subs-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+#bac-root .bac-subs-btn { -moz-appearance: none; appearance: none; display: inline-flex; align-items: center; gap: 5px; min-height: 22px; margin: 0;
+  padding: 1px 6px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--bac-muted); font: inherit;
+  font-size: calc(12px * var(--bac-fs, 1)); cursor: pointer; }
+#bac-root .bac-subs-btn:hover:not(:disabled) { border-color: var(--bac-border); color: inherit; }
+#bac-root .bac-subs-btn:focus-visible { outline: 2px solid var(--bac-accent); outline-offset: -1px; }
+#bac-root .bac-subs-btn:disabled { opacity: .45; cursor: default; }
+#bac-root .bac-subs-btn > svg { flex: none; }
+#bac-root .bac-subs-toggle > svg { transition: transform var(--bac-dur) ease; }
+#bac-root .bac-subs-toggle[aria-expanded="false"] > svg { transform: rotate(-90deg); }
+#bac-root .bac-sub-list { display: flex; flex-direction: column; gap: 2px; }
+#bac-root .bac-sub-row { display: flex; align-items: flex-start; gap: 2px; padding-inline-start: 16px; }
+#bac-root .bac-sub-row[data-level="3"] { padding-inline-start: 36px; }
+#bac-root .bac-sub-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#bac-root .bac-sub-label { font-size: calc(12px * var(--bac-fs, 1)); }
+#bac-root .bac-sub-row .bac-del { margin-top: 1px !important; }
+#bac-root .bac-sub-btn:hover:not(:disabled) { background: var(--fill-quinary, rgba(127,127,127,.15)); color: inherit; }
 /* Other profiles with this color; fixed width, so all label fields are equally wide */
 #bac-root .bac-shared { height: 24px; width: 2.4em; flex: none; display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px;
   font-size: calc(11px * var(--bac-fs, 1)); color: var(--bac-muted); font-variant-numeric: tabular-nums; }

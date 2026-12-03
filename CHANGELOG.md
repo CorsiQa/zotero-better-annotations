@@ -8,6 +8,7 @@ The project uses [Semantic Versioning](https://semver.org/).
 Changes for the next release are collected here. The section is renamed to the version number when the release is published.
 
 ### New
+- **Subcategories:** each label can have two further levels below it, for example Method › Interview › Guide (Profiles → Labels, off by default). They are added in the color list with + and stored as one tag per annotation, “Label/Subcategory/Level 3” (with the prefix of “Labels as Tags”). Choose them by pointing at a color in the selection popup, in the context menu of an annotation (“Subcategory”), in the color menu of the reader's toolbar (for new annotations of the tool, shown beside the toolbar button until you end it), and by clicking or dragging them in the section “Better Annotations”. The reader sidebar shows the path in the head of the annotation instead of the tag; the statistics count each level; the export has two columns for them. Renamed subcategories take their tags along, deleted ones can take them with them. A new color keeps the subcategory of the same name under that color. Library → Labels as Tags removes all their tags if needed
 - **Page “General”** with the cards “Accent Color”, “Timing and Animations”, “Menus” and “Backup”. Animations can be switched off; with the advanced settings, one delay applies to everything that appears on hover (labels of colors, statistics) and each entry the plugin adds to Zotero's menus can be switched off on its own
 - **Advanced settings:** a switch at the top shows fine values and rare variants in every card, set apart by a colored line. While it is off, a dot shows hidden values that differ from their defaults
 - **Reset** for each card (↺) and for each page. Switches that change your library (“Profile applies”, “Labels as Tags”) are never reset
@@ -43,6 +44,8 @@ Changes for the next release are collected here. The section is renamed to the v
 - Before the settings are converted to the new structure, the plugin saves a copy as profiles.before-v5.json in its data folder
 
 ### Fixed
+- The buttons for hiding comments and tags in the reader sidebar look and behave like Zotero's toolbar buttons and use icons with a slash
+- Messages of the settings, for example after a template was used as a new profile, no longer bring Zotero's main window to the front
 - The profile label in the head of an annotation no longer flickers while a comment is typed
 - After the section was moved back from its own area, its button did nothing until Zotero restarted
 - After a switch between light and dark mode, the area around the tabs of the settings kept the colors of the other mode

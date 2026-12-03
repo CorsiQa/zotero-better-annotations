@@ -79,6 +79,10 @@ BetterAnnotations.Export = {
       }
       const doc = this.docInfo(item.parentItemID, docs);
       const type = item.annotationType || "highlight";
+      // Subcategory (phase 6): its levels in two columns; its tag not repeated in “Tags”
+      const tagNames = this.safe(() => item.getTags().map(t => t.tag), []);
+      const subEntry = SB.Subs.enabled() && label ? SB.Subs.entry(p.profile, color) : null;
+      const sub = subEntry ? SB.Subs.find(tagNames, subEntry) : null;
       const row = {
         color,
         label,
@@ -91,7 +95,10 @@ BetterAnnotations.Export = {
         text: item.annotationText || "",
         comment: item.annotationComment || "",
         // Profile tags are in the column “Profile”
-        tags: this.safe(() => item.getTags().map(t => t.tag).filter(t => !SB.Profiles.isProfileTag(t)).sort((a, b) => a.localeCompare(b)), []),
+        tags: tagNames.filter(t => !SB.Profiles.isProfileTag(t) && !(sub && t === sub.tag)).sort((a, b) => a.localeCompare(b)),
+        sub1: sub ? sub.node.path[0] : "",
+        sub2: sub && sub.node.path[1] ? sub.node.path[1] : "",
+        subOrder: sub ? SB.Subs.list(subEntry).findIndex(n => n.id === sub.node.id) : -1,
         page: item.annotationPageLabel || "",
         sortIndex: item.annotationSortIndex || "",
         created: this.localDate(item.dateAdded),
@@ -109,7 +116,8 @@ BetterAnnotations.Export = {
     }
     const byDoc = (a, b) => a.doc.sortKey.localeCompare(b.doc.sortKey) || String(a.sortIndex).localeCompare(String(b.sortIndex));
     rows.sort(options.sort === "label"
-      ? (a, b) => a.profileOrder - b.profileOrder || a.labelOrder - b.labelOrder || a.color.localeCompare(b.color) || byDoc(a, b)
+      ? (a, b) => a.profileOrder - b.profileOrder || a.labelOrder - b.labelOrder || a.color.localeCompare(b.color)
+        || (a.subOrder ?? -1) - (b.subOrder ?? -1) || byDoc(a, b)
       : byDoc);
     rows.forEach((r, i) => {
       r.no = i + 1;
@@ -391,6 +399,15 @@ BetterAnnotations.Export = {
     }
     cols.push(
       { key: "label", head: S("colLabel"), min: 10, max: 30, get: r => r.label, labelCell: true, wrap: true },
+    );
+    // Subcategories: two columns after the label, while the function is on
+    if (this.SB.Subs.enabled()) {
+      cols.push(
+        { key: "sub1", head: S("colSub1"), min: 10, max: 30, get: r => r.sub1 || "", wrap: true },
+        { key: "sub2", head: S("colSub2"), min: 10, max: 30, get: r => r.sub2 || "", wrap: true },
+      );
+    }
+    cols.push(
       { key: "type", head: S("colType"), min: 8, max: 16, get: r => this.typeName(r.type) },
       { key: "extract", head: S("colExtract"), min: 30, max: 70, get: r => this.extractText(r), wrap: true, extract: true },
       { key: "comment", head: S("colComment"), min: 16, max: 50, get: r => r.comment, wrap: true },
