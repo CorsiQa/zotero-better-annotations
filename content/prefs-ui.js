@@ -392,7 +392,8 @@ BetterAnnotations.PaneController = class {
     const message = this.notice;
     this.notice = null;
     if (message) {
-      this.SB.notify(message);
+      // Shown at the settings window, which stays in front
+      this.SB.notify(message, this.win);
     }
     this.showTab(this.tab, false);
     this.updateDirty();
@@ -1477,7 +1478,7 @@ BetterAnnotations.PaneController = class {
         Services.prompt.alert(this.win, this.S("dlgProfileTagTitle"), text);
         return;
       }
-      SB.notify(this.S("noticeProfilesOff", { profile: P.name(P.defaultId()) }) + (stale ? " " + stale : ""));
+      SB.notify(this.S("noticeProfilesOff", { profile: P.name(P.defaultId()) }) + (stale ? " " + stale : ""), this.win);
     }
     catch (e) {
       SB.logError(e);

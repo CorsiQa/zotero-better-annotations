@@ -128,15 +128,11 @@ BetterAnnotations.Sidebar = {
     let css = `
 /* Lines of text and comment of an annotation that is not expanded (Zotero: 3) */
 #annotationsView .annotation .expandable-editor:not(.expanded) .content { -webkit-line-clamp: ${lines}; }
-/* Buttons next to Zotero's search: like the view buttons on the left */
-.sidebar-toolbar .bac-side-tools { display: flex; gap: 2px; margin-inline-start: auto; }
+/* Buttons before Zotero's search: Zotero's own .toolbar-button (size, colors, hover, pressed, focus ring);
+   no gap, as between the view buttons on the left, and none before the search (it has its own padding) */
+.sidebar-toolbar .bac-side-tools { display: flex; margin-inline-start: auto; }
 .sidebar-toolbar .bac-side-tools[hidden] { display: none; }
-.sidebar-toolbar .bac-side-tools + .end { margin-inline-start: 4px; }
-.bac-side-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
-  margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--fill-secondary, GrayText); }
-.bac-side-btn:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
-.bac-side-btn[aria-pressed="true"] { background: var(--fill-quarternary, rgba(127,127,127,.25)); color: var(--fill-primary, CanvasText); }
-.bac-side-btn:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: -1px; }
+#sidebarContainer .sidebar-toolbar > .bac-side-tools + .end { margin-left: 0; margin-right: 0; }
 /* Preview of a whole annotation (dwell on an annotation in the sidebar) */
 .bac-preview { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; width: max-content; max-width: 360px;
   padding: 6px 10px 8px; border-radius: 6px; font: calc(12px * var(--bac-fs, 1))/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -202,11 +198,12 @@ BetterAnnotations.Sidebar = {
       box.setAttribute("aria-label", S("pluginName"));
       const make = (key, icon, label) => {
         const btn = doc.createElement("button");
-        btn.className = "bac-side-btn";
+        // Zotero's class for the buttons of the reader's toolbars
+        btn.className = "toolbar-button bac-side-btn";
         btn.dataset.bacKey = key;
         btn.setAttribute("aria-label", label);
         btn.setAttribute("title", label);
-        btn.append(SB.Icons.make(doc, icon, 16));
+        btn.append(SB.Icons.make(doc, icon, 20, 1.25));
         btn.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -215,8 +212,8 @@ BetterAnnotations.Sidebar = {
         return btn;
       };
       box.append(
-        make("sidebarHideComments", "comment", S("sideHideComments")),
-        make("sidebarHideTags", "tag", S("sideHideTags")),
+        make("sidebarHideComments", "comment-off", S("sideHideComments")),
+        make("sidebarHideTags", "tag-off", S("sideHideTags")),
       );
       bar.insertBefore(box, end);
       const rec = doc._bacSidebar;
@@ -239,7 +236,11 @@ BetterAnnotations.Sidebar = {
     }
     for (const btn of box.querySelectorAll("button[data-bac-key]")) {
       const on = SB.setting(btn.dataset.bacKey) === true;
-      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      if (btn.getAttribute("aria-pressed") !== String(on)) {
+        btn.setAttribute("aria-pressed", String(on));
+      }
+      // Zotero marks a pressed toolbar button with .active
+      btn.classList.toggle("active", on);
     }
   },
 

@@ -816,9 +816,15 @@ var BetterAnnotations = {
     return cleaned || "Profile";
   },
 
-  notify(text) {
+  /**
+   * Zotero's notification. win: the window it belongs to (default: the main
+   * window). Zotero opens it as a dependent window of that window, which
+   * brings that window to the front on Windows, so messages of the settings
+   * pass the settings window.
+   */
+  notify(text, win) {
     try {
-      const pw = new Zotero.ProgressWindow();
+      const pw = new Zotero.ProgressWindow(win && !win.closed ? { window: win } : {});
       pw.changeHeadline(this.S("pluginName"));
       pw.addDescription(text);
       pw.show();
@@ -848,6 +854,13 @@ BetterAnnotations.Icons = {
   FUNNEL: "M1.5 2.5h13l-5 5.5v5.5l-3 1.5v-7z",
 
   /**
+   * Icons for the toolbars of Zotero's reader, drawn like its 20 px icons
+   * (zotero/reader res/icons/20): lines 1.25 px wide in a grid of 20 units.
+   */
+  GRID20: new Set(["bars", "comment-off", "tag-off"]),
+  _maskId: 0,
+
+  /**
    * Line icon in the current text color. kind: funnel, funnel-plus,
    * funnel-one, keep, describe, comment, tag, tune, edit, marker, profiles, globe, close, chevron,
    * bars, up, down. size: displayed size in px (the grid is 16 units, chevron 8,
@@ -857,7 +870,7 @@ BetterAnnotations.Icons = {
   make(doc, kind, size, weight = 1) {
     const NS = "http://www.w3.org/2000/svg";
     const svg = doc.createElementNS(NS, "svg");
-    const grid = kind === "chevron" ? 8 : kind === "bars" ? 20 : 16;
+    const grid = kind === "chevron" ? 8 : this.GRID20.has(kind) ? 20 : 16;
     const px = size || grid;
     svg.setAttribute("width", String(px));
     svg.setAttribute("height", String(px));
@@ -945,6 +958,50 @@ BetterAnnotations.Icons = {
       case "chevron":
         line("M1 2.75 4 5.75 7 2.75");
         break;
+      case "comment-off":
+      case "tag-off": {
+        // Hide comments / hide tags (sidebar of the reader): the icon with a
+        // slash from top left to bottom right and a gap on both sides of it,
+        // as in Zotero's “hide” icon (16/universal/hide.svg). The tag is
+        // turned by 90° so that the slash crosses it instead of running along it.
+        const SLASH = "M2.5 2.5l15 15";
+        const id = "bac-off-" + (++this._maskId);
+        const mask = doc.createElementNS(NS, "mask");
+        mask.setAttribute("id", id);
+        mask.setAttribute("maskUnits", "userSpaceOnUse");
+        const keep = doc.createElementNS(NS, "rect");
+        for (const [k, v] of [["x", 0], ["y", 0], ["width", 20], ["height", 20], ["fill", "#fff"]]) {
+          keep.setAttribute(k, String(v));
+        }
+        const cut = doc.createElementNS(NS, "path");
+        cut.setAttribute("d", SLASH);
+        cut.setAttribute("style", "fill:none;stroke:#000;stroke-width:" + (stroke * 3) + ";stroke-linecap:round");
+        mask.append(keep, cut);
+        svg.append(mask);
+        const g = doc.createElementNS(NS, "g");
+        g.setAttribute("mask", "url(#" + id + ")");
+        svg.append(g);
+        const part = (d) => {
+          const el = doc.createElementNS(NS, "path");
+          el.setAttribute("d", d);
+          el.setAttribute("style", "fill:none;stroke:currentColor;stroke-width:" + stroke + ";stroke-linecap:round;stroke-linejoin:round");
+          g.append(el);
+        };
+        if (kind === "comment-off") {
+          part("M3.25 3.625h13.5a1.25 1.25 0 0 1 1.25 1.25v8.25a1.25 1.25 0 0 1-1.25 1.25H9.5l-3.875 3.5v-3.5H3.25A1.25 1.25 0 0 1 2 13.125V4.875a1.25 1.25 0 0 1 1.25-1.25z");
+        }
+        else {
+          part("M18.125 3.125v6.25l-8.75 8.75-7.5-7.5 8.75-8.75h6.25a1.25 1.25 0 0 1 1.25 1.25z");
+          const hole = doc.createElementNS(NS, "circle");
+          for (const [k, v] of [["cx", 14.375], ["cy", 5.625], ["r", 1.5]]) {
+            hole.setAttribute(k, String(v));
+          }
+          hole.setAttribute("style", "fill:currentColor");
+          g.append(hole);
+        }
+        line(SLASH);
+        break;
+      }
       case "bars":
         // The four bars of the logo without the card (widths 60/44/52/34 of
         // the logo). Steps of 0.8 px: whole device pixels at 125 % and 250 %.
