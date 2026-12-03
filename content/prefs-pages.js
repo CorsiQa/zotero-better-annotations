@@ -122,9 +122,12 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
         this.hint(S("descriptionsIntro")),
         // Subcategories write tags only when one is chosen; ↺ does not switch them off (data)
         this.check("subsEnabled", "optSubs", { rerender: true }),
-        this.hint(S(SB.Subs.enabled() ? "subsIntroOn" : "subsIntro"))),
+        this.hint(S(SB.Subs.enabled() ? "subsIntroOn" : "subsIntro")),
+        // Shades of the label color (design system “Derived colors”), only while subcategories are on
+        SB.Subs.enabled() ? this.h("div", { class: "bac-checks bac-sub" },
+          this.check("subsShade", "optSubsShade", { rerender: true })) : null),
     );
-    this.withReset(labels, ["descriptionsEnabled"]);
+    this.withReset(labels, ["descriptionsEnabled", "subsShade"]);
     panel.append(labels);
 
     // Applies to all documents or each document (writes tags: ↺ never changes the choice)
@@ -667,7 +670,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
 
   /**
    * Accent color of the plugin, as in Better Tabs (card “Colors” there):
-   * Zotero's blue by default, Brand Violet, gray or a chosen color. It marks
+   * Annotation Amethyst by default, Zotero's blue, gray or a chosen color. It marks
    * the profile label in the reader, the target while dragging and the chosen
    * row in the item pane. Buttons and focus in the settings keep Zotero's
    * accent color.
@@ -772,6 +775,22 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
 
   // --- Page “About” -------------------------------------------------------------
 
+  /** “Developed by CorsiQa.” with the name linked to the GitHub account (Kit.DEVELOPER). */
+  developerLine() {
+    const dev = this.SB.Kit.DEVELOPER;
+    const [before, after] = String(this.S("aboutDeveloper", { author: "\u0000" })).split("\u0000");
+    const a = this.h("a", {
+      href: dev.url,
+      on: {
+        click: (e) => {
+          e.preventDefault();
+          this.openURL(dev.url);
+        },
+      },
+    }, dev.name);
+    return this.h("p", { class: "bac-about-text bac-developer" }, before || "", a, after || "");
+  },
+
   renderAboutPage(panel) {
     const S = (k, a) => this.S(k, a);
     const SB = this.SB;
@@ -781,8 +800,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       this.card(S("secAbout"), null, null,
         this.h("div", { class: "bac-prose" }, ...String(S("aboutText")).split("\n\n").map(t => this.h("p", { class: "bac-about-text", text: t }))),
         this.h("div", { class: "bac-hint bac-about-meta", text: S("versionLabel", { v: SB.version || "?" }) + " · "
-          + S("aboutCompat", { min: P.zoteroMin, max: P.zoteroMax }) + " · " + S("aboutLicense", { license: P.license })
-            + (P.author ? " · " + S("aboutAuthor", { author: P.author }) : "") }),
+          + S("aboutCompat", { min: P.zoteroMin, max: P.zoteroMax }) + " · " + S("aboutLicense", { license: P.license }) }),
       ),
       this.familyCard(),
       this.card(S("secLinks"), null, null,
@@ -794,7 +812,9 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
           link(S("btnSourceCode"), P.repo),
         ),
       ),
+      // Credits (design system, kit 1.2.0): first the developer, then only projects of others
       this.card(S("secCredits"), null, S("aboutCredits"),
+        this.developerLine(),
         this.h("ul", { class: "bac-credits" }, P.credits.map(([name, author, url, key]) => this.h("li", {},
           this.h("a", {
             href: url,

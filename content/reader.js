@@ -277,20 +277,29 @@ BetterAnnotations.Reader = {
     catch (e) {}
     // Comment and tags while they are hidden in the sidebar: before the colors
     this._safe(() => this.SB.Sidebar.extendMenu(reader, params, append));
-    // Subcategory of the annotations (all of one color): an entry with a submenu
+    // Subcategories fan out from each color; the color of the annotations starts with “No Subcategory”
     const subGroups = [];
     const Subs = this.SB.Subs;
-    if (Subs.enabled() && !readOnly && annotations.length && annotations.every(a => this.SB.normalize(a.color) === this.SB.normalize(annotations[0].color))) {
-      const entry = Subs.entry(Subs.profileOf(reader, annotations[0]), annotations[0].color);
-      const nodes = Subs.list(entry);
-      if (nodes.length) {
-        const hits = annotations.map(a => Subs.find(a.tags, entry));
-        const same = hits.every(h => (h && h.node.id) === (hits[0] && hits[0].node.id));
+    if (Subs.enabled() && !readOnly && annotations.length) {
+      const norm = c => this.SB.normalize(c);
+      const own = annotations.every(a => norm(a.color) === norm(annotations[0].color)) ? norm(annotations[0].color) : null;
+      for (const entry of this.SB.visibleColors(this.SB.Profiles.profileForReader(reader))) {
+        const nodes = Subs.list(entry);
+        if (!nodes.length) {
+          continue;
+        }
+        let current;
+        if (entry.color === own) {
+          const hits = annotations.map(a => Subs.find(a.tags, entry));
+          const same = hits.every(h => (h && h.node.id) === (hits[0] && hits[0].node.id));
+          current = same ? (hits[0] ? hits[0].node.id : "") : undefined;
+        }
         subGroups.push({
-          color: null,
+          entry,
           nodes,
-          current: same ? (hits[0] ? hits[0].node.id : "") : undefined,
-          pick: subId => this._safe(() => Subs.assign(reader, ids, subId)),
+          none: entry.color === own,
+          current,
+          pick: subId => this.setAnnotationColor(reader, ids, entry.color, undefined, subId),
         });
       }
     }
@@ -312,17 +321,17 @@ BetterAnnotations.Reader = {
       current = this.SB.normalize(BetterAnnotations.readerState(reader)?.tool?.color);
     }
     catch (e) {}
-    // Subcategories of the tool: a submenu at each color that has some (hover)
+    // Subcategories of the tool: they fan out from each color that has some (hover)
     const subGroups = [];
     const Subs = this.SB.Subs;
     const profile = this.SB.Profiles.profileForReader(reader);
     if (Subs.enabled() && !profile.standard) {
       const tool = Subs.toolFor(reader);
-      for (const entry of this.SB.visibleColors(profile).slice(0, Math.max(1, this.SB.setting("menuLimit") || 8))) {
+      for (const entry of this.SB.visibleColors(profile)) {
         const nodes = Subs.list(entry);
         if (nodes.length) {
           subGroups.push({
-            color: entry.color,
+            entry,
             nodes,
             current: tool && tool.color === entry.color ? tool.id : null,
             pick: (subId) => {
@@ -378,22 +387,24 @@ BetterAnnotations.Reader = {
       label: spec.settingsLabel,
       onCommand: () => SB.openPrefs(),
     });
-    // Subcategories after the marker; fixMenu() moves them into submenus.
-    // A group without a color has “None” first (the annotation's menu).
+    // Subcategories after the marker; fixMenu() moves them into submenus of their color.
+    // With “none” the group starts with “No Subcategory” (the color of the annotation).
     spec.subGroups = [];
     if (!profile.standard) {
       for (const g of opts.subGroups || []) {
         const rows = [];
-        if (!g.color) {
-          rows.push({ label: SB.S("subNone"), level: 2, checked: g.current === "", id: null });
+        if (g.none) {
+          rows.push({ label: SB.S("subNone"), level: 2, checked: g.current === "", id: null, color: g.entry.color });
         }
         for (const n of g.nodes) {
-          rows.push({ label: n.label, level: n.level, checked: g.current === n.id, id: n.id, description: n.description });
+          rows.push({ label: n.label, level: n.level, checked: g.current === n.id, id: n.id, parentId: n.parentId,
+            description: n.description, color: SB.Subs.colorOf(g.entry, n) });
         }
-        spec.subGroups.push({ color: g.color, rows });
+        spec.subGroups.push({ color: g.entry.color, rows });
         for (const r of rows) {
           items.push({
             label: r.label,
+            color: r.color,
             checked: r.checked,
             disabled: !!opts.readOnly,
             onCommand: () => g.pick(r.id),
@@ -483,11 +494,11 @@ BetterAnnotations.Reader = {
       const mainCount = n > limit ? limit : n;
       const inserts = [];
       let flyout = null;
-      // Submenus of subcategories: rows after the marker, in the order of the groups
+      // Subcategories: rows after the marker, in the order of the groups; they fan out from their color,
+      // level 3 from its level 2 (nested submenus)
       const flyouts = [];
       const subRows = [];
       const subFor = new Map();
-      let subMenuGroup = null;
       {
         let at = settingsIndex + 1;
         for (const g of spec.subGroups || []) {
@@ -496,34 +507,54 @@ BetterAnnotations.Reader = {
           if (own.length !== g.rows.length || own.some((r, i) => this.textOf(r) !== g.rows[i].label)) {
             SB.log("unknown menu structure – subcategories stay in the menu");
             subFor.clear();
-            subMenuGroup = null;
             break;
           }
           subRows.push(...own);
-          const proxies = own.map((r, i) => {
+          const top = [];
+          const kids = new Map();
+          const ids = new Map();
+          own.forEach((r, i) => {
+            const meta = g.rows[i];
             const p = this.makeProxy(r, r);
-            if (g.rows[i].level === 3) {
-              // Level 3 indented below its level 2
-              let pad = 0;
-              try {
-                pad = parseFloat(doc.defaultView.getComputedStyle(r).paddingInlineStart) || 0;
+            if (meta.description) {
+              this.describeRow(p, { label: meta.label, description: meta.description });
+            }
+            if (meta.level === 3) {
+              if (!kids.has(meta.parentId)) {
+                kids.set(meta.parentId, []);
               }
-              catch (e) {}
-              p.style.paddingInlineStart = (pad + 16) + "px";
+              kids.get(meta.parentId).push(p);
             }
-            if (g.rows[i].description) {
-              this.describeRow(p, { label: g.rows[i].label, description: g.rows[i].description });
+            else {
+              top.push(p);
+              ids.set(p, meta.id);
             }
-            return p;
           });
-          if (g.color) {
-            subFor.set(g.color, proxies);
-          }
-          else {
-            subMenuGroup = proxies;
-          }
+          subFor.set(g.color, { top, kids, ids, sample: own[0] });
         }
       }
+      // A color row with subcategories: hovering opens them, a click still chooses the color alone (U2)
+      const attachSubs = (row, color, parentApi) => {
+        const g = subFor.get(color);
+        if (!g) {
+          return null;
+        }
+        this.addSubmenuArrow(row);
+        const f = this.makeFlyout(menu, row, g.top, g.sample, { click: false, parent: parentApi });
+        for (const p of g.top) {
+          const kids = g.kids.get(g.ids.get(p));
+          if (kids && kids.length) {
+            this.addSubmenuArrow(p);
+            const nf = this.makeFlyout(menu, p, kids, g.sample, { click: false, parent: f });
+            f.children.push(nf);
+            p.addEventListener("mouseenter", () => f.children.forEach(x => x !== nf && x.hide(true)));
+          }
+          else {
+            p.addEventListener("mouseenter", () => f.children.forEach(x => x.hide(true)));
+          }
+        }
+        return f;
+      };
       const closeFlyout = (keep) => {
         if (flyout && flyout !== keep) {
           flyout.hide(true);
@@ -541,11 +572,8 @@ BetterAnnotations.Reader = {
         const p = this.makeProxy(ownRows[i], target);
         this.replaceText(p, spec.colors[i].label);
         this.describeRow(p, spec.colors[i]);
-        const subs = subFor.get(spec.colors[i].color);
-        if (subs) {
-          // Hovering the color opens its subcategories; a click still chooses the color alone (U2)
-          this.addSubmenuArrow(p);
-          const f = this.makeFlyout(menu, p, subs, ownRows[i], { click: false });
+        const f = attachSubs(p, spec.colors[i].color, null);
+        if (f) {
           flyouts.push(f);
           p.addEventListener("mouseenter", () => closeFlyout(f));
         }
@@ -573,6 +601,14 @@ BetterAnnotations.Reader = {
         }
         flyout = this.makeFlyout(menu, more, extra, iconTemplate);
         const moreFly = flyout;
+        // Colors under “More Colors” fan out as well
+        extra.forEach((p, k) => {
+          const f = attachSubs(p, spec.colors[limit + k].color, moreFly);
+          if (f) {
+            moreFly.children.push(f);
+          }
+          p.addEventListener("mouseenter", () => moreFly.children.forEach(x => x !== f && x.hide(true)));
+        });
         more.addEventListener("mouseenter", () => {
           for (const f of flyouts) {
             if (f !== moreFly) {
@@ -581,20 +617,6 @@ BetterAnnotations.Reader = {
           }
         });
         inserts.push(more);
-      }
-      if (subMenuGroup) {
-        // “Subcategory ›”: the subcategories of the annotation's color
-        const row = iconTemplate
-          ? this.makeIconRow(iconTemplate, SB.S("menuSubcategory"), (d, size) => SB.Icons.make(d, "tag", size || 16))
-          : this.makeProxy(settingsRow, null);
-        if (!iconTemplate) {
-          this.replaceText(row, SB.S("menuSubcategory"));
-        }
-        this.addSubmenuArrow(row);
-        const f = this.makeFlyout(menu, row, subMenuGroup, iconTemplate);
-        flyouts.push(f);
-        row.addEventListener("mouseenter", () => closeFlyout(f));
-        inserts.push(row);
       }
       if (spec.showEntry) {
         const s = makeSettings();
@@ -894,7 +916,14 @@ BetterAnnotations.Reader = {
         hideTimer = null;
       }
     };
+    const parentApi = options.parent || null;
     const api = {
+      el: fly,
+      children: [],
+      keep: () => {
+        cancelHide();
+        parentApi?.keep();
+      },
       show: () => {
         cancelHide();
         fly.style.display = "";
@@ -904,7 +933,8 @@ BetterAnnotations.Reader = {
         holder.style.gridTemplateRows = "repeat(" + perColumn + ", auto)";
         fly.style.maxHeight = Math.max(80, win.innerHeight - 8) + "px";
         fly.style.maxWidth = Math.max(160, win.innerWidth - 8) + "px";
-        const mr = menu.getBoundingClientRect();
+        // Next to the menu, or next to the submenu the row belongs to
+        const mr = (parentApi ? parentApi.el : menu).getBoundingClientRect();
         const rr = moreRow.getBoundingClientRect();
         const fr = fly.getBoundingClientRect();
         let left = mr.right - 3;
@@ -940,10 +970,12 @@ BetterAnnotations.Reader = {
         cancelHide();
         if (now) {
           fly.style.display = "none";
+          api.children.forEach(c => c.hide(true));
           return;
         }
         hideTimer = win.setTimeout(() => {
           fly.style.display = "none";
+          api.children.forEach(c => c.hide(true));
         }, this.SB.setting("hideDelay"));
       },
     };
@@ -979,8 +1011,12 @@ BetterAnnotations.Reader = {
         moreRow.focus?.();
       }
     });
-    fly.addEventListener("mouseenter", cancelHide);
-    fly.addEventListener("mouseleave", () => api.hide(false));
+    // A nested submenu keeps the one it belongs to open
+    fly.addEventListener("mouseenter", () => api.keep());
+    fly.addEventListener("mouseleave", () => {
+      api.hide(false);
+      parentApi?.hide(false);
+    });
     for (const type of ["mousedown", "pointerdown"]) {
       fly.addEventListener(type, e => e.stopPropagation());
     }
@@ -1349,7 +1385,7 @@ BetterAnnotations.Reader = {
     if (hasSubs) {
       b.setAttribute("aria-haspopup", "menu");
       b.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowDown") {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
           e.preventDefault();
           e.stopPropagation();
           this.openSubList(doc, popup, b, entry, true);
@@ -1425,9 +1461,12 @@ BetterAnnotations.Reader = {
       row.setAttribute("role", "menuitem");
       row.setAttribute("tabindex", "-1");
       row.setAttribute("data-level", String(node.level));
+      const bar = doc.createElement("span");
+      bar.className = "bac-sublist-bar";
+      bar.style.background = Subs.colorOf(entry, node);
       const text = doc.createElement("span");
       text.textContent = node.label;
-      row.append(text);
+      row.append(bar, text);
       const tip = SB.tooltipText(Subs.pathText(node, entry, true), node.description);
       row.setAttribute("title", tip);
       row.addEventListener("click", (e) => {
@@ -1442,17 +1481,12 @@ BetterAnnotations.Reader = {
       rows.push(row);
       list.append(row);
     }
-    // Keyboard: ↑ ↓ move, Enter chooses, Esc or ↑ on the first row back to the color
+    // Keyboard: ↑ ↓ move, Enter chooses, Esc back to the color
     list.addEventListener("keydown", (e) => {
       const i = rows.indexOf(doc.activeElement);
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         e.stopPropagation();
-        if (e.key === "ArrowUp" && i <= 0) {
-          this.closeSubList();
-          button.focus();
-          return;
-        }
         rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))].focus();
       }
       else if (e.key === "Escape") {
@@ -1470,14 +1504,14 @@ BetterAnnotations.Reader = {
     list.style.left = "0px";
     list.style.top = "0px";
     doc.body.append(list);
-    // Below the popup, at the color; above it if there is no room
+    // Above the popup, at the color (the popup sits below the selected text); below only without room
     const br = button.getBoundingClientRect();
     const pr = popup.getBoundingClientRect();
     const lr = list.getBoundingClientRect();
     let left = Math.max(4, Math.min(br.left - 4, win.innerWidth - lr.width - 4));
-    let top = pr.bottom + 4;
-    if (top + lr.height > win.innerHeight - 4) {
-      top = Math.max(4, pr.top - lr.height - 4);
+    let top = pr.top - lr.height - 4;
+    if (top < 4) {
+      top = Math.min(win.innerHeight - lr.height - 4, pr.bottom + 4);
     }
     list.style.left = left + "px";
     list.style.top = top + "px";
@@ -1715,7 +1749,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 .bac-subchip { display: inline-flex; align-items: center; gap: 3px; flex: 0 1 auto; min-width: 2.5em; max-width: 100%; overflow: hidden;
   white-space: nowrap; box-sizing: border-box; font-size: calc(11px * var(--bac-fs, 1)); line-height: calc(16px * var(--bac-fs, 1));
   color: var(--fill-secondary, GrayText); margin-inline-end: 6px; }
-.bac-subchip > svg { flex: none; }
+.bac-subchip > svg { flex: none; color: var(--bac-hl, ${UI.accent}); }
 .bac-subchip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* List of subcategories (selection popup, U2): a menu next to the color */
 .bac-sublist { position: fixed; z-index: 2147483647; box-sizing: border-box; min-width: 160px; max-width: 300px; max-height: calc(100vh - 16px);
@@ -1728,12 +1762,12 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 .bac-sublist-row { -moz-appearance: none; appearance: none; display: flex; align-items: center; gap: 6px; box-sizing: border-box; width: 100%;
   margin: 0; padding: 3px 8px; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit; text-align: start;
   white-space: nowrap; cursor: default; }
-/* A color with subcategories: a small corner mark, as on buttons with a menu */
-.selection-popup .bac-color-button[aria-haspopup] { position: relative; }
-.selection-popup .bac-color-button[aria-haspopup]::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 0; height: 0;
-  border: 3px solid transparent; border-right-color: var(--fill-secondary, GrayText); border-bottom-color: var(--fill-secondary, GrayText); }
+/* Hierarchy: a bar in the (shaded) color of each subcategory; level 3 indented with a guide line from its parent */
+.bac-sublist-bar { flex: none; width: 4px; height: calc(14px * var(--bac-fs, 1)); border-radius: 2px; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
+.bac-sublist-row[data-level="3"] { position: relative; padding-inline-start: 26px; }
+.bac-sublist-row[data-level="3"]::before { content: ""; position: absolute; inset-inline-start: 13px; top: 0; bottom: 0; width: 1px;
+  background: var(--fill-quinary, rgba(127,127,127,.3)); }
 .bac-sublist-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.bac-sublist-row[data-level="3"] { padding-inline-start: 24px; }
 .bac-sublist-row:hover, .bac-sublist-row:focus-visible, .bac-sublist-row[data-active] { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 .bac-sublist-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--bac-hl, ${UI.accent}) !important; }
 /* Subcategory of the tool next to the toolbar button (click removes it) */
@@ -1752,6 +1786,8 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 [data-bac-panel] .bac-stat-sub { padding-top: 1px; padding-bottom: 1px; font-size: calc(12px * var(--bac-fs, 1)); }
 [data-bac-panel] .bac-stat-sub .bac-stat-name { padding-inline-start: 0; color: var(--fill-secondary, GrayText); }
 [data-bac-panel] .bac-stat-sub[data-level="3"] .bac-stat-name { padding-inline-start: 14px; }
+[data-bac-panel] .bac-stat-subbar { display: inline-block; width: 3px; height: calc(12px * var(--bac-fs, 1)); border-radius: 1.5px; box-shadow: inset 0 0 0 1px ${UI.swatchLine};
+  margin-inline-end: 6px; vertical-align: -2px; }
 .tags .tag[data-bac-hidden] { display: none; }
 .tags .tag[data-bac-last]::after { content: none; }
 .tags[data-bac-only]::before { content: attr(data-bac-placeholder); }
@@ -2531,6 +2567,15 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
       headButton("describe", SB.S("panelDescriptions"), shown,
         () => SB.Store.setSetting("statsDescriptions", !shown));
     }
+    // Subcategories: open or fold all at once (with the function on)
+    if (SB.Subs.enabled()) {
+      const shownIds = filtered ? [activeId] : [activeId, ...others.filter(id => summary.byProfile.get(id))];
+      const fold = SB.Subs.foldState(shownIds.flatMap(id => P.profileOrNone(id).colors));
+      if (fold.any) {
+        headButton(fold.allOpen ? "fold-all" : "unfold-all", SB.S(fold.allOpen ? "subsFoldAll" : "subsUnfoldAll"), false,
+          () => SB.Subs.setOpen(fold.ids, !fold.allOpen));
+      }
+    }
     // The head with its buttons stays at the top; only the rows scroll
     const body = doc.createElement("div");
     body.className = "bac-body";
@@ -2650,8 +2695,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
       row.append(dot, name, count, bar);
       // Subcategories: a triangle before the name opens them below the label
       const nodes = subCounts && entry ? SB.Subs.list(entry) : [];
-      const openKey = (profile.id || "") + ":" + color;
-      const open = this._statsOpen.has(openKey);
+      const open = nodes.length > 0 && SB.Subs.isOpen(entry);
       if (nodes.length) {
         const toggle = doc.createElement("button");
         toggle.className = "bac-stat-toggle";
@@ -2662,13 +2706,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
         toggle.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (this._statsOpen.has(openKey)) {
-            this._statsOpen.delete(openKey);
-          }
-          else {
-            this._statsOpen.add(openKey);
-          }
-          refill?.();
+          SB.Subs.setOpen([entry.id], !open).then(() => refill?.()).catch(err => SB.logError(err));
         });
         // Own column after the number (the color stays in front, the numbers stay in line)
         row.insertBefore(toggle, bar);
@@ -2696,7 +2734,11 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
           sub.setAttribute("data-level", String(node.level));
           const subName = doc.createElement("span");
           subName.className = "bac-stat-name";
-          subName.textContent = node.label;
+          // Color bar in the shade of the subcategory (design system “Derived colors”)
+          const subBar = doc.createElement("span");
+          subBar.className = "bac-stat-subbar";
+          subBar.style.background = SB.Subs.colorOf(entry, node);
+          subName.append(subBar, doc.createTextNode(node.label));
           const subN = doc.createElement("span");
           subN.className = "bac-stat-n";
           subN.textContent = String(n2);
@@ -2723,8 +2765,6 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
     }
   },
 
-  // Labels of the statistics whose subcategories are open (profile ID and color)
-  _statsOpen: new Set(),
 
   // -------------------------------------------------------------------
   // Sidebar: tooltips for the color filter

@@ -178,6 +178,109 @@ BetterAnnotations.Subs = {
   },
 
   // -------------------------------------------------------------------
+  // Folding (one state for the statistics and the section, setting subsClosed)
+  // -------------------------------------------------------------------
+
+  isOpen(entry) {
+    return !!entry && !(this.SB.setting("subsClosed") || []).includes(entry.id);
+  },
+
+  /** Open or fold the subcategories of entries (ids). */
+  setOpen(ids, open) {
+    const set = new Set(this.SB.setting("subsClosed") || []);
+    for (const id of ids) {
+      if (open) {
+        set.delete(id);
+      }
+      else {
+        set.add(id);
+      }
+    }
+    return this.SB.Store.setSetting("subsClosed", [...set].slice(-50));
+  },
+
+  /** Entries with subcategories among entries; all open? */
+  foldState(entries) {
+    const withSubs = entries.filter(e => this.has(e));
+    return { ids: withSubs.map(e => e.id), allOpen: withSubs.every(e => this.isOpen(e)), any: withSubs.length > 0 };
+  },
+
+  // -------------------------------------------------------------------
+  // Colors (design system “Derived colors”)
+  // -------------------------------------------------------------------
+
+  /**
+   * Color of a subcategory in the interface: a shade of its label's color.
+   * Level 2 mixes 20–45 % white by its place among its siblings, level 3
+   * 55–80 % by its place below its parent. Computed, not editable; the
+   * annotation keeps the label's color. Without node, or with the shades
+   * switched off (Profiles → Labels), the label's color.
+   */
+  colorOf(entry, node) {
+    if (!entry) {
+      return null;
+    }
+    if (!node || this.SB.setting("subsShade") === false) {
+      return entry.color;
+    }
+    const list = this.list(entry);
+    const top = list.filter(n => n.level === 2);
+    const parent = node.level === 3 ? top.find(n => n.id === node.parentId) : top.find(n => n.id === node.id);
+    // Every level 3 is lighter than every level 2, so the levels stay apart
+    let t;
+    if (node.level === 3 && parent) {
+      const kids = list.filter(n => n.parentId === parent.id);
+      const j = Math.max(0, kids.findIndex(k => k.id === node.id));
+      t = 0.55 + (kids.length > 1 ? 0.25 * j / (kids.length - 1) : 0);
+    }
+    else {
+      const i = Math.max(0, top.indexOf(parent));
+      t = 0.20 + (top.length > 1 ? 0.25 * i / (top.length - 1) : 0);
+    }
+    return this.mixWhite(entry.color, t);
+  },
+
+  _mixCache: new Map(),
+
+  /** hex mixed with white in OKLab by t (0–1), as #rrggbb. */
+  mixWhite(hex, t) {
+    const key = hex + "|" + t.toFixed(3);
+    if (this._mixCache.has(key)) {
+      return this._mixCache.get(key);
+    }
+    const c = this.SB.normalize(hex);
+    if (!c) {
+      return hex;
+    }
+    const toLin = v => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    const toSrgb = v => (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+    const r = toLin(parseInt(c.slice(1, 3), 16) / 255);
+    const g = toLin(parseInt(c.slice(3, 5), 16) / 255);
+    const b = toLin(parseInt(c.slice(5, 7), 16) / 255);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    let L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+    let A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+    let B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+    // White: L 1, a 0, b 0
+    L += (1 - L) * t;
+    A *= 1 - t;
+    B *= 1 - t;
+    const l2 = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3);
+    const m2 = Math.pow(L - 0.1055613458 * A - 0.0638541728 * B, 3);
+    const s2 = Math.pow(L - 0.0894841775 * A - 1.2914855480 * B, 3);
+    const out = [
+      4.0767416621 * l2 - 3.3077115913 * m2 + 0.2309699292 * s2,
+      -1.2684380046 * l2 + 2.6097574011 * m2 - 0.3413193965 * s2,
+      -0.0041960863 * l2 - 0.7034186147 * m2 + 1.7076147010 * s2,
+    ].map(v => Math.round(Math.max(0, Math.min(1, toSrgb(Math.max(0, v)))) * 255).toString(16).padStart(2, "0"));
+    const res = "#" + out.join("");
+    this._mixCache.set(key, res);
+    return res;
+  },
+
+  // -------------------------------------------------------------------
   // Annotations in the reader
   // -------------------------------------------------------------------
 
@@ -473,30 +576,56 @@ BetterAnnotations.Subs = {
   },
 
   /**
-   * Changes for renamed subcategories of a profile: pairs [{ colors, from, to }]
-   * of keys (paths with the label). The prefix of each tag stays.
+   * Changes for moved, renamed or converted subcategories and labels of a
+   * profile (see PaneController.subsDiff): for each annotation of the old
+   * color (and the old tag; with fromKey null: without a subcategory of the
+   * old label) the new color and the new tag. A tag keeps its prefix.
    */
-  async planRename(profileId, pairs) {
+  async planMoves(profileId, moves) {
     const changes = [];
-    if (!pairs.length) {
+    if (!moves.length) {
       return changes;
     }
+    const SB = this.SB;
     const prefixes = this.prefixes();
-    const of = this.SB.Profiles.enabled() ? (await this.SB.Profiles.resolver()).of : null;
-    const index = of ? new Map((await this.SB.Library.index()).map(r => [r.id, r])) : null;
+    const current = SB.setting("tagPrefix") || "";
+    const of = SB.Profiles.enabled() ? (await SB.Profiles.resolver()).of : null;
+    const tags = new Map();
     for (const r of await this.rows()) {
-      if (!this.SB.Library.editableLibrary(r.l)) {
+      if (!tags.has(r.id)) {
+        tags.set(r.id, []);
+      }
+      tags.get(r.id).push(r.name);
+    }
+    for (const r of await SB.Library.index()) {
+      const color = SB.normalize(r.c);
+      if (r.ext || r.del || !SB.Library.editableLibrary(r.l) || (of && of(r) !== profileId)) {
         continue;
       }
-      for (const p of pairs) {
-        if (!p.colors.includes(r.c) || !r.name.endsWith(p.from)) {
+      const names = tags.get(r.id) || [];
+      for (const m of moves) {
+        if (color !== m.fromColor) {
           continue;
         }
-        const prefix = r.name.slice(0, r.name.length - p.from.length);
-        if (!prefixes.has(prefix) || (of && of(index.get(r.id) || {}) !== profileId)) {
+        let tag = null;
+        if (m.fromKey) {
+          tag = names.find(n => n.endsWith(m.fromKey) && prefixes.has(n.slice(0, n.length - m.fromKey.length))) || null;
+          if (!tag) {
+            continue;
+          }
+        }
+        else if (m.fromEntry && this.findAll(names, m.fromEntry).length) {
           continue;
         }
-        changes.push({ l: r.l, k: r.k, rem: [r.name], add: [prefix + p.to] });
+        const prefix = tag ? tag.slice(0, tag.length - m.fromKey.length) : current;
+        const ch = { l: r.l, k: r.k, rem: tag ? [tag] : [], add: m.toKey ? [prefix + m.toKey] : [] };
+        if (m.toColor !== m.fromColor) {
+          ch.b = m.fromColor;
+          ch.a = m.toColor;
+        }
+        if (ch.a || ch.rem.join() !== ch.add.join()) {
+          changes.push(ch);
+        }
         break;
       }
     }

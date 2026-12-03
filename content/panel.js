@@ -1449,7 +1449,7 @@ BetterAnnotations.PanelView = class {
   /** Line icons of the plugin (BetterAnnotations.Icons), in the current text color. */
   icon(kind) {
     const map = { "filter": "funnel", "view-Doc": "funnel", "view-All": "funnel-plus", "view-Only": "funnel-one" };
-    const name = map[kind] || (["keep", "describe", "edit", "chevron", "marker"].includes(kind) ? kind : "tune");
+    const name = map[kind] || (["keep", "describe", "edit", "chevron", "marker", "unfold-all", "fold-all"].includes(kind) ? kind : "tune");
     const size = name === "edit" ? 14 : name === "chevron" ? 8 : name === "marker" ? 12 : 16;
     return this.SB.Icons.make(this.doc, name, size);
   }
@@ -1585,8 +1585,12 @@ BetterAnnotations.PanelView = class {
     const source = reader ? SB.Reader.sourceText(reader) : "";
     // Annotations of this profile; all of them are in the line below the list
     const n = this.target ? summary.byProfile.get(profile.id) || 0 : null;
-    const b = this.h("button", {
+    // A div, not a button: Firefox keeps the content of a button at its full width, so a long
+    // name would push the buttons out of a narrow pane instead of being shortened
+    const b = this.h("div", {
       class: "bac-p-menu",
+      role: "button",
+      tabindex: "0",
       "data-key": "profile",
       title: S("panelProfile") + (source ? "\n" + source : ""),
       "aria-haspopup": "menu",
@@ -1601,6 +1605,12 @@ BetterAnnotations.PanelView = class {
     b.addEventListener("click", (e) => {
       e.preventDefault();
       this.openProfileMenu(b, profile.id, summary);
+    });
+    b.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
+        e.preventDefault();
+        this.openProfileMenu(b, profile.id, summary);
+      }
     });
     return b;
   }
@@ -1709,6 +1719,15 @@ BetterAnnotations.PanelView = class {
       bar.append(this.iconButton("describe", S("panelDescriptions"), () => {
         SB.Store.setSetting(descKey, !showDesc).catch(err => SB.logError(err));
       }, showDesc));
+    }
+    // Subcategories: open or fold all at once (with the function on; the same state as the statistics)
+    if (SB.Subs.enabled() && !profile.standard) {
+      const fold = SB.Subs.foldState(SB.visibleColors(profile));
+      if (fold.any) {
+        bar.append(this.iconButton(fold.allOpen ? "fold-all" : "unfold-all", S(fold.allOpen ? "subsFoldAll" : "subsUnfoldAll"), () => {
+          SB.Subs.setOpen(fold.ids, !fold.allOpen).catch(err => SB.logError(err));
+        }));
+      }
     }
     bar.append(this.iconButton("settings", S("panelSettings"), () => SB.openPrefs()));
 
@@ -1846,13 +1865,9 @@ BetterAnnotations.PanelView = class {
       const nodes = SB.Subs.enabled() && r.entry && !profile.standard && !r.hidden ? SB.Subs.list(r.entry) : [];
       if (nodes.length) {
         subCounts = subCounts || Panel.subCounts(target, profile);
-        const closed = (SB.setting("subsClosed") || []).includes(r.entry.id);
+        const closed = !SB.Subs.isOpen(r.entry);
         const setClosed = (value) => {
-          const list = (SB.setting("subsClosed") || []).filter(x => x !== r.entry.id);
-          if (value) {
-            list.push(r.entry.id);
-          }
-          SB.Store.setSetting("subsClosed", list.slice(-50)).catch(err => SB.logError(err));
+          SB.Subs.setOpen([r.entry.id], !value).catch(err => SB.logError(err));
         };
         item.classList.add("bac-p-hassubs");
         const label = S("subToggle", { label: r.name });
@@ -2002,7 +2017,11 @@ BetterAnnotations.PanelView = class {
     if (node.description && SB.descriptionsOn()) {
       tip = SB.tooltipText(tip, node.description);
     }
+    // A bar in the shade of the subcategory (design system “Derived colors”) before its name
+    const subBar = this.h("span", { class: "bac-p-subbar" });
+    subBar.style.background = Subs.colorOf(r.entry, node);
     const content = [
+      subBar,
       this.h("span", { class: "bac-p-name", text: node.label }),
       this.h("span", { class: "bac-p-n" + (n ? "" : " bac-p-zero"), text: String(n) }),
     ];
@@ -2296,7 +2315,8 @@ ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-popout > .bac-p-bar, .bac-p-pane > .bac-p-bar { position: sticky; top: 0; z-index: 3;
   margin-top: calc(-1 * var(--bac-pad-top, 0px)); padding-top: var(--bac-pad-top, 0px); background: var(--bac-p-bg, Canvas);
   box-shadow: calc(-1 * var(--bac-bleed-l, 0px)) 0 0 var(--bac-p-bg, Canvas), var(--bac-bleed-r, 0px) 0 0 var(--bac-p-bg, Canvas); }
-.bac-p-menu { appearance: none; flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 24px; margin: 0 4px 0 0;
+.bac-p-bar > .bac-p-icon { flex: none; }
+.bac-p-menu { appearance: none; flex: 1 1 auto; min-width: 3em; box-sizing: border-box; cursor: default; user-select: none; display: flex; align-items: center; gap: 4px; height: 24px; margin: 0 4px 0 0;
   padding: 0 7px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; text-align: start; overflow: hidden; }
 
 .bac-p-menu-label { flex: none; color: var(--fill-secondary, GrayText); }
@@ -2323,8 +2343,9 @@ ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-ghost { position: fixed; top: -10px; left: -10px; width: 1px; height: 1px; pointer-events: none; }
 .bac-p-row.bac-p-active { background: color-mix(in srgb, var(--bac-hl) 14%, transparent); border-color: color-mix(in srgb, var(--bac-hl) 45%, transparent); }
 /* Subcategories: indented below their label, a triangle at the end of the label row hides them */
-.bac-p-sub { grid-template-columns: minmax(0, 1fr) auto; padding-inline-start: 26px; font-size: calc(12px * var(--bac-fs, 1)); }
+.bac-p-sub { grid-template-columns: 3px minmax(0, 1fr) auto; padding-inline-start: 26px; font-size: calc(12px * var(--bac-fs, 1)); }
 .bac-p-sub[data-level="3"] { padding-inline-start: 40px; }
+.bac-p-subbar { align-self: stretch; min-height: calc(14px * var(--bac-fs, 1)); border-radius: 1.5px; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
 /* A column for the triangles: all numbers stay in line (also the total) */
 .bac-p-subcols .bac-p-row { padding-inline-end: 26px; }
 .bac-p-toggle { appearance: none; position: absolute; top: 1px; right: 1px; display: inline-flex; align-items: center; justify-content: center;

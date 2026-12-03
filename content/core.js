@@ -70,7 +70,8 @@ var BetterAnnotations = {
   SCHEMA: {
     language: { def: "auto", type: "lang" },
     // General → Accent Color (as in Better Tabs): the plugin's own highlights
-    accentMode: { def: "zotero", type: "enum", values: ["zotero", "violet", "gray", "custom"] },
+    // Signature color first and default (design system 1.2, decision of 2026-12-03); “violet” = Annotation Amethyst
+    accentMode: { def: "violet", type: "enum", values: ["violet", "zotero", "gray", "custom"] },
     accentColor: { def: "#6b5bd6", type: "color" },
     // Profiles → Labels (descriptions; where they appear: Appearance → toolbar and section)
     descriptionsEnabled: { def: false, type: "bool" },
@@ -134,8 +135,10 @@ var BetterAnnotations = {
     hideDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
     animations: { def: true, type: "bool" },
     animationDuration: { def: 120, type: "int", min: 50, max: 400, advanced: true },
-    // Preview of an annotation in the reader's sidebar: “dwell” of the design system (E8)
-    previewDelay: { def: 1000, type: "int", min: 250, max: 3000, advanced: true },
+    // Preview of an annotation in the reader's sidebar: its own delay like the common one (design system 1.2, 2026-12-03)
+    previewDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
+    // Profiles → Labels: shades of the label color for subcategories (only in the interface)
+    subsShade: { def: true, type: "bool" },
     // Animate even if the system asks for reduced motion (a notice says so once)
     ignoreReducedMotion: { def: true, type: "bool" },
     // General → Menus (advanced card): every entry the plugin adds to Zotero's menus
@@ -206,8 +209,8 @@ var BetterAnnotations = {
 
   /**
    * Accent color of the plugin's own highlights (profile label in the reader,
-   * target while dragging, chosen row in the item pane): Zotero's blue,
-   * Brand Violet, gray or a chosen color. Buttons and focus rings keep
+   * frame of the selected annotation, chosen row in the item pane):
+   * Annotation Amethyst (default), Zotero's blue, gray or a chosen color. Buttons and focus rings keep
    * Zotero's accent color, as in Better Tabs.
    */
   accentValue(theme = "light") {
@@ -868,7 +871,7 @@ BetterAnnotations.Icons = {
   /**
    * Line icon in the current text color. kind: funnel, funnel-plus,
    * funnel-one, keep, describe, comment, tag, tune, edit, marker, profiles, globe, close, plus, chevron,
-   * bars, up, down, comment-off, tag-off. size: displayed size in px (the grid is 16 units, chevron 8,
+   * bars, up, down, comment-off, tag-off, unfold-all, fold-all. size: displayed size in px (the grid is 16 units, chevron 8,
    * bars 20). weight: line width on screen in px (1 as Zotero's icons; the
    * close cross of the design system uses 1.5).
    */
@@ -958,6 +961,14 @@ BetterAnnotations.Icons = {
         // Add (subcategories)
         line("M8 2.5v11M2.5 8h11");
         break;
+      case "unfold-all":
+        // Open all subcategories: two chevrons pointing apart
+        line("M2.5 8h11M5 5l3-3 3 3M5 11l3 3 3-3");
+        break;
+      case "fold-all":
+        // Fold all subcategories: two chevrons pointing together
+        line("M2.5 8h11M5 2l3 3 3-3M5 14l3-3 3 3");
+        break;
       case "up":
         line("M8 13.5v-11M3.5 7 8 2.5 12.5 7");
         break;
@@ -973,7 +984,8 @@ BetterAnnotations.Icons = {
         // slash from top left to bottom right and a gap on both sides of it,
         // as in Zotero's “hide” icon (16/universal/hide.svg). The tag is
         // turned by 90° so that the slash crosses it instead of running along it.
-        const SLASH = "M2.5 2.5l15 15";
+        // Drawn inside 2–18 px like Zotero's 20 px icons (16 px of ink)
+        const SLASH = "M3.25 3.25l13.5 13.5";
         const id = "bac-off-" + (++this._maskId);
         const mask = doc.createElementNS(NS, "mask");
         mask.setAttribute("id", id);
@@ -997,12 +1009,12 @@ BetterAnnotations.Icons = {
           g.append(el);
         };
         if (kind === "comment-off") {
-          part("M3.25 3.625h13.5a1.25 1.25 0 0 1 1.25 1.25v8.25a1.25 1.25 0 0 1-1.25 1.25H9.5l-3.875 3.5v-3.5H3.25A1.25 1.25 0 0 1 2 13.125V4.875a1.25 1.25 0 0 1 1.25-1.25z");
+          part("M3.875 3.625h12.25a1.25 1.25 0 0 1 1.25 1.25v7.5a1.25 1.25 0 0 1-1.25 1.25H9.5l-3.5 3.125v-3.125H3.875a1.25 1.25 0 0 1-1.25-1.25v-7.5a1.25 1.25 0 0 1 1.25-1.25z");
         }
         else {
-          part("M18.125 3.125v6.25l-8.75 8.75-7.5-7.5 8.75-8.75h6.25a1.25 1.25 0 0 1 1.25 1.25z");
+          part("M17.3125 3.8125v5.625l-7.875 7.875-6.75-6.75 7.875-7.875h5.625a1.125 1.125 0 0 1 1.125 1.125z");
           const hole = doc.createElementNS(NS, "circle");
-          for (const [k, v] of [["cx", 14.375], ["cy", 5.625], ["r", 1.5]]) {
+          for (const [k, v] of [["cx", 13.9375], ["cy", 6.0625], ["r", 1.35]]) {
             hole.setAttribute(k, String(v));
           }
           hole.setAttribute("style", "fill:currentColor");

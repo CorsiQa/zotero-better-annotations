@@ -15,9 +15,18 @@ BetterAnnotations.Prefs = {
       if (!root || root.hasAttribute("data-ready")) {
         return;
       }
-      const pane = new BetterAnnotations.PaneController(win, doc, root);
-      this.current = pane; // for debugging
-      pane.start();
+      root.setAttribute("data-ready", "0");
+      // Zotero loads the pane already on hover of its entry; it is built when it is shown (kit 1.3.0)
+      BetterAnnotations.Kit.whenShown(root, () => {
+        try {
+          const pane = new BetterAnnotations.PaneController(win, doc, root);
+          this.current = pane; // for debugging
+          pane.start();
+        }
+        catch (e) {
+          BetterAnnotations.logError(e);
+        }
+      });
     }
     catch (e) {
       BetterAnnotations.logError(e);
@@ -2094,7 +2103,9 @@ BetterAnnotations.PaneController = class {
     const S = (k, a) => this.S(k, a);
     const row = this.h("div", { class: "bac-row", "data-id": entry.id, role: "listitem" });
     const handle = this.h("span", { class: "bac-handle", title: S("tipDrag"), text: "⠿", "aria-hidden": "true" });
-    handle.addEventListener("pointerdown", e => this.startDrag(e, row));
+    handle.addEventListener("pointerdown", e => (this.SB.Subs.enabled()
+      ? this.startTreeDrag(e, { type: "entry", id: entry.id, el: row })
+      : this.startDrag(e, row)));
     const visible = this.h("input", {
       class: "bac-visible",
       type: "checkbox",
@@ -2149,7 +2160,7 @@ BetterAnnotations.PaneController = class {
     const usage = this.h("span", { class: "bac-usage" });
     const shared = this.h("span", { class: "bac-shared", role: "img", hidden: true });
     const del = this.h("button", {
-      class: "bac-del",
+      class: "bac-row-btn bac-color-del",
       title: S("tipDelete"),
       "aria-label": S("tipDelete"),
       on: { click: () => this.removeColor(entry.id) },
@@ -2217,6 +2228,7 @@ BetterAnnotations.PaneController = class {
     const box = this.h("div", { class: "bac-subs" });
     const max = SB.Subs.MAX_PER_LEVEL;
     const icon = (kind, size) => SB.Icons.make(doc, kind, size || 12);
+    const rowIcon = kind => SB.Icons.make(doc, kind, 14, 1.5);
     const addNode = (list, level, after) => {
       if (list.length >= max) {
         return;
@@ -2266,17 +2278,18 @@ BetterAnnotations.PaneController = class {
         },
       });
       const buttons = [];
+      // + and × as the design system prescribes for list rows (kit class bac-row-btn)
       if (level === 2) {
         buttons.push(this.h("button", {
-          class: "bac-del bac-sub-btn",
+          class: "bac-row-btn bac-sub-btn",
           title: S("btnAddSub3"),
           "aria-label": S("btnAddSub3") + ": " + (node.label.trim() || S("phSub")),
           disabled: node.subs.length >= max,
           on: { click: () => addNode(node.subs, 3, null) },
-        }, icon("plus", 12)));
+        }, rowIcon("plus")));
       }
       buttons.push(this.h("button", {
-        class: "bac-del",
+        class: "bac-row-btn",
         title: S("tipDeleteSub"),
         "aria-label": S("tipDeleteSub") + ": " + (node.label.trim() || S("phSub")),
         on: {
@@ -2289,10 +2302,21 @@ BetterAnnotations.PaneController = class {
             render(next ? next.id : null);
           },
         },
-      }, icon("close", 12)));
+      }, rowIcon("close")));
       const col = this.h("div", { class: "bac-sub-col" }, input,
         SB.descriptionsOn() ? this.descriptionEditor(node) : null);
-      return this.h("div", { class: "bac-sub-row", "data-level": String(level), role: "listitem" }, col, ...buttons);
+      const subRow = this.h("div", { class: "bac-sub-row", "data-level": String(level), "data-sub-id": node.id, role: "listitem" });
+      // Handle: drag to another place or level (also below another label, or out as a label of its own)
+      const handle = this.h("span", { class: "bac-handle bac-sub-handle", title: S("tipDragSub"), text: "⠿", "aria-hidden": "true" });
+      handle.addEventListener("pointerdown", e => this.startTreeDrag(e, { type: "node", id: node.id, el: subRow }));
+      // Its color: a shade of the label's color, computed (design system “Derived colors”)
+      const shade = this.h("span", { class: "bac-sub-swatch", role: "img" });
+      const color = SB.Subs.colorOf(entry, SB.Subs.list(entry).find(n => n.id === node.id) || null);
+      shade.style.background = color || entry.color;
+      shade.setAttribute("title", S("subShadeTip", { label: entry.label.trim() || entry.color }));
+      shade.setAttribute("aria-label", S("subShadeTip", { label: entry.label.trim() || entry.color }));
+      subRow.append(handle, shade, col, ...buttons);
+      return subRow;
     };
     const render = (focusId) => {
       const subs = entry.subs;
@@ -2345,10 +2369,10 @@ BetterAnnotations.PaneController = class {
     };
     // + beside the label (added to the row by makeRow): a new subcategory at the end, the list opens
     box._bacAdd = this.h("button", {
-      class: "bac-del bac-sub-btn bac-sub-add",
+      class: "bac-row-btn bac-sub-btn bac-sub-add",
       "aria-label": S("btnAddSub") + ": " + (entry.label.trim() || entry.color),
       on: { click: () => addNode(entry.subs, 2, null) },
-    }, icon("plus", 12));
+    }, rowIcon("plus"));
     render();
     // The label decides whether subcategories can be added
     box._bacRender = () => render();
@@ -2471,7 +2495,7 @@ BetterAnnotations.PaneController = class {
     this.setDisabled(this.saveBtn, !dirty);
     this.setDisabled(this.discardBtn, !dirty);
     this.setDisabled(this.addBtn, this.draft.colors.length >= this.SB.MAX_COLORS);
-    for (const del of this.listEl.querySelectorAll(".bac-del")) {
+    for (const del of this.listEl.querySelectorAll(".bac-color-del")) {
       del.disabled = this.draft.colors.length <= 1;
     }
   }
@@ -2614,6 +2638,248 @@ BetterAnnotations.PaneController = class {
     handle.addEventListener("pointermove", onMove);
     handle.addEventListener("pointerup", onUp);
     handle.addEventListener("pointercancel", onUp);
+  }
+
+  /**
+   * Drag in the color list with subcategories (rule of 2026-12-03): labels and
+   * subcategories change their place and their level. A line shows where the
+   * element lands; its indent is the level (pointer to the right: deeper).
+   * A label dropped below another becomes a subcategory, a subcategory
+   * dropped on the first level becomes a label with a free color. Saving
+   * moves the tags (and colors) of the annotations, after a question.
+   */
+  startTreeDrag(e, item) {
+    if (e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    this.closePicker(false);
+    const SB = this.SB;
+    const Subs = SB.Subs;
+    const handle = e.currentTarget;
+    try {
+      handle.setPointerCapture(e.pointerId);
+    }
+    catch (_) {}
+    const list = this.listEl;
+    const colors = this.draft.colors;
+    const named = x => !!String(x && x.label || "").trim();
+    // The element and its height in levels
+    let depth0;
+    let height;
+    let dragged;
+    if (item.type === "entry") {
+      dragged = colors.find(c => c.id === item.id);
+      depth0 = 1;
+      const kids = (dragged.subs || []).filter(named);
+      height = 1 + (kids.length ? 1 : 0) + (kids.some(k => (k.subs || []).some(named)) ? 1 : 0);
+    }
+    else {
+      for (const c of colors) {
+        for (const s2 of c.subs || []) {
+          if (s2.id === item.id) {
+            dragged = s2;
+            depth0 = 2;
+            height = 1 + ((s2.subs || []).some(named) ? 1 : 0);
+          }
+          for (const t of s2.subs || []) {
+            if (t.id === item.id) {
+              dragged = t;
+              depth0 = 3;
+              height = 1;
+            }
+          }
+        }
+      }
+    }
+    if (!dragged) {
+      return;
+    }
+    // Places in the list as shown (without the dragged element and what belongs to it)
+    const slots = () => {
+      const out = [];
+      for (const row of list.children) {
+        const id = row.getAttribute("data-id");
+        const entry = colors.find(c => c.id === id);
+        if (!entry || (item.type === "entry" && id === item.id)) {
+          continue;
+        }
+        const head = row.querySelector(".bac-labelcol > .bac-label") || row;
+        out.push({ type: "entry", id, depth: 1, entry, top: row.getBoundingClientRect().top, bottom: head.getBoundingClientRect().bottom });
+        let skip = false;
+        for (const sr of row.querySelectorAll(".bac-sub-row")) {
+          const level = parseInt(sr.getAttribute("data-level"), 10);
+          const sid = sr.getAttribute("data-sub-id");
+          if (sid === item.id) {
+            skip = true;
+            continue;
+          }
+          if (skip && level > depth0) {
+            continue;
+          }
+          skip = false;
+          const r = sr.getBoundingClientRect();
+          out.push({ type: "node", id: sid, depth: level, entry, top: r.top, bottom: r.bottom });
+        }
+      }
+      return out;
+    };
+    const free = this.suggestColor() && colors.length < SB.MAX_COLORS;
+    const line = this.h("div", { class: "bac-drop-line", hidden: true });
+    list.append(line);
+    list.classList.add("bac-tree-dragging");
+    item.el.classList.add("bac-dragging");
+    const startX = e.clientX;
+    const startTop = item.el.getBoundingClientRect().top;
+    const grab = e.clientY - startTop;
+    const scroller = this.findScroller(list);
+    let target = null;
+
+    const place = (x, y) => {
+      const all = slots();
+      let i = all.findIndex(sl => y < (sl.top + sl.bottom) / 2);
+      if (i < 0) {
+        i = all.length;
+      }
+      const prev = all[i - 1] || null;
+      const next = all[i] || null;
+      let maxD = Math.min(prev ? prev.depth + 1 : 1, 4 - height);
+      let minD = next && next.depth > 1 ? next.depth : 1;
+      // A subcategory becomes a label only with a free color; a label becomes a subcategory only with a name
+      if (!(item.type === "node" ? free : true)) {
+        minD = Math.max(minD, 2);
+      }
+      if (item.type === "entry" && !named(dragged)) {
+        maxD = Math.min(maxD, 1);
+      }
+      let d = Math.round(depth0 + (x - startX) / 24);
+      d = Math.max(minD, Math.min(maxD, d));
+      // The parent of level 2 or 3: the nearest place above with one level less
+      let parent = null;
+      if (d > 1) {
+        for (let k = i - 1; k >= 0; k--) {
+          if (all[k].depth === d - 1) {
+            parent = all[k];
+            break;
+          }
+          if (all[k].depth < d - 1) {
+            break;
+          }
+        }
+      }
+      const ok = minD <= maxD && (d === 1 || (parent && (d !== 2 || named(parent.entry))));
+      if (!ok) {
+        target = null;
+        line.hidden = true;
+        return;
+      }
+      // Position among the siblings
+      let index = 0;
+      for (let k = i - 1; k >= 0; k--) {
+        if (all[k].depth < d) {
+          break;
+        }
+        if (all[k].depth === d) {
+          index++;
+        }
+      }
+      if (d === 1) {
+        index = all.slice(0, i).filter(sl => sl.depth === 1).length;
+      }
+      target = { depth: d, parent, index };
+      const lr = list.getBoundingClientRect();
+      const boundary = prev ? prev.bottom + 1 : (next ? next.top - 2 : lr.top);
+      const label0 = list.querySelector(".bac-labelcol");
+      const base = label0 ? label0.getBoundingClientRect().left - lr.left : 40;
+      line.style.top = Math.round(boundary - lr.top) + "px";
+      line.style.left = Math.round(base + [0, 16, 36][d - 1] - 4) + "px";
+      line.setAttribute("data-depth", String(d));
+      line.hidden = false;
+    };
+    const onMove = (ev) => {
+      if (scroller) {
+        const sr = scroller.getBoundingClientRect();
+        if (ev.clientY < sr.top + 30) {
+          scroller.scrollTop -= 10;
+        }
+        else if (ev.clientY > sr.bottom - 30) {
+          scroller.scrollTop += 10;
+        }
+      }
+      item.el.style.transform = "translateY(" + (ev.clientY - grab - startTop) + "px)";
+      place(ev.clientX, ev.clientY);
+    };
+    const onUp = () => {
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", onUp);
+      handle.removeEventListener("pointercancel", onUp);
+      line.remove();
+      list.classList.remove("bac-tree-dragging");
+      item.el.classList.remove("bac-dragging");
+      item.el.style.transform = "";
+      if (target) {
+        this.applyTreeMove(item, dragged, depth0, target);
+      }
+    };
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", onUp);
+    handle.addEventListener("pointercancel", onUp);
+  }
+
+  /** Put a dragged label or subcategory at its new place and level (startTreeDrag). */
+  applyTreeMove(item, dragged, depth0, target) {
+    const colors = this.draft.colors;
+    const { depth, parent, index } = target;
+    // Take it out of its place
+    if (item.type === "entry") {
+      colors.splice(colors.indexOf(dragged), 1);
+    }
+    else {
+      for (const c of colors) {
+        for (const lists of [c.subs || [], ...(c.subs || []).map(x => x.subs || [])]) {
+          const k = lists.indexOf(dragged);
+          if (k >= 0) {
+            lists.splice(k, 1);
+          }
+        }
+      }
+    }
+    const text = x => String(x.label || "");
+    const desc = x => x.description || "";
+    let moved;
+    if (depth === 1) {
+      moved = item.type === "entry" ? dragged : {
+        id: dragged.id,
+        color: this.suggestColor(),
+        label: text(dragged),
+        enabled: true,
+        description: desc(dragged),
+        // Its level 3 becomes level 2
+        subs: (dragged.subs || []).map(t => ({ id: t.id, label: text(t), description: desc(t), subs: [] })),
+      };
+      colors.splice(Math.min(index, colors.length), 0, moved);
+      this.subsOpen = this.subsOpen || new Set();
+      this.subsOpen.add(moved.id);
+    }
+    else {
+      const kids = item.type === "entry" ? dragged.subs || [] : dragged.subs || [];
+      moved = { id: dragged.id, label: text(dragged).trim(), description: desc(dragged) };
+      if (depth === 2) {
+        // Level 2 keeps (or gets) its children as level 3
+        moved.subs = kids.map(k => ({ id: k.id, label: text(k), description: desc(k) }));
+      }
+      const parentEntry = parent.entry;
+      const holder = depth === 2 ? parentEntry : (parentEntry.subs || []).find(x => x.id === parent.id);
+      holder.subs = holder.subs || [];
+      holder.subs.splice(Math.min(index, holder.subs.length), 0, moved);
+      this.subsOpen = this.subsOpen || new Set();
+      this.subsOpen.add(parentEntry.id);
+    }
+    this.renderList();
+    this.updateDirty();
+    // Focus on the moved element
+    const sel = depth === 1 ? `.bac-row[data-id="${moved.id}"] .bac-labelcol > .bac-label` : `[data-sub="${moved.id}"]`;
+    this.listEl.querySelector(sel)?.focus();
   }
 
   findScroller(el) {
@@ -2930,14 +3196,22 @@ BetterAnnotations.PaneController = class {
       }
     }
 
-    // 2b. Subcategories (phase 6): renamed ones follow in the library, deleted ones on request
+    // 2b. Subcategories: renamed and moved ones take their annotations along (a move to another
+    // color after a question), deleted ones on request
     let subRenames = [];
     let subRemove = [];
     if (SB.Subs.enabled() && base && !this.isPreset()) {
       const diff = this.subsDiff(base, this.draft);
       try {
-        if (diff.renames.length) {
-          subRenames = await SB.Subs.planRename(this.baseId, diff.renames);
+        if (diff.moves.length) {
+          subRenames = await SB.Subs.planMoves(this.baseId, diff.moves);
+          const recolored = subRenames.filter(ch => ch.a);
+          if (recolored.length) {
+            const list = [...new Set(diff.moves.filter(m => m.toColor !== m.fromColor).map(m => "• " + m.path))].slice(0, 12).join("\n");
+            if (!this.confirmAction(this.S("dlgSubsMoveTitle"), this.S("dlgSubsMoveText", { list, n: recolored.length }), this.S("dlgSubsMove"))) {
+              return false;
+            }
+          }
         }
         if (diff.removed.length) {
           const plan = await SB.Subs.planRemove(this.baseId, diff.removed);
@@ -3085,37 +3359,55 @@ BetterAnnotations.PaneController = class {
   }
 
   /**
-   * Subcategories that changed between the saved profile and the draft:
-   * renames [{ colors, from, to }] (paths with the label, also after a new
-   * label) and removed ones [{ colors, key, path }]. A label left empty keeps
-   * the tags as they are.
+   * Subcategories that changed between the saved profile and the draft, by
+   * the IDs of labels and subcategories (an ID keeps its owner when it
+   * changes level). moves: [{ fromColor, fromKey, fromEntry, toColor, toKey }],
+   * key null = the label itself (annotations of the color without a
+   * subcategory); removed: [{ colors, key, path }]. A label left empty keeps
+   * the tags as they are; a changed color of the same label is the recolor
+   * of step 1, not a move.
    */
   subsDiff(base, draft) {
     const Subs = this.SB.Subs;
-    const renames = [];
+    const collect = (profile) => {
+      const map = new Map();
+      for (const e of profile.colors) {
+        map.set(e.id, { type: "entry", entry: e, color: e.color, key: null });
+        for (const n of Subs.list(e)) {
+          map.set(n.id, { type: "node", entry: e, color: e.color, key: n.key, node: n });
+        }
+      }
+      return map;
+    };
+    const before = collect(base);
+    const after = collect(draft);
+    const unnamed = new Set(draft.colors.filter(c => !String(c.label || "").trim()).map(c => c.id));
+    const moves = [];
     const removed = [];
-    for (const b of base.colors) {
-      const oldList = Subs.list(b);
-      if (!oldList.length) {
+    for (const [id, o] of before) {
+      const n = after.get(id);
+      if (o.type === "entry") {
+        if (n && n.type === "node") {
+          moves.push({ fromColor: o.color, fromKey: null, fromEntry: o.entry, toColor: n.color, toKey: n.key, path: Subs.pathText(n.node, n.entry, true) });
+        }
         continue;
       }
-      const d = draft.colors.find(x => x.id === b.id);
-      if (d && !d.label.trim()) {
+      if (!n) {
+        if (!unnamed.has(o.entry.id)) {
+          removed.push({ colors: [o.color], key: o.key, path: Subs.pathText(o.node, o.entry, true) });
+        }
         continue;
       }
-      const colors = d ? [...new Set([b.color, d.color])] : [b.color];
-      const newList = d ? Subs.list(d) : [];
-      for (const n of oldList) {
-        const m = newList.find(x => x.id === n.id);
-        if (!m) {
-          removed.push({ colors, key: n.key, path: Subs.pathText(n, b, true) });
-        }
-        else if (m.key !== n.key) {
-          renames.push({ colors, from: n.key, to: m.key });
-        }
+      if (n.type === "entry") {
+        moves.push({ fromColor: o.color, fromKey: o.key, toColor: n.color, toKey: null, path: n.entry.label.trim() });
+        continue;
+      }
+      const toColor = n.entry.id === o.entry.id ? o.color : n.color;
+      if (n.key !== o.key || toColor !== o.color) {
+        moves.push({ fromColor: o.color, fromKey: o.key, toColor, toKey: n.key, path: Subs.pathText(n.node, n.entry, true) });
       }
     }
-    return { renames, removed };
+    return { moves, removed };
   }
 
   resetToPlus() {

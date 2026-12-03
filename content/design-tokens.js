@@ -10,7 +10,8 @@
  *
  * Inside Zotero, buttons, focus rings and selected states use Zotero's own
  * accent color (--color-accent, fallback --accent-blue). The signature color
- * Brand Violet is for public material, the logo and the card “About”.
+ * Annotation Amethyst (formerly Brand Violet) is for public material, the logo,
+ * the card “About” and, as default accent color, the plugin's own highlights.
  */
 
 /* global BetterAnnotations */

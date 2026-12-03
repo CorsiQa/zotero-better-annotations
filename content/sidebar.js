@@ -151,8 +151,12 @@ BetterAnnotations.Sidebar = {
 .bac-preview-comment { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
 .bac-preview-tags { color: var(--fill-secondary, GrayText); overflow-wrap: anywhere; }
 `;
+    // The frame of the selected annotation in the accent color of the plugin (design system 1.2),
+    // as strong as Zotero's (its blue at 50 %)
+    css += `#annotationsView .annotation.selected { outline-color: color-mix(in srgb, var(--bac-hl, ${UI.accent}) 50%, transparent) !important; }
+`;
     if (SB.setting("sidebarOutlineSelected") !== false) {
-      css += `/* The selected annotation keeps its background; Zotero's frame marks it */
+      css += `/* The selected annotation keeps its background; the frame marks it */
 #annotationsView .annotation.selected { background: var(--material-background) !important; }
 `;
     }
@@ -167,6 +171,7 @@ BetterAnnotations.Sidebar = {
     if (SB.setting("sidebarHideTags") === true) {
       css += "#annotationsView .annotation:not(.selected) .preview > .tags { display: none; }\n";
     }
+    SB.Reader.ensureAccentStyle(doc);
     let style = doc.getElementById("bac-sidebar-style");
     if (!style) {
       style = doc.createElement("style");
