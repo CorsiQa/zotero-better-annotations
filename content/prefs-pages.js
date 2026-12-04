@@ -418,14 +418,15 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     if (on && SB.descriptionsOn()) {
       sub.push(this.check("statsDescriptions", "optStatsDescriptions"));
     }
+    const adv = [];
     if (on) {
       // Size of the statistics: automatic, or width and height in px. Dragging
-      // their corner sets the same values; the fields are the way without
-      // dragging (WCAG 2.5.7).
+      // their edges sets the same values; the fields are the way without
+      // dragging (WCAG 2.5.7), in the block “Advanced” (design system 1.4).
       const w = SB.setting("statsWidth");
       const h = SB.setting("statsHeight");
       const custom = w > 0 || h > 0;
-      sub.push(this.keyed(this.field(S("optStatsSize"), this.segments([
+      adv.push(this.keyed(this.field(S("optStatsSize"), this.segments([
         { value: "auto", label: S("statsSizeAuto") },
         { value: "custom", label: S("statsSizeCustom") },
       ], custom ? "custom" : "auto", async (v) => {
@@ -440,11 +441,11 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
         this.renderToolbarCard();
       }, S("optStatsSize").replace(/:\s*$/, ""))), "statsWidth", "statsHeight"));
       if (custom) {
-        sub.push(
+        adv.push(
           this.number("statsWidth", "optStatsWidth", { min: 260, max: 1200, step: 20, value: w || this.STATS_SIZE.w }),
           this.number("statsHeight", "optStatsHeight", { min: 120, max: 1200, step: 20, value: h || this.STATS_SIZE.h }));
       }
-      sub.push(this.hint(S("hintStatsSize")));
+      adv.push(this.hint(S("hintStatsSize")));
     }
     this.fill(this.toolbarBox,
       this.h("div", { class: "bac-checks" },
@@ -452,6 +453,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
         sub.length ? this.h("div", { class: "bac-checks bac-sub" }, ...sub) : null,
         this.check("centerReaderTools", "optCenterTools"),
         this.hint(S("hintCenterTools"))),
+      this.advanced(adv),
     );
   },
 

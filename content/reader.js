@@ -1787,9 +1787,22 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 [data-bac-panel] .bac-stat-toggle:focus-visible { box-shadow: 0 0 0 2px var(--bac-hl, ${UI.accent}); }
 [data-bac-panel] .bac-stat-sub { padding-top: 1px; padding-bottom: 1px; font-size: calc(12px * var(--bac-fs, 1)); }
 [data-bac-panel] .bac-stat-sub .bac-stat-name { padding-inline-start: 0; color: var(--fill-secondary, GrayText); }
-[data-bac-panel] .bac-stat-sub[data-level="3"] .bac-stat-name { padding-inline-start: 14px; }
-[data-bac-panel] .bac-stat-subbar { display: inline-block; width: 3px; height: calc(12px * var(--bac-fs, 1)); border-radius: 1.5px; box-shadow: inset 0 0 0 1px ${UI.swatchLine};
-  margin-inline-end: 6px; vertical-align: -2px; }
+[data-bac-panel] .bac-stat-sub[data-level="3"] .bac-stat-name { padding-inline-start: 12px; }
+/* Tree of a label (test.9, T2 variant A): level 2 flush with the label's text, level 3 indented by 12 px; a bar of
+   3 px in the color of level 2 from below the middle of the square to the last subcategory, level 3 with its own bar */
+[data-bac-panel] { --bac-s-lh: calc(18px * var(--bac-fs, 1)); }
+[data-bac-panel] .bac-stat { line-height: var(--bac-s-lh); }
+[data-bac-panel] .bac-stat-tree, [data-bac-panel] .bac-stat-tree2 { position: relative; }
+[data-bac-panel] .bac-stat-hastree::before { content: ""; position: absolute; width: 3px; border-radius: 1.5px; pointer-events: none;
+  background: var(--bac-trunk); box-shadow: inset 0 0 0 1px ${UI.swatchLine}; bottom: 3px; }
+[data-bac-panel] .bac-stat-tree.bac-stat-hastree::before { inset-inline-start: 16.5px; top: calc(3px + var(--bac-s-lh) / 2 + 8px); }
+[data-bac-panel] .bac-stat-tree2.bac-stat-hastree::before { inset-inline-start: 32px; top: calc(var(--bac-s-lh) + 3px); }
+[data-bac-panel] .bac-group-fold { cursor: default; user-select: none; }
+[data-bac-panel] .bac-group-fold:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
+[data-bac-panel] .bac-group-fold:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: -2px; }
+[data-bac-panel] .bac-group-caret { display: inline-flex; align-items: center; margin-inline-start: auto; padding-inline-start: 6px; }
+[data-bac-panel] .bac-group-caret > svg { transition: transform .12s; }
+[data-bac-panel] .bac-group-fold[aria-expanded="false"] .bac-group-caret > svg { transform: rotate(-90deg); }
 .tags .tag[data-bac-hidden] { display: none; }
 .tags .tag[data-bac-last]::after { content: none; }
 .tags[data-bac-only]::before { content: attr(data-bac-placeholder); }
@@ -1821,10 +1834,10 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
   font: calc(13px * var(--bac-fs, 1))/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
   background: var(--material-background, Canvas); color: var(--fill-primary, CanvasText);
   border: 1px solid var(--fill-quinary, rgba(127,127,127,.35)); box-shadow: ${D.shared.shadow["shadow-float"]}; }
-/* Statistics: 260 to 340 px by default; the corner changes the size (saved).
+/* Statistics: 260 to 340 px by default; the left, right and bottom edges change the size (saved, edgeResize).
    The head stays at the top, only the rows scroll. */
 [data-bac-panel="stats"] { min-width: 260px; max-width: 340px; min-height: 120px; display: flex; flex-direction: column; overflow: hidden;
-  padding-bottom: 0; resize: both; }
+  padding-bottom: 0; resize: none; }
 [data-bac-panel="stats"][style*="width"] { max-width: calc(100vw - 12px); }
 [data-bac-panel="stats"] > .bac-head { flex: none; margin-bottom: 0; }
 [data-bac-panel="stats"] > .bac-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px 0 8px; }
@@ -2480,12 +2493,100 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
     }
     place();
     this.watchStatsSize(doc, panel);
+    this.edgeResize(doc, panel);
     return panel;
   },
 
   /**
-   * The corner of the statistics resizes them (CSS resize); Firefox writes
-   * the new size into the inline style. It is saved once the drag ends.
+   * Resizable popover (design system, rule of 2026-12-04): the left, right
+   * and bottom edges change the size, the lower corners both ways; the
+   * pointer changes at the edge. Dragging the left edge widens to the left,
+   * the right edge stays. No grip. The size is saved by watchStatsSize().
+   */
+  edgeResize(doc, panel) {
+    const win = doc.defaultView;
+    const EDGE = 5;
+    const MIN_W = 260;
+    const MIN_H = 120;
+    const zone = (e) => {
+      const r = panel.getBoundingClientRect();
+      const left = e.clientX - r.left <= EDGE;
+      const right = r.right - e.clientX <= EDGE;
+      const bottom = r.bottom - e.clientY <= EDGE;
+      return { left: left && !right, right, bottom, any: left || right || bottom };
+    };
+    const cursorOf = z => (z.bottom && z.left ? "nesw-resize" : z.bottom && z.right ? "nwse-resize"
+      : z.bottom ? "ns-resize" : z.left || z.right ? "ew-resize" : "");
+    let drag = null;
+    const onHover = (e) => {
+      if (!drag) {
+        panel.style.cursor = cursorOf(zone(e));
+      }
+    };
+    const onDown = (e) => {
+      if (e.button !== 0) {
+        return;
+      }
+      const z = zone(e);
+      if (!z.any) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      const r = panel.getBoundingClientRect();
+      drag = { z, x: e.clientX, y: e.clientY, w: r.width, h: r.height, left: r.left, right: r.right };
+      try {
+        panel.setPointerCapture(e.pointerId);
+      }
+      catch (_) {}
+    };
+    const onMove = (e) => {
+      if (!drag) {
+        return;
+      }
+      const maxW = win.innerWidth - 12;
+      const maxH = win.innerHeight - 16;
+      const { z } = drag;
+      if (z.right || z.left) {
+        let w = drag.w + (z.right ? e.clientX - drag.x : drag.x - e.clientX);
+        w = Math.max(MIN_W, Math.min(maxW, w));
+        if (z.left) {
+          w = Math.min(w, drag.right - 6);
+          panel.style.left = Math.round(drag.right - w) + "px";
+        }
+        panel.style.width = Math.round(w) + "px";
+      }
+      if (z.bottom) {
+        const top = panel.getBoundingClientRect().top;
+        const h = Math.max(MIN_H, Math.min(maxH - top + 8, drag.h + e.clientY - drag.y));
+        panel.style.height = Math.round(h) + "px";
+      }
+    };
+    const onUp = (e) => {
+      if (!drag) {
+        return;
+      }
+      drag = null;
+      try {
+        panel.releasePointerCapture(e.pointerId);
+      }
+      catch (_) {}
+    };
+    panel.addEventListener("pointermove", onHover);
+    panel.addEventListener("pointerdown", onDown, true);
+    panel.addEventListener("pointermove", onMove);
+    panel.addEventListener("pointerup", onUp);
+    panel.addEventListener("pointercancel", onUp);
+    panel.addEventListener("pointerleave", () => {
+      if (!drag) {
+        panel.style.cursor = "";
+      }
+    });
+  },
+
+  /**
+   * The edges of the statistics resize them (edgeResize writes the new size
+   * into the inline style). It is saved once the drag ends.
    */
   watchStatsSize(doc, panel) {
     const win = doc.defaultView;
@@ -2606,6 +2707,32 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
           g.setAttribute("title", source);
         }
         body.append(g);
+        // Other profiles fold with a triangle; one state with the item pane and the window (test.9, T11)
+        if (id !== activeId) {
+          const closed = P.isCollapsed(id);
+          const name = P.nameOrNone(id);
+          const label = SB.S(closed ? "panelProfileOpen" : "panelProfileClose", { name });
+          const toggle = () => P.setCollapsed(id, !closed).then(() => this.fillStats(reader, doc, panel)).catch(err => SB.logError(err));
+          g.classList.add("bac-group-fold");
+          g.setAttribute("role", "button");
+          g.setAttribute("tabindex", "0");
+          g.setAttribute("aria-expanded", closed ? "false" : "true");
+          g.setAttribute("title", label);
+          const caret = doc.createElement("span");
+          caret.className = "bac-group-caret";
+          caret.append(SB.Icons.make(doc, "chevron", 8));
+          g.append(caret);
+          g.addEventListener("click", toggle);
+          g.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " " || (e.key === "ArrowRight" && closed) || (e.key === "ArrowLeft" && !closed)) {
+              e.preventDefault();
+              toggle();
+            }
+          });
+          if (closed) {
+            continue;
+          }
+        }
       }
       this.appendStatRows(doc, body, profile, summary.colors.get(id) || new Map(), max, id === activeId,
         () => this.fillStats(reader, doc, panel), subCounts);
@@ -2695,6 +2822,10 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
       const dpr = doc.defaultView.devicePixelRatio || 1;
       bar.style.height = Math.max(2, Math.round(3 * dpr)) / dpr + "px";
       row.append(dot, name, count, bar);
+      // A label and its subcategories form a small tree (test.9, T2): bars run below the squares
+      const tree = doc.createElement("div");
+      tree.className = "bac-stat-tree";
+      tree.append(row);
       // Subcategories: a triangle before the name opens them below the label
       const nodes = subCounts && entry ? SB.Subs.list(entry) : [];
       const open = nodes.length > 0 && SB.Subs.isOpen(entry);
@@ -2727,8 +2858,11 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
         // Color code only here, not in the list
         row.setAttribute("title", label + " (" + color + ")");
       }
-      panel.append(row);
+      panel.append(tree);
       if (open) {
+        tree.classList.add("bac-stat-hastree");
+        tree.style.setProperty("--bac-trunk", SB.Subs.levelColor(entry.color, 2));
+        let wrap = null;
         for (const node of nodes) {
           const n2 = SB.Subs.total(subCounts, node);
           const sub = doc.createElement("div");
@@ -2736,17 +2870,22 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
           sub.setAttribute("data-level", String(node.level));
           const subName = doc.createElement("span");
           subName.className = "bac-stat-name";
-          // Color bar in the shade of the subcategory (design system “Derived colors”)
-          const subBar = doc.createElement("span");
-          subBar.className = "bac-stat-subbar";
-          subBar.style.background = SB.Subs.colorOf(entry, node);
-          subName.append(subBar, doc.createTextNode(node.label));
+          subName.textContent = node.label;
           const subN = doc.createElement("span");
           subN.className = "bac-stat-n";
           subN.textContent = String(n2);
           sub.append(doc.createElement("span"), subName, subN);
           sub.setAttribute("title", SB.tooltipText(SB.Subs.pathText(node, entry, true) + " · " + n2, node.description));
-          panel.append(sub);
+          if (node.level === 2) {
+            wrap = doc.createElement("div");
+            wrap.className = "bac-stat-tree2";
+            wrap.style.setProperty("--bac-trunk", SB.Subs.levelColor(entry.color, 3));
+            tree.append(wrap);
+          }
+          else if (wrap) {
+            wrap.classList.add("bac-stat-hastree");
+          }
+          (wrap || tree).append(sub);
         }
         // Annotations of the label without a subcategory
         const rest = n - nodes.filter(x => x.level === 2).reduce((sum, x) => sum + SB.Subs.total(subCounts, x), 0);
@@ -2762,7 +2901,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
         noneN.className = "bac-stat-n";
         noneN.textContent = String(Math.max(0, rest));
         none.append(doc.createElement("span"), noneName, noneN);
-        panel.append(none);
+        tree.append(none);
       }
     }
   },

@@ -151,7 +151,9 @@ var BetterAnnotations = {
     menuSectionRemove: { def: true, type: "bool", advanced: true },
     // States switched at the element itself
     keepToolColor: { def: true, type: "bool", view: true },
-    panelShowOthers: { def: false, type: "bool", view: true }, // item pane: also list the other profiles of the document
+    // item pane: also list the other profiles of the document (true: their codes in use, "every": all their codes; test.9, T3)
+    panelShowOthers: { def: false, type: "enum", values: [false, true, "every"], view: true },
+    panelCollapsedProfiles: { def: [], type: "list", view: true }, // item pane, window, statistics: folded profiles (IDs, "none")
     subsClosed: { def: [], type: "list", view: true }, // item pane: labels whose subcategories are folded
     paletteOrder: { def: "rainbow", type: "enum", values: ["rainbow", "zotero"], view: true },
     // Internal
@@ -871,7 +873,7 @@ BetterAnnotations.Icons = {
   _maskId: 0,
 
   /**
-   * Line icon in the current text color. kind: funnel, funnel-plus,
+   * Line icon in the current text color. kind: funnel, funnel-plus, funnel-all,
    * funnel-one, keep, describe, comment, tag, tune, edit, marker, profiles, globe, close, plus, chevron,
    * bars, up, down, comment-off, tag-off, unfold-all, fold-all. size: displayed size in px (the grid is 16 units, chevron 8,
    * bars 20). weight: line width on screen in px (1 as Zotero's icons; the
@@ -911,6 +913,11 @@ BetterAnnotations.Icons = {
         // All profiles: the funnel with a small “+”
         line(this.FUNNEL);
         line("M13 10v5M10.5 12.5h5");
+        break;
+      case "funnel-all":
+        // All profiles with all their codes: the funnel with a small list
+        line(this.FUNNEL);
+        line("M10.5 10.5h5M10.5 13h5M10.5 15.5h5");
         break;
       case "funnel-one":
         // Only this profile: the funnel with a small “1”

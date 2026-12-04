@@ -753,6 +753,24 @@ BetterAnnotations.Profiles = {
     return { id: null, name: this.SB.S("noProfile"), colors: [], none: true };
   },
 
+  /** Is a profile folded in the lists of the item pane, the window and the statistics (key: ID or "none"; test.9, T11)? */
+  isCollapsed(key) {
+    return (this.SB.setting("panelCollapsedProfiles") || []).includes(key === null ? "none" : key);
+  },
+
+  /** Fold or open a profile in all lists at once (one state per profile). */
+  setCollapsed(key, closed) {
+    const k = key === null ? "none" : key;
+    const set = new Set(this.SB.setting("panelCollapsedProfiles") || []);
+    if (closed) {
+      set.add(k);
+    }
+    else {
+      set.delete(k);
+    }
+    return this.SB.Store.setSetting("panelCollapsedProfiles", [...set].slice(-50));
+  },
+
   /** Name for an ID from attribute(), also for null. */
   nameOrNone(id) {
     return id ? this.name(id) : this.SB.S("noProfile");

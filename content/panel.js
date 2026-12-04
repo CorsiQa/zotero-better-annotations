@@ -31,6 +31,8 @@ BetterAnnotations.Panel = {
   _lastTabID: null,
   _collapsedContextPane: false,
   POPOUT_MAX_WIDTH: 380,
+  POPOUT_MIN_WIDTH: 260,
+  POPOUT_MIN_HEIGHT: 320,
 
   get SB() {
     return BetterAnnotations;
@@ -1143,8 +1145,11 @@ BetterAnnotations.Panel = {
           win.restore();
           return;
         }
-        if (win.outerWidth > max) {
-          win.resizeTo(max, win.outerHeight);
+        // Least size 260 × 320 px (roadmap test.9, 2.1), also for a size kept from before
+        const w = Math.min(max, Math.max(this.POPOUT_MIN_WIDTH, win.outerWidth));
+        const h = Math.max(this.POPOUT_MIN_HEIGHT, win.outerHeight);
+        if (w !== win.outerWidth || h !== win.outerHeight) {
+          win.resizeTo(w, h);
         }
       }
       catch (e) {}
@@ -1448,7 +1453,7 @@ BetterAnnotations.PanelView = class {
 
   /** Line icons of the plugin (BetterAnnotations.Icons), in the current text color. */
   icon(kind) {
-    const map = { "filter": "funnel", "view-Doc": "funnel", "view-All": "funnel-plus", "view-Only": "funnel-one" };
+    const map = { "filter": "funnel", "view-Doc": "funnel", "view-All": "funnel-plus", "view-Every": "funnel-all", "view-Only": "funnel-one" };
     const name = map[kind] || (["keep", "describe", "edit", "chevron", "marker", "unfold-all", "fold-all"].includes(kind) ? kind : "tune");
     const size = name === "edit" ? 14 : name === "chevron" ? 8 : name === "marker" ? 12 : 16;
     return this.SB.Icons.make(this.doc, name, size);
@@ -1475,7 +1480,7 @@ BetterAnnotations.PanelView = class {
 
   /** Steps of the view button: “Only” needs Zotero's filter (profile per document, in the reader). */
   viewSteps(reader) {
-    return reader && this.SB.Profiles.enabled() ? ["Doc", "All", "Only"] : ["Doc", "All"];
+    return reader && this.SB.Profiles.enabled() ? ["Doc", "All", "Every", "Only"] : ["Doc", "All", "Every"];
   }
 
   viewState(reader) {
@@ -1483,7 +1488,8 @@ BetterAnnotations.PanelView = class {
     if (reader && SB.Profiles.enabled() && SB.Profiles.filterActive(reader)) {
       return "Only";
     }
-    return SB.setting("panelShowOthers") === true ? "All" : "Doc";
+    const v = SB.setting("panelShowOthers");
+    return v === "every" ? "Every" : v === true ? "All" : "Doc";
   }
 
   async setView(reader, next) {
@@ -1493,7 +1499,7 @@ BetterAnnotations.PanelView = class {
       if ((next === "Only") !== !!filtered && reader) {
         SB.Profiles.toggleFilter(reader);
       }
-      await SB.Store.setSetting("panelShowOthers", next === "All");
+      await SB.Store.setSetting("panelShowOthers", next === "Every" ? "every" : next === "All");
     }
     catch (e) {
       SB.logError(e);
@@ -1596,12 +1602,12 @@ BetterAnnotations.PanelView = class {
       "aria-haspopup": "menu",
       "aria-label": S("panelProfile") + ": " + profile.name,
     },
-    // “Profile: name · number”; the menu lists the names only
-    this.h("span", { class: "bac-p-menu-label", text: S("profilePrefix") }),
+    // Only the name and ⌄ (test.9): “Profile:” and the number stay in the accessible name and the tooltip
     this.h("span", { class: "bac-p-menu-name", text: profile.name }),
-    // “• ✎ n”: number of annotations with the icon of the color list
-    n === null ? null : SB.countLabel(this.doc, n),
     this.h("span", { class: "bac-p-caret" }, this.icon("chevron")));
+    if (n !== null) {
+      b.setAttribute("title", S("panelProfile") + ": " + profile.name + " (" + n + ")" + (source ? "\n" + source : ""));
+    }
     b.addEventListener("click", (e) => {
       e.preventDefault();
       this.openProfileMenu(b, profile.id, summary);
@@ -1761,192 +1767,52 @@ BetterAnnotations.PanelView = class {
         rows.push({ color, name: SB.listName(color, profile), n, hidden: !!entry, entry, foreign: !entry });
       }
     }
-    const editable = showDesc && !profile.preset && !!SB.Store.getProfile(profile.id);
     const clickable = !!reader && !BetterAnnotations.readerState(reader)?.readOnly;
+    const ctx = { reader, clickable, showDesc, toolColor };
     const listEl = this.h("div", { class: "bac-p-list", role: "list" });
-    let snapshot = null;
-    let subCounts = null;
+    const ownSubs = SB.Subs.enabled() && !profile.standard ? Panel.subCounts(target, profile) : new Map();
     for (const r of rows) {
-      const name = this.h("span", { class: "bac-p-name", text: r.name });
-      if (r.hidden) {
-        name.append(this.h("i", { text: " (" + S("statsHidden") + ")" }));
-      }
-      const content = [
-        this.h("span", { class: "bac-p-dot", style: "background:" + r.color }),
-        name,
-        this.h("span", { class: "bac-p-n" + (r.n ? "" : " bac-p-zero"), text: String(r.n) }),
-      ];
-      const description = r.entry ? SB.cleanDescription(r.entry.description) : "";
-      let tip = S("panelRowTip", { label: r.name, n: r.n }) + (r.foreign ? " (" + r.color + ")" : "");
-      if (description && !showDesc) {
-        tip = SB.tooltipText(tip, description);
-      }
-      let row;
-      if (clickable) {
-        // With a subcategory of the tool, its row is marked instead of the color
-        const toolSub = SB.Subs.toolFor(reader);
-        const active = toolColor === r.color && !(toolSub && toolSub.color === r.color && SB.Subs.node(r.entry, toolSub.id));
-        // A div, not a button: Firefox does not start drags on buttons
-        row = this.h("div", {
-          class: "bac-p-row bac-p-click" + (active ? " bac-p-active" : ""),
-          role: "button",
-          tabindex: "0",
-          draggable: "true",
-          "data-key": "row-" + r.color,
-          "aria-pressed": active ? "true" : "false",
-          title: tip + "\n" + S(active ? "panelClickHintOff" : "panelClickHint"),
-          on: {
-            keydown: (e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                row.click();
-              }
-            },
-            // Drag the color onto an annotation in the reader
-            dragstart: (e) => {
-              snapshot = null;
-              // The profile of this list: with “Profile per Document” the annotation moves there
-              if (!SB.Reader.startColorDrag(reader, r.color, e, r.name, profile.id)) {
-                e.preventDefault();
-                return;
-              }
-              e.dataTransfer.setData(SB.Reader.DRAG_TYPE, r.color);
-              e.dataTransfer.effectAllowed = "copy";
-              const ghost = this.dragGhost();
-              if (ghost) {
-                e.dataTransfer.setDragImage(ghost, 0, 0);
-                SB.Reader.moveGhostAt(e);
-                SB.setTimeout(() => ghost.remove(), 0);
-              }
-            },
-            dragend: () => SB.Reader.endColorDrag(),
-            // Selected annotations or selected text: take them before the reader loses the focus
-            mousedown: () => {
-              snapshot = SB.Reader.selectionSnapshot(reader);
-            },
-            click: () => {
-              const once = snapshot || SB.Reader.selectionSnapshot(reader); // keyboard: no mousedown
-              snapshot = null;
-              if (once) {
-                // Color the selection once; the tool is not changed
-                SB.Reader.colorSnapshot(reader, once, r.color, profile.id);
-              }
-              else {
-                // The color alone: a subcategory of the tool ends
-                const hadSub = !!SB.Subs.toolFor(reader);
-                SB.Subs.setTool(reader, null, null);
-                if (!(hadSub && toolColor === r.color)) {
-                  SB.Reader.pickToolColor(reader, r.color);
-                }
-                if (SB.Reader.activeToolColor(reader)) {
-                  Panel.armOneShot(reader, r.color);
-                }
-              }
-              SB.setTimeout(() => this.render(), 30);
-            },
-          },
-        }, content);
-      }
-      else {
-        row = this.h("div", { class: "bac-p-row", title: tip }, content);
-      }
-      const item = this.h("div", { role: "listitem", class: "bac-p-item" }, row);
-      const canEdit = editable && r.entry && profile.colors.some(c => c.id === r.entry.id);
-      if (canEdit) {
-        item.classList.add("bac-p-editable");
-        item.append(this.iconButtonEdit(r));
-      }
-      if (showDesc && r.entry && (description || this.reveal === r.entry.id)) {
-        // A click on the text selects the color like the rest of the row
-        item.append(this.descriptionField(profile, r.entry, description, canEdit, clickable ? () => row.click() : null));
-      }
-      listEl.append(item);
-      // Subcategories (phase 6): indented below the label; the triangle hides them
-      const nodes = SB.Subs.enabled() && r.entry && !profile.standard && !r.hidden ? SB.Subs.list(r.entry) : [];
-      if (nodes.length) {
-        subCounts = subCounts || Panel.subCounts(target, profile);
-        const closed = !SB.Subs.isOpen(r.entry);
-        const setClosed = (value) => {
-          SB.Subs.setOpen([r.entry.id], !value).catch(err => SB.logError(err));
-        };
-        item.classList.add("bac-p-hassubs");
-        const label = S("subToggle", { label: r.name });
-        item.append(this.h("button", {
-          class: "bac-p-toggle",
-          "data-key": "toggle-" + r.entry.id,
-          "aria-expanded": closed ? "false" : "true",
-          "aria-label": label,
-          title: label,
-          on: { click: (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setClosed(!closed);
-          } },
-        }, SB.Icons.make(this.doc, "chevron", 8)));
-        // Keyboard on the row, as in trees: → opens, ← closes
-        row.addEventListener("keydown", (e) => {
-          if ((e.key === "ArrowRight" && closed) || (e.key === "ArrowLeft" && !closed)) {
-            e.preventDefault();
-            setClosed(!closed);
-          }
-        });
-        if (!closed) {
-          for (const node of nodes) {
-            listEl.append(this.subItem(reader, profile, r, node, subCounts, clickable));
-          }
-        }
-      }
+      listEl.append(this.labelGroup(ctx, profile, r, { own: true, subCounts: ownSubs, every: true }));
     }
     const filtered = view === "Only";
     const others = [...summary.byProfile.keys()].filter(id => id !== profile.id && summary.byProfile.get(id));
     others.sort((a, b) => (a === null) - (b === null));
-    if (view === "All" && others.length) {
-      // Like the statistics: a heading per profile, the colors it uses
+    if ((view === "All" || view === "Every") && others.length) {
+      // Like the statistics: a heading per profile; step 2 the codes it uses, step 3 all its codes (test.9, T3)
+      const every = view === "Every";
       parts.push(this.groupHeading(profile.name, summary.byProfile.get(profile.id) || 0));
       parts.push(listEl);
+      const collapsed = new Set(SB.setting("panelCollapsedProfiles") || []);
       for (const id of others) {
         const other = SB.Profiles.profileOrNone(id);
-        parts.push(this.groupHeading(SB.Profiles.nameOrNone(id), summary.byProfile.get(id)));
+        const key = id === null ? "none" : id;
+        const closed = collapsed.has(key);
+        parts.push(this.groupHeading(SB.Profiles.nameOrNone(id), summary.byProfile.get(id), { key, closed }));
+        if (closed) {
+          continue;
+        }
         const list = this.h("div", { class: "bac-p-list", role: "list" });
         const counts = summary.colors.get(id) || new Map();
         const order = other.colors.map(c => c.color);
-        const colors = [...counts.keys()].sort((a, b) => {
+        let colors = [...counts.keys()];
+        if (every && id !== null && !other.standard) {
+          for (const e of SB.visibleColors(other)) {
+            if (!colors.includes(e.color)) {
+              colors.push(e.color);
+            }
+          }
+        }
+        colors = colors.sort((a, b) => {
           const ia = order.indexOf(a);
           const ib = order.indexOf(b);
-          return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || counts.get(b) - counts.get(a);
+          return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || (counts.get(b) || 0) - (counts.get(a) || 0);
         });
+        const subs = SB.Subs.enabled() && id !== null && !other.standard ? Panel.subCounts(target, other) : new Map();
         for (const color of colors) {
-          const name = SB.listName(color, other);
-          // Draggable like the rows of the document's profile (decision E11):
-          // the annotation gets the color and the profile of this list
-          const drag = clickable ? {
-            draggable: "true",
-            on: {
-              dragstart: (e) => {
-                if (!SB.Reader.startColorDrag(reader, color, e, name, id)) {
-                  e.preventDefault();
-                  return;
-                }
-                e.dataTransfer.setData(SB.Reader.DRAG_TYPE, color);
-                e.dataTransfer.effectAllowed = "copy";
-                const ghost = this.dragGhost();
-                if (ghost) {
-                  e.dataTransfer.setDragImage(ghost, 0, 0);
-                  SB.Reader.moveGhostAt(e);
-                  SB.setTimeout(() => ghost.remove(), 0);
-                }
-              },
-              dragend: () => SB.Reader.endColorDrag(),
-            },
-          } : {};
-          list.append(this.h("div", { role: "listitem", class: "bac-p-item" },
-            this.h("div", { class: "bac-p-row bac-p-other" + (clickable ? " bac-p-drag" : ""), ...drag,
-              title: S("panelRowTip", { label: name, n: counts.get(color) })
-              + (other.colors.some(c => c.color === color) || SB.stockName(color) ? "" : " (" + color + ")")
-              + (clickable ? "\n" + S("panelDragHint") : "") },
-            this.h("span", { class: "bac-p-dot", style: "background:" + color }),
-            this.h("span", { class: "bac-p-name", text: name }),
-            this.h("span", { class: "bac-p-n", text: String(counts.get(color)) }))));
+          const entry = other.colors.find(c => c.color === color) || null;
+          const r = { color, name: SB.listName(color, other), n: counts.get(color) || 0, hidden: false, entry, foreign: !entry };
+          // Draggable like the rows of the document's profile (decision E11): the annotation gets color, code and profile
+          list.append(this.labelGroup(ctx, other, r, { own: false, subCounts: subs, every }));
         }
         parts.push(list);
       }
@@ -1963,7 +1829,7 @@ BetterAnnotations.PanelView = class {
     }
     // Other profiles in one line below the total, as in the statistics
     // (not when their headings and colors are shown)
-    const othersText = view === "All" && others.length ? "" : SB.Profiles.othersText(summary, profile.id);
+    const othersText = (view === "All" || view === "Every") && others.length ? "" : SB.Profiles.othersText(summary, profile.id);
     if (othersText) {
       parts.push(this.h("div", { class: "bac-p-hint bac-p-others", text: othersText }));
     }
@@ -1993,7 +1859,6 @@ BetterAnnotations.PanelView = class {
     this.root.classList.add("bac-p-root", "bac-p-" + this.kind);
     this.root.classList.toggle("bac-p-subcols", !!this.root.querySelector(".bac-p-hassubs"));
     this.bleed();
-    this.fitBar();
     if (this.setSummary) {
       try {
         this.setSummary(S("sectionSummary", { n: total, profile: profile.name }));
@@ -2002,41 +1867,72 @@ BetterAnnotations.PanelView = class {
     }
   }
 
+  /** Drag a row onto an annotation or selected text: color, subcategory and profile of the row (E11). */
+  makeDraggable(el, reader, color, name, profileId, nodeId) {
+    const SB = this.SB;
+    el.setAttribute("draggable", "true");
+    el.addEventListener("dragstart", (e) => {
+      if (!SB.Reader.startColorDrag(reader, color, e, name, profileId, nodeId || undefined)) {
+        e.preventDefault();
+        return;
+      }
+      e.dataTransfer.setData(SB.Reader.DRAG_TYPE, color);
+      e.dataTransfer.effectAllowed = "copy";
+      const ghost = this.dragGhost();
+      if (ghost) {
+        e.dataTransfer.setDragImage(ghost, 0, 0);
+        SB.Reader.moveGhostAt(e);
+        SB.setTimeout(() => ghost.remove(), 0);
+      }
+    });
+    el.addEventListener("dragend", () => SB.Reader.endColorDrag());
+  }
+
+  /** Can the descriptions of this profile be edited here (own, stored, not a template)? */
+  canEditProfile(profile) {
+    return !!profile && !profile.preset && !profile.standard && !profile.none && !!this.SB.Store.getProfile(profile.id);
+  }
+
   /**
-   * Row of a subcategory below its label: a click chooses the color and the
-   * subcategory for the tool (or colors the selection once), dragging puts
-   * both on an annotation or selected text.
+   * A label with its subcategories as a small tree (test.9, T2 variant A):
+   * a bar in the color of level 2 runs from below the middle of the label's
+   * square down to its last subcategory; level 2 stands flush with the text
+   * of the label, level 3 is indented and has a bar of its own below the
+   * text of its parent. own: the profile of the document (rows choose the
+   * tool); other profiles only drag. every: also codes with 0.
    */
-  subItem(reader, profile, r, node, counts, clickable) {
+  labelGroup(ctx, profile, r, { own, subCounts, every }) {
     const SB = this.SB;
     const S = (k, a) => this.S(k, a);
-    const Subs = SB.Subs;
-    const n = Subs.total(counts, node);
-    const path = Subs.pathText(node, r.entry, true);
-    let tip = S("panelRowTip", { label: path, n });
-    if (node.description && SB.descriptionsOn()) {
-      tip = SB.tooltipText(tip, node.description);
+    const Panel = this.Panel;
+    const reader = ctx.reader;
+    const group = this.h("div", { class: "bac-p-tree", role: "none" });
+    const name = this.h("span", { class: "bac-p-name", text: r.name });
+    if (r.hidden) {
+      name.append(this.h("i", { text: " (" + S("statsHidden") + ")" }));
     }
-    // A bar in the shade of the subcategory (design system “Derived colors”) before its name
-    const subBar = this.h("span", { class: "bac-p-subbar" });
-    subBar.style.background = Subs.colorOf(r.entry, node);
     const content = [
-      subBar,
-      this.h("span", { class: "bac-p-name", text: node.label }),
-      this.h("span", { class: "bac-p-n" + (n ? "" : " bac-p-zero"), text: String(n) }),
+      this.h("span", { class: "bac-p-dot", style: "background:" + r.color }),
+      name,
+      this.h("span", { class: "bac-p-n" + (r.n ? "" : " bac-p-zero"), text: String(r.n) }),
     ];
+    const description = r.entry ? SB.cleanDescription(r.entry.description) : "";
+    let tip = S("panelRowTip", { label: r.name, n: r.n }) + (r.foreign ? " (" + r.color + ")" : "");
+    if (description && !ctx.showDesc) {
+      tip = SB.tooltipText(tip, description);
+    }
     let row;
-    if (clickable) {
-      const tool = Subs.toolFor(reader);
-      const active = !!tool && tool.id === node.id && SB.Reader.toolColor(reader) === r.color && !!SB.Reader.activeToolColor(reader);
+    if (ctx.clickable && own) {
+      // With a subcategory of the tool, its row is marked instead of the color
+      const toolSub = SB.Subs.toolFor(reader);
+      const active = ctx.toolColor === r.color && !(toolSub && toolSub.color === r.color && SB.Subs.node(r.entry, toolSub.id));
       let snapshot = null;
+      // A div, not a button: Firefox does not start drags on buttons
       row = this.h("div", {
-        class: "bac-p-row bac-p-sub bac-p-click" + (active ? " bac-p-active" : ""),
+        class: "bac-p-row bac-p-click" + (active ? " bac-p-active" : ""),
         role: "button",
         tabindex: "0",
-        draggable: "true",
-        "data-level": String(node.level),
-        "data-key": "sub-" + node.id,
+        "data-key": "row-" + r.color,
         "aria-pressed": active ? "true" : "false",
         title: tip + "\n" + S(active ? "panelClickHintOff" : "panelClickHint"),
         on: {
@@ -2046,21 +1942,151 @@ BetterAnnotations.PanelView = class {
               row.click();
             }
           },
-          dragstart: (e) => {
-            if (!SB.Reader.startColorDrag(reader, r.color, e, path, profile.id, node.id)) {
-              e.preventDefault();
-              return;
+          // Selected annotations or selected text: take them before the reader loses the focus
+          mousedown: () => {
+            snapshot = SB.Reader.selectionSnapshot(reader);
+          },
+          click: () => {
+            const once = snapshot || SB.Reader.selectionSnapshot(reader); // keyboard: no mousedown
+            snapshot = null;
+            if (once) {
+              // Color the selection once; the tool is not changed
+              SB.Reader.colorSnapshot(reader, once, r.color, profile.id);
             }
-            e.dataTransfer.setData(SB.Reader.DRAG_TYPE, r.color);
-            e.dataTransfer.effectAllowed = "copy";
-            const ghost = this.dragGhost();
-            if (ghost) {
-              e.dataTransfer.setDragImage(ghost, 0, 0);
-              SB.Reader.moveGhostAt(e);
-              SB.setTimeout(() => ghost.remove(), 0);
+            else {
+              // The color alone: a subcategory of the tool ends
+              const hadSub = !!SB.Subs.toolFor(reader);
+              SB.Subs.setTool(reader, null, null);
+              if (!(hadSub && ctx.toolColor === r.color)) {
+                SB.Reader.pickToolColor(reader, r.color);
+              }
+              if (SB.Reader.activeToolColor(reader)) {
+                Panel.armOneShot(reader, r.color);
+              }
+            }
+            SB.setTimeout(() => this.render(), 30);
+          },
+        },
+      }, content);
+      this.makeDraggable(row, reader, r.color, r.name, profile.id, null);
+    }
+    else {
+      row = this.h("div", {
+        class: "bac-p-row" + (own ? "" : " bac-p-other") + (ctx.clickable ? " bac-p-drag" : ""),
+        "data-key": "row-" + (own ? "" : (profile.id || "none") + "-") + r.color,
+        title: tip + (ctx.clickable ? "\n" + S("panelDragHint") : ""),
+      }, content);
+      if (ctx.clickable) {
+        this.makeDraggable(row, reader, r.color, r.name, profile.id, null);
+      }
+    }
+    const item = this.h("div", { role: "listitem", class: "bac-p-item" }, row);
+    group.append(item);
+    const canEdit = ctx.showDesc && this.canEditProfile(profile) && !!r.entry && profile.colors.some(c => c.id === r.entry.id);
+    if (canEdit) {
+      item.classList.add("bac-p-editable");
+      item.append(this.iconButtonEdit(r.entry, r.name));
+    }
+    if (ctx.showDesc && r.entry && (description || this.reveal === r.entry.id)) {
+      // A click on the text selects the color like the rest of the row
+      group.append(this.descriptionField(profile, r.entry, description, canEdit, ctx.clickable && own ? () => row.click() : null));
+    }
+    // Subcategories (phase 6): a tree below the label; the triangle hides them
+    let nodes = SB.Subs.enabled() && r.entry && !profile.standard && !r.hidden ? SB.Subs.list(r.entry) : [];
+    if (!every) {
+      nodes = nodes.filter(n => SB.Subs.total(subCounts, n) > 0);
+    }
+    if (!nodes.length) {
+      return group;
+    }
+    const closed = !SB.Subs.isOpen(r.entry);
+    const setClosed = (value) => {
+      SB.Subs.setOpen([r.entry.id], !value).catch(err => SB.logError(err));
+    };
+    item.classList.add("bac-p-hassubs");
+    const label = S("subToggle", { label: r.name });
+    item.append(this.h("button", {
+      class: "bac-p-toggle",
+      "data-key": "toggle-" + (own ? "" : (profile.id || "none") + "-") + r.entry.id,
+      "aria-expanded": closed ? "false" : "true",
+      "aria-label": label,
+      title: label,
+      on: { click: (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setClosed(!closed);
+      } },
+    }, SB.Icons.make(this.doc, "chevron", 8)));
+    // Keyboard on the row, as in trees: → opens, ← closes
+    row.setAttribute("tabindex", "0");
+    row.addEventListener("keydown", (e) => {
+      if ((e.key === "ArrowRight" && closed) || (e.key === "ArrowLeft" && !closed)) {
+        e.preventDefault();
+        setClosed(!closed);
+      }
+    });
+    if (closed) {
+      return group;
+    }
+    group.classList.add("bac-p-hastree");
+    group.style.setProperty("--bac-trunk", SB.Subs.levelColor(r.entry.color, 2));
+    let wrap = null;
+    for (const node of nodes) {
+      if (node.level === 2) {
+        wrap = this.h("div", { class: "bac-p-tree2", role: "none" });
+        wrap.style.setProperty("--bac-trunk", SB.Subs.levelColor(r.entry.color, 3));
+        group.append(wrap);
+      }
+      else if (wrap) {
+        wrap.classList.add("bac-p-hastree");
+      }
+      (wrap || group).append(...this.subItem(ctx, profile, r, node, subCounts, own));
+    }
+    return group;
+  }
+
+  /**
+   * Row of a subcategory in the tree of its label: a click chooses the color
+   * and the subcategory for the tool (or colors the selection once), dragging
+   * puts both on an annotation or selected text. Rows of other profiles only
+   * drag. Returns the row and, with descriptions shown, its description.
+   */
+  subItem(ctx, profile, r, node, counts, own) {
+    const SB = this.SB;
+    const S = (k, a) => this.S(k, a);
+    const Subs = SB.Subs;
+    const reader = ctx.reader;
+    const n = Subs.total(counts, node);
+    const path = Subs.pathText(node, r.entry, true);
+    let tip = S("panelRowTip", { label: path, n });
+    if (node.description && SB.descriptionsOn() && !ctx.showDesc) {
+      tip = SB.tooltipText(tip, node.description);
+    }
+    const content = [
+      this.h("span", { class: "bac-p-name", text: node.label }),
+      this.h("span", { class: "bac-p-n" + (n ? "" : " bac-p-zero"), text: String(n) }),
+    ];
+    const keyBase = (own ? "" : (profile.id || "none") + "-") + node.id;
+    let row;
+    if (ctx.clickable && own) {
+      const tool = Subs.toolFor(reader);
+      const active = !!tool && tool.id === node.id && SB.Reader.toolColor(reader) === r.color && !!SB.Reader.activeToolColor(reader);
+      let snapshot = null;
+      row = this.h("div", {
+        class: "bac-p-row bac-p-sub bac-p-click" + (active ? " bac-p-active" : ""),
+        role: "button",
+        tabindex: "0",
+        "data-level": String(node.level),
+        "data-key": "sub-" + keyBase,
+        "aria-pressed": active ? "true" : "false",
+        title: tip + "\n" + S(active ? "panelClickHintOff" : "panelClickHint"),
+        on: {
+          keydown: (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              row.click();
             }
           },
-          dragend: () => SB.Reader.endColorDrag(),
           mousedown: () => {
             snapshot = SB.Reader.selectionSnapshot(reader);
           },
@@ -2090,16 +2116,60 @@ BetterAnnotations.PanelView = class {
       }, content);
     }
     else {
-      row = this.h("div", { class: "bac-p-row bac-p-sub", "data-level": String(node.level), title: tip }, content);
+      row = this.h("div", {
+        class: "bac-p-row bac-p-sub" + (own ? "" : " bac-p-other") + (ctx.clickable ? " bac-p-drag" : ""),
+        "data-level": String(node.level),
+        "data-key": "sub-" + keyBase,
+        title: tip + (ctx.clickable ? "\n" + S("panelDragHint") : ""),
+      }, content);
     }
-    return this.h("div", { role: "listitem", class: "bac-p-item" }, row);
+    if (ctx.clickable) {
+      this.makeDraggable(row, reader, r.color, path, profile.id, node.id);
+    }
+    const item = this.h("div", { role: "listitem", class: "bac-p-item" }, row);
+    const out = [item];
+    // With descriptions shown every row has the pencil (test.9, 2.3)
+    const canEdit = ctx.showDesc && this.canEditProfile(profile);
+    if (canEdit) {
+      item.classList.add("bac-p-editable");
+      item.append(this.iconButtonEdit(node, node.label));
+    }
+    const description = SB.cleanDescription(node.description);
+    if (ctx.showDesc && (description || this.reveal === node.id)) {
+      const desc = this.descriptionField(profile, node, description, canEdit, ctx.clickable && own ? () => row.click() : null);
+      desc.classList.add("bac-p-desc-sub");
+      desc.setAttribute("data-level", String(node.level));
+      out.push(desc);
+    }
+    return out;
   }
 
-  /** Heading of a profile in a list: “Name • ✎ n”. */
-  groupHeading(name, n) {
-    return this.h("div", { class: "bac-p-group" },
+  /** Heading of a profile in a list: “Name • ✎ n”; with key a triangle folds the profile (test.9, T11). */
+  groupHeading(name, n, fold) {
+    const SB = this.SB;
+    const head = this.h("div", { class: "bac-p-group" },
       this.h("span", { class: "bac-p-group-name", text: name }),
-      this.SB.countLabel(this.doc, n));
+      SB.countLabel(this.doc, n));
+    if (!fold) {
+      return head;
+    }
+    const label = this.S(fold.closed ? "panelProfileOpen" : "panelProfileClose", { name });
+    const toggle = () => SB.Profiles.setCollapsed(fold.key, !fold.closed).catch(err => SB.logError(err));
+    head.classList.add("bac-p-group-fold");
+    head.setAttribute("role", "button");
+    head.setAttribute("tabindex", "0");
+    head.setAttribute("aria-expanded", fold.closed ? "false" : "true");
+    head.setAttribute("title", label);
+    head.setAttribute("data-key", "group-" + fold.key);
+    head.append(this.h("span", { class: "bac-p-group-caret", "aria-hidden": "true" }, SB.Icons.make(this.doc, "chevron", 8)));
+    head.addEventListener("click", toggle);
+    head.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " " || (e.key === "ArrowRight" && fold.closed) || (e.key === "ArrowLeft" && !fold.closed)) {
+        e.preventDefault();
+        toggle();
+      }
+    });
+    return head;
   }
 
   /**
@@ -2156,52 +2226,24 @@ BetterAnnotations.PanelView = class {
    * name shortens first (CSS, with “…”); if the profile button is still too
    * narrow, “Profile:” goes, then the number. Checked again on every resize.
    */
-  fitBar() {
-    const root = this.root;
-    const win = root.ownerDocument.defaultView;
-    if (!this._fitObserver && win && win.ResizeObserver) {
-      let last = -1;
-      this._fitObserver = new win.ResizeObserver(() => {
-        const w = Math.round(root.clientWidth);
-        if (w !== last) {
-          last = w;
-          this.fitBar();
-        }
-      });
-      this._fitObserver.observe(root);
-    }
-    const menu = root.querySelector(".bac-p-menu");
-    if (!menu) {
-      return;
-    }
-    menu.classList.remove("bac-p-tight", "bac-p-tighter");
-    const overflows = () => menu.scrollWidth > menu.clientWidth + 1;
-    if (overflows()) {
-      menu.classList.add("bac-p-tight");
-      if (overflows()) {
-        menu.classList.add("bac-p-tighter");
-      }
-    }
-  }
-
   /** Pencil next to a row: edit (or add) the description. Visible on hover and keyboard focus. */
-  iconButtonEdit(r) {
-    const label = this.S("panelEditDescriptionFor", { label: r.name });
+  iconButtonEdit(el, name) {
+    const label = this.S("panelEditDescriptionFor", { label: name });
     return this.h("button", {
       class: "bac-p-edit-btn",
-      "data-key": "edit-" + r.entry.id,
+      "data-key": "edit-" + el.id,
       title: label,
       "aria-label": label,
       on: {
         click: (e) => {
           e.preventDefault();
           // Only the pencil opens the field
-          this.unlocked = r.entry.id;
-          if (!this.SB.cleanDescription(r.entry.description)) {
-            this.reveal = r.entry.id;
+          this.unlocked = el.id;
+          if (!this.SB.cleanDescription(el.description)) {
+            this.reveal = el.id;
           }
           this._render();
-          const area = this.focusKey("desc-" + r.entry.id);
+          const area = this.focusKey("desc-" + el.id);
           if (area && area.setSelectionRange) {
             area.setSelectionRange(area.value.length, area.value.length);
           }
@@ -2237,7 +2279,7 @@ BetterAnnotations.PanelView = class {
       rows: "1",
       maxlength: String(SB.MAX_DESCRIPTION),
       placeholder: S("btnAddDescription"),
-      "aria-label": S("ariaDescription", { label: entry.label.trim() || entry.color }),
+      "aria-label": S("ariaDescription", { label: String(entry.label || "").trim() || entry.color || "" }),
       spellcheck: "true",
     });
     area.value = description;
@@ -2279,7 +2321,13 @@ BetterAnnotations.PanelView = class {
         try {
           const stored = SB.Store.getProfile(profile.id);
           const copy = stored && !SB.Store.isPreset(profile.id) ? JSON.parse(JSON.stringify(stored)) : null;
-          const target = copy && copy.colors.find(c => c.id === entry.id);
+          // A label or a subcategory of level 2 or 3, found by its ID
+          let target = copy && copy.colors.find(c => c.id === entry.id);
+          for (const c of (copy && !target ? copy.colors : [])) {
+            for (const s2 of c.subs || []) {
+              target = target || (s2.id === entry.id ? s2 : (s2.subs || []).find(t => t.id === entry.id));
+            }
+          }
           if (target) {
             target.description = value;
             await SB.Store.saveProfile(copy); // all views update through the store
@@ -2308,7 +2356,7 @@ ${this.SB.accentCSS(".bac-p-root")}
 /* The section takes the width Zotero gives it and adds nothing to the least
    width of the pane: otherwise a long profile name keeps the pane from getting
    narrower, and the buttons slip under the side navigation */
-.bac-p-section { contain: inline-size; }
+.bac-p-root { contain: inline-size; min-width: 0; }
 /* Bar with profile and buttons, a line below it (as in the statistics) */
 .bac-p-bar { display: flex; align-items: center; gap: 2px; margin: 0 0 6px; padding-bottom: 5px; }
 /* Separate window and own area: the bar stays at the top, only the list scrolls below it */
@@ -2316,14 +2364,13 @@ ${this.SB.accentCSS(".bac-p-root")}
   margin-top: calc(-1 * var(--bac-pad-top, 0px)); padding-top: var(--bac-pad-top, 0px); background: var(--bac-p-bg, Canvas);
   box-shadow: calc(-1 * var(--bac-bleed-l, 0px)) 0 0 var(--bac-p-bg, Canvas), var(--bac-bleed-r, 0px) 0 0 var(--bac-p-bg, Canvas); }
 .bac-p-bar > .bac-p-icon { flex: none; }
+.bac-p-bar { min-width: 0; }
+/* The name is shortened with “…” down to about 3 em; the buttons always stay */
 .bac-p-menu { appearance: none; flex: 1 1 auto; min-width: 3em; box-sizing: border-box; cursor: default; user-select: none; display: flex; align-items: center; gap: 4px; height: 24px; margin: 0 4px 0 0;
   padding: 0 7px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; text-align: start; overflow: hidden; }
 
-.bac-p-menu-label { flex: none; color: var(--fill-secondary, GrayText); }
-.bac-p-menu-name { min-width: 1.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Very narrow pane (fitBar): first without “Profile:”, then without the number */
-.bac-p-tight .bac-p-menu-label, .bac-p-tighter .bac-count { display: none; }
-.bac-p-caret { display: flex; align-items: center; color: var(--fill-secondary, GrayText); }
+.bac-p-menu-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bac-p-caret { flex: none; display: flex; align-items: center; color: var(--fill-secondary, GrayText); }
 .bac-p-menu:hover, .bac-p-icon:hover, .bac-p-edit-btn:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 .bac-p-menu:active, .bac-p-icon:active, .bac-p-edit-btn:active, .bac-p-menu[open] { background: var(--fill-quarternary, rgba(127,127,127,.25)); }
 .bac-p-icon { appearance: none; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 24px;
@@ -2344,10 +2391,28 @@ ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-click { cursor: default; user-select: none; -moz-user-select: none; }
 .bac-p-ghost { position: fixed; top: -10px; left: -10px; width: 1px; height: 1px; pointer-events: none; }
 .bac-p-row.bac-p-active { background: color-mix(in srgb, var(--bac-hl) 14%, transparent); border-color: color-mix(in srgb, var(--bac-hl) 45%, transparent); }
-/* Subcategories: indented below their label, a triangle at the end of the label row hides them */
-.bac-p-sub { grid-template-columns: 3px minmax(0, 1fr) auto; padding-inline-start: 26px; font-size: calc(12px * var(--bac-fs, 1)); }
-.bac-p-sub[data-level="3"] { padding-inline-start: 40px; }
-.bac-p-subbar { align-self: stretch; min-height: calc(14px * var(--bac-fs, 1)); border-radius: 1.5px; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
+/* Subcategories as a tree (test.9, T2 variant A): level 2 flush with the text of the label (7 + 12 + 8 px),
+   level 3 indented by 12 px. A bar of 3 px in the color of level 2 runs from below the middle of the label's
+   square to the last subcategory of the label; level 3 has its own bar below the text of its parent. */
+.bac-p-root { --bac-p-lh: calc(18px * var(--bac-fs, 1)); }
+.bac-p-row { line-height: var(--bac-p-lh); }
+.bac-p-tree, .bac-p-tree2 { position: relative; display: flex; flex-direction: column; gap: 1px; }
+.bac-p-hastree::before { content: ""; position: absolute; z-index: 1; width: 3px; border-radius: 1.5px; pointer-events: none;
+  background: var(--bac-trunk); box-shadow: inset 0 0 0 1px ${UI.swatchLine}; bottom: 4px; }
+.bac-p-tree.bac-p-hastree::before { inset-inline-start: 11.5px; top: calc(4px + var(--bac-p-lh) / 2 + 8px); }
+.bac-p-tree2.bac-p-hastree::before { inset-inline-start: 27px; top: calc(var(--bac-p-lh) + 10px); }
+.bac-p-sub { grid-template-columns: minmax(0, 1fr) auto; padding-inline-start: 26px; font-size: calc(12px * var(--bac-fs, 1)); }
+.bac-p-sub[data-level="3"] { padding-inline-start: 38px; }
+.bac-p-desc.bac-p-desc-sub { width: calc(100% - 27px); margin-inline-start: 27px; }
+.bac-p-desc.bac-p-desc-sub[data-level="3"] { width: calc(100% - 39px); margin-inline-start: 39px; }
+/* Heading of another profile with a triangle: folds its labels (Enter, Space, ←, →) */
+.bac-p-group-fold { cursor: default; user-select: none; border-radius: 5px; }
+.bac-p-group-fold:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
+.bac-p-group-fold:focus-visible { outline: var(--width-focus-border, 2px) solid ${UI.accent}; outline-offset: -1px; }
+.bac-p-group-caret { display: inline-flex; align-items: center; margin-inline-start: auto; padding-inline-start: 6px; }
+.bac-p-group-caret > svg { transition: transform .12s; }
+.bac-p-group-fold[aria-expanded="false"] .bac-p-group-caret > svg { transform: rotate(-90deg); }
+.bac-p-root:dir(rtl) .bac-p-group-fold[aria-expanded="false"] .bac-p-group-caret > svg { transform: rotate(90deg); }
 /* A column for the triangles: all numbers stay in line (also the total) */
 .bac-p-subcols .bac-p-row { padding-inline-end: 26px; }
 .bac-p-toggle { appearance: none; position: absolute; top: 1px; right: 1px; display: inline-flex; align-items: center; justify-content: center;
@@ -2357,7 +2422,7 @@ ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-toggle > svg { transition: transform .12s; }
 .bac-p-toggle[aria-expanded="false"] > svg { transform: rotate(-90deg); }
 .bac-p-root:dir(rtl) .bac-p-toggle[aria-expanded="false"] > svg { transform: rotate(90deg); }
-.bac-p-hassubs .bac-p-edit-btn { right: 25px; }
+.bac-p-hassubs .bac-p-edit-btn, .bac-p-subcols .bac-p-edit-btn { right: 25px; }
 .bac-p-dot { width: 12px; height: 12px; border-radius: 3px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
 .bac-p-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bac-p-name i { color: var(--fill-secondary, GrayText); }

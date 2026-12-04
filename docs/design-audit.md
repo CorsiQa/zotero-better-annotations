@@ -46,3 +46,5 @@ None known.
 | Unsaved changes | Orange dot and orange status text | Dot in Zotero's accent, status text in the text color | Unsaved changes (kit 1.5.0) |
 | Tabs of the settings | 12 px cover below the tabs without an edge, content showed beside its rounded corners | Head zone with a line at its lower edge while content lies below it | Page layout (kit 1.5.0) |
 | Active icon buttons (filter, descriptions, keep color), chosen entry in the list at the popup, icon of the tool's subcategory | Gray icon or gray highlight | Icon or highlight in the accent of the plugin, hover gray | Color rules inside Zotero (2026-12-04) |
+| Statistics of the toolbar button | Resize grip in the lower right corner; size fields in the card | Left, right and bottom edges resize, no grip; size fields in the block “Advanced” | Resizable popovers (2026-12-04) |
+| Subcategories in the item pane, the window and the statistics | Small bars before the names, level 2 indented | Tree with bars below the squares, level 2 flush with the label's text | Lists with levels, outside the settings (2026-12-04) |

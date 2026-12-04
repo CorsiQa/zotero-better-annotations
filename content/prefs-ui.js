@@ -311,6 +311,52 @@ BetterAnnotations.PaneController = class {
       }
     }
     this.snapshot = this.serialize(this.draft);
+    this.baseClone = this.clone(this.draft);
+  }
+
+  /**
+   * A description was edited in the item pane or the separate window while
+   * this page has a draft of the same profile with unsaved changes (roadmap
+   * test.9, 2.3): the draft takes over the new descriptions by ID, so that
+   * saving the draft keeps them. Other changes of the draft stay.
+   */
+  mergeDescriptions() {
+    const stored = this.Store.getProfile(this.baseId);
+    if (!stored || !this.baseClone) {
+      return false;
+    }
+    const desc = x => this.SB.cleanDescription(x && x.description);
+    const all = (colors) => {
+      const map = new Map();
+      for (const c of colors || []) {
+        map.set(c.id, c);
+        for (const s2 of c.subs || []) {
+          map.set(s2.id, s2);
+          for (const t of s2.subs || []) {
+            map.set(t.id, t);
+          }
+        }
+      }
+      return map;
+    };
+    const now = all(stored.colors);
+    const base = all(this.baseClone.colors);
+    const draft = all(this.draft.colors);
+    let changed = false;
+    for (const [id, el] of now) {
+      const b = base.get(id);
+      if (b && desc(b) !== desc(el)) {
+        b.description = desc(el);
+        if (draft.has(id)) {
+          draft.get(id).description = desc(el);
+        }
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.snapshot = this.serialize(this.baseClone);
+    }
+    return changed;
   }
 
   serialize(d) {
@@ -1366,6 +1412,14 @@ BetterAnnotations.PaneController = class {
       }
       this.refreshResets();
       }
+    // A description was edited elsewhere with a draft pending here: the draft takes it over
+    if (what === "profiles" && this.isDirty() && this.mergeDescriptions()) {
+      if (this.listEl) {
+        this.renderList();
+        this.updateDirty();
+      }
+      return;
+    }
     // A description was edited elsewhere (separate window): take it over if nothing is pending here
     if (what === "profiles" && !this.isDirty() && this.Store.getProfile(this.baseId)
       && this.serialize(this.Store.getProfile(this.baseId)) !== this.snapshot) {
