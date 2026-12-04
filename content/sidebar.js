@@ -80,6 +80,10 @@ BetterAnnotations.Sidebar = {
           doc.removeEventListener("scroll", rec.scroll, true);
           doc.removeEventListener("keydown", rec.down, true);
         }
+        doc._bacSidebar?.follow?.stop();
+        doc._bacSidebar?.selectorObserver?.disconnect();
+        doc.querySelector(".bac-selector-strip")?.remove();
+        doc.querySelector(".selector[data-bac-folded]")?.removeAttribute("data-bac-folded");
         doc._bacSidebar = null;
         for (const el of doc.querySelectorAll("#bac-sidebar-style, .bac-side-tools, .bac-preview")) {
           el.remove();
@@ -132,6 +136,18 @@ BetterAnnotations.Sidebar = {
    no gap, as between the view buttons on the left, and none before the search (it has its own padding) */
 .sidebar-toolbar .bac-side-tools { display: flex; margin-inline-start: auto; }
 .sidebar-toolbar .bac-side-tools[hidden] { display: none; }
+.sidebar-toolbar .bac-side-tools > [hidden] { display: none !important; }
+/* Colors and tags at the bottom: a strip above them folds them (test.9, 3.4) */
+.bac-selector-strip { -moz-appearance: none; appearance: none; display: flex; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; height: 10px; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3));
+  background: transparent; color: var(--fill-secondary, GrayText); cursor: default; flex: none; }
+.bac-selector-strip:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
+.bac-selector-strip:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: -2px; }
+.bac-selector-strip > svg { transition: transform .12s; }
+.bac-selector-strip[data-bac-folded] > svg { transform: rotate(180deg); }
+.bac-selector-dot { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--bac-hl, ${UI.accent}); }
+.bac-selector-strip[data-bac-filter] > .bac-selector-dot { display: block; }
+.selector[data-bac-folded] { display: none !important; }
 #sidebarContainer .sidebar-toolbar > .bac-side-tools + .end { margin-left: 0; margin-right: 0; }
 /* Preview of a whole annotation (dwell on an annotation in the sidebar) */
 .bac-preview { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; width: max-content; max-width: 360px;
@@ -142,8 +158,12 @@ BetterAnnotations.Sidebar = {
 .bac-preview-dot { flex: none; width: 10px; height: 10px; border-radius: 3.5px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
 .bac-preview-path { min-width: 0; font-weight: 400; overflow-wrap: anywhere; }
 .bac-preview-page { margin-inline-start: auto; font-weight: 400; color: var(--fill-secondary, GrayText); }
+/* Text, comment and tags flush with the text of the head (10 px square + 6 px); the color bar starts below the
+   middle of the square and runs down along the text (test.9, 3.1) */
 .bac-preview-text { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 14; overflow: hidden;
-  padding-inline-start: 8px; border-inline-start: 2px solid var(--bac-preview-color, GrayText); }
+  margin-inline-start: 16px; }
+.bac-preview-bar { position: absolute; inset-inline-start: 14px; width: 2px; border-radius: 1px; background: var(--bac-preview-color, GrayText); }
+.bac-preview-row { margin-inline-start: 16px; }
 /* Comment and tags: each below a line, with the icon of the sidebar buttons in front (as in Zotero's card: text, line, comment) */
 .bac-preview-row { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); }
 .bac-preview-row > svg { flex: none; margin-top: 1px; color: var(--fill-secondary, GrayText); }
@@ -220,6 +240,7 @@ BetterAnnotations.Sidebar = {
       box.append(
         make("sidebarHideComments", "comment-off", S("sideHideComments")),
         make("sidebarHideTags", "tag-off", S("sideHideTags")),
+        make("sidebarFollow", "follow", S("sideFollow")),
       );
       bar.insertBefore(box, end);
       const rec = doc._bacSidebar;
@@ -240,6 +261,21 @@ BetterAnnotations.Sidebar = {
     if (box.hidden === shown) {
       box.hidden = !shown;
     }
+    this.updateSelectorFold(doc);
+    // Follow the PDF: only with its option (Appearance → Annotations); EPUB and snapshots have no pages to follow
+    const follow = box.querySelector('button[data-bac-key="sidebarFollow"]');
+    if (follow) {
+      follow.hidden = SB.setting("sidebarFollowButton") !== true;
+      const pdf = this.isPDF(doc._bacSidebar && doc._bacSidebar.reader);
+      follow.disabled = !pdf;
+      const tip = pdf ? S("sideFollow") : S("sideFollow") + "\n" + S("sideFollowNoPDF");
+      if (follow.getAttribute("title") !== tip) {
+        follow.setAttribute("title", tip);
+      }
+      if (pdf && !follow.hidden) {
+        this.attachFollow(doc);
+      }
+    }
     for (const btn of box.querySelectorAll("button[data-bac-key]")) {
       const on = SB.setting(btn.dataset.bacKey) === true;
       if (btn.getAttribute("aria-pressed") !== String(on)) {
@@ -248,6 +284,191 @@ BetterAnnotations.Sidebar = {
       // Zotero marks a pressed toolbar button with .active
       btn.classList.toggle("active", on);
     }
+  },
+
+  /**
+   * The area with colors and tags at the bottom of the sidebar (Zotero's
+   * .selector) folds to a strip (test.9, 3.4): a button above it folds it;
+   * folded, the strip has an arrow and the tooltip “Show Tags”, and a dot in
+   * the accent color while a color or tag filters the list. The state is
+   * kept for all documents.
+   */
+  updateSelectorFold(doc) {
+    const SB = this.SB;
+    const S = (k, a) => SB.S(k, a);
+    const selector = doc.querySelector("#sidebarContainer .selector, .sidebar .selector");
+    let strip = doc.querySelector(".bac-selector-strip");
+    if (!selector) {
+      strip?.remove();
+      return;
+    }
+    if (!strip) {
+      strip = doc.createElement("button");
+      strip.className = "bac-selector-strip";
+      strip.append(SB.Icons.make(doc, "chevron", 8), doc.createElement("span"));
+      strip.lastChild.className = "bac-selector-dot";
+      strip.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        SB.Store.setSetting("sidebarTagsFolded", SB.setting("sidebarTagsFolded") !== true).catch(err => SB.logError(err));
+      });
+    }
+    if (strip.nextElementSibling !== selector) {
+      selector.before(strip);
+    }
+    const folded = SB.setting("sidebarTagsFolded") === true;
+    selector.toggleAttribute("data-bac-folded", folded);
+    strip.toggleAttribute("data-bac-folded", folded);
+    const label = S(folded ? "sideTagsShow" : "sideTagsHide");
+    if (strip.getAttribute("title") !== label) {
+      strip.setAttribute("title", label);
+      strip.setAttribute("aria-label", label);
+    }
+    strip.setAttribute("aria-expanded", folded ? "false" : "true");
+    // A filter of the list (chosen color or tag) must not stay unnoticed while the area is folded
+    const active = !!selector.querySelector(".selected, [aria-pressed='true'], [aria-checked='true']");
+    strip.toggleAttribute("data-bac-filter", folded && active);
+    const rec = doc._bacSidebar;
+    if (rec && !rec.selectorObserver) {
+      let frame = 0;
+      rec.selectorObserver = new doc.defaultView.MutationObserver(() => {
+        if (!frame) {
+          frame = doc.defaultView.requestAnimationFrame(() => {
+            frame = 0;
+            this._safe(() => this.updateSelectorFold(doc));
+          });
+        }
+      });
+      const root = doc.getElementById("sidebarContainer") || doc.body;
+      rec.selectorObserver.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "aria-pressed"] });
+    }
+  },
+
+  /** Is the reader showing a PDF (not an EPUB or a snapshot)? */
+  isPDF(reader) {
+    try {
+      const type = reader && (reader.type || reader._type || (reader._internalReader && reader._internalReader._type));
+      if (type) {
+        return type === "pdf";
+      }
+      const view = reader && reader._internalReader && reader._internalReader._primaryView;
+      return !!(view && view._iframeWindow && view._iframeWindow.PDFViewerApplication);
+    }
+    catch (e) {
+      return false;
+    }
+  },
+
+  /**
+   * The list of annotations follows the PDF (test.9, T7): while the document
+   * scrolls, the annotation nearest to a line in the upper third of the
+   * visible part is found, and the list scrolls so that its card stands at
+   * the same height (as far as the list can scroll). Paused while the
+   * pointer is over the list; the next scroll of the PDF goes on. A click on
+   * an annotation therefore never makes the list jump back.
+   */
+  attachFollow(doc) {
+    const rec = doc._bacSidebar;
+    const reader = rec && rec.reader;
+    const view = reader && reader._internalReader && reader._internalReader._primaryView;
+    const pwin = view && view._iframeWindow;
+    const container = pwin && pwin.document && pwin.document.getElementById("viewerContainer");
+    if (!container || (rec.follow && rec.follow.container === container)) {
+      return;
+    }
+    if (rec.follow) {
+      rec.follow.stop();
+    }
+    const SB = this.SB;
+    const win = doc.defaultView;
+    let frame = 0;
+    let hovering = false;
+    const list = () => doc.getElementById("annotationsView");
+    const scrollerOf = (el) => {
+      for (let n = el && el.parentElement; n; n = n.parentElement) {
+        const st = win.getComputedStyle(n);
+        if (/(auto|scroll)/.test(st.overflowY) && n.scrollHeight > n.clientHeight) {
+          return n;
+        }
+      }
+      return null;
+    };
+    const update = () => {
+      frame = 0;
+      if (SB.setting("sidebarFollow") !== true || SB.setting("sidebarFollowButton") !== true || hovering) {
+        return;
+      }
+      const v = list();
+      if (!v || v.classList.contains("hidden")) {
+        return;
+      }
+      const T = container.scrollTop;
+      const H = container.clientHeight;
+      const line = T + H / 3;
+      let best = null;
+      let bestD = Infinity;
+      for (const a of Array.from(view._annotations || [])) {
+        if (!a || !a.position) {
+          continue;
+        }
+        let r;
+        try {
+          r = view.getPositionBoundingViewRect(a.position);
+        }
+        catch (e) {
+          continue;
+        }
+        if (!r || !(r[3] > T && r[1] < T + H)) {
+          continue;
+        }
+        const d = Math.abs(r[1] - line);
+        if (d < bestD) {
+          bestD = d;
+          best = { id: a.id, top: r[1] };
+        }
+      }
+      if (!best) {
+        return;
+      }
+      const card = doc.querySelector(`[data-sidebar-annotation-id="${win.CSS.escape(best.id)}"]`);
+      const scroller = scrollerOf(card);
+      if (!card || !scroller) {
+        return;
+      }
+      // Height of the annotation in the reader's window: the frame of the PDF, the container, its place in it
+      const frameEl = pwin.frameElement;
+      const y = (frameEl ? frameEl.getBoundingClientRect().top : 0) + container.getBoundingClientRect().top + (best.top - T);
+      const delta = card.getBoundingClientRect().top - y;
+      if (Math.abs(delta) > 1) {
+        scroller.scrollTop += delta;
+      }
+    };
+    const onScroll = () => {
+      if (!frame) {
+        frame = win.requestAnimationFrame(() => this._safe(update));
+      }
+    };
+    const enter = () => {
+      hovering = true;
+    };
+    const leave = () => {
+      hovering = false;
+    };
+    const sidebar = doc.getElementById("sidebarContainer") || doc.body;
+    container.addEventListener("scroll", onScroll, { passive: true });
+    sidebar.addEventListener("mouseenter", enter);
+    sidebar.addEventListener("mouseleave", leave);
+    rec.follow = {
+      container,
+      stop: () => {
+        try {
+          container.removeEventListener("scroll", onScroll);
+          sidebar.removeEventListener("mouseenter", enter);
+          sidebar.removeEventListener("mouseleave", leave);
+        }
+        catch (e) {}
+      },
+    };
   },
 
   // -------------------------------------------------------------------
@@ -429,6 +650,20 @@ BetterAnnotations.Sidebar = {
       row("tag", "bac-preview-tags", shown.join(", "), SB.S("sidePreviewTags"));
     }
     doc.body.append(tip);
+    // The color bar: from below the square of the head to the end of the text
+    const textEl = tip.querySelector(".bac-preview-text");
+    if (textEl && color) {
+      const tr0 = tip.getBoundingClientRect();
+      const top0 = dot.getBoundingClientRect().bottom - tr0.top - (tip.clientTop || 0) + 2;
+      const bottom0 = textEl.getBoundingClientRect().bottom - tr0.top - (tip.clientTop || 0);
+      if (bottom0 > top0) {
+        const bar = doc.createElement("span");
+        bar.className = "bac-preview-bar";
+        bar.style.top = Math.round(top0) + "px";
+        bar.style.height = Math.round(bottom0 - top0) + "px";
+        tip.append(bar);
+      }
+    }
     // Beside the sidebar, at the height of the annotation, inside the window
     const win = doc.defaultView;
     const r = el.getBoundingClientRect();

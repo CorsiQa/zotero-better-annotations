@@ -91,6 +91,11 @@ var BetterAnnotations = {
     sidebarPreview: { def: true, type: "bool" },
     sidebarHideComments: { def: false, type: "bool" },
     sidebarHideTags: { def: false, type: "bool" },
+    // The list of annotations follows the scrolling of the PDF (test.9, T7): the button and its state, both off at first
+    sidebarFollowButton: { def: false, type: "bool" },
+    sidebarFollow: { def: false, type: "bool", view: true },
+    // The area with colors and tags at the bottom of the reader's sidebar folded to a strip (test.9, 3.4)
+    sidebarTagsFolded: { def: false, type: "bool", view: true },
     sidebarButtons: { def: true, type: "bool" },
     // A click on an annotation scrolls only when it is out of view, along the reading direction
     scrollIfNeeded: { def: true, type: "bool" },
@@ -869,7 +874,7 @@ BetterAnnotations.Icons = {
    * Icons for the toolbars of Zotero's reader, drawn like its 20 px icons
    * (zotero/reader res/icons/20): lines 1.25 px wide in a grid of 20 units.
    */
-  GRID20: new Set(["bars", "comment-off", "tag-off"]),
+  GRID20: new Set(["bars", "comment-off", "tag-off", "follow"]),
   _maskId: 0,
 
   /**
@@ -986,6 +991,10 @@ BetterAnnotations.Icons = {
         break;
       case "chevron":
         line("M1 2.75 4 5.75 7 2.75");
+        break;
+      case "follow":
+        // Follow the document (sidebar of the reader): two scroll tracks that move down together, linked
+        line("M6 3.5v12M14 3.5v12M3.75 13.25 6 15.5l2.25-2.25M11.75 13.25 14 15.5l2.25-2.25M8.5 8.5h3");
         break;
       case "comment-off":
       case "tag-off": {

@@ -364,7 +364,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     this.annotationsBox = this.h("div");
     const annotations = this.card(S("secAnnotationsView"), S("infoAnnotationsCard"), S("cardAnnotationsView"), this.annotationsBox);
     this.withReset(annotations, ["sidebarLines", "sidebarExpandSelected", "sidebarOutlineSelected", "sidebarPreview", "sidebarHideComments", "sidebarHideTags",
-      "sidebarButtons", "scrollIfNeeded", "hideProfileTags", "profileTagColor"]);
+      "sidebarButtons", "scrollIfNeeded", "sidebarFollowButton", "hideProfileTags", "profileTagColor"]);
 
     panel.append(popup, menu, toolbar, section, annotations);
     this.renderToolbarCard();
@@ -483,7 +483,10 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     const scrolling = this.subsection([S("subScrolling"), S("infoScrolling")],
       this.h("div", { class: "bac-checks" },
         this.check("scrollIfNeeded", "optScrollIfNeeded"),
-        this.hint(S("hintScrollIfNeeded"))),
+        this.hint(S("hintScrollIfNeeded")),
+        // Button that lets the list follow the PDF (test.9, T7)
+        this.check("sidebarFollowButton", "optSidebarFollowButton"),
+        this.hint(S("hintSidebarFollow"))),
     );
     const profileTags = this.subsection([S("subProfileTags"), S("infoAnnotationsView")], P.enabled()
       ? this.h("div", { class: "bac-checks" },

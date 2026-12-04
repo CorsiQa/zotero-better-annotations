@@ -1438,48 +1438,101 @@ BetterAnnotations.Reader = {
     this.hideTip();
     const win = doc.defaultView;
     this.ensureReaderStyle(doc);
+    // A transparent frame around the list bridges the gap to the popup, so the pointer never leaves both
+    const wrap = doc.createElement("div");
+    wrap.className = "bac-sublist-wrap";
     const list = doc.createElement("div");
     list.className = "bac-sublist";
     list.setAttribute("role", "menu");
     list.setAttribute("aria-label", SB.S("subListLabel", { label: entry.label.trim() }));
-    const head = doc.createElement("div");
+    wrap.append(list);
+    // Surface, frame, radius and shadow exactly as the popup itself draws them (Zotero's reader stylesheet)
+    try {
+      const cs = win.getComputedStyle(popup);
+      for (const p of ["background-color", "background-image", "border-top-width", "border-top-style", "border-top-color",
+        "border-right-width", "border-right-style", "border-right-color", "border-bottom-width", "border-bottom-style",
+        "border-bottom-color", "border-left-width", "border-left-style", "border-left-color", "border-radius", "box-shadow", "color"]) {
+        const v = cs.getPropertyValue(p);
+        if (v) {
+          list.style.setProperty(p, v);
+        }
+      }
+    }
+    catch (e) {}
+    const current = () => {
+      // Zotero may draw the popup again: then the button of the same color is a new element
+      if (!button.isConnected && popup.isConnected) {
+        button = popup.querySelector(`[data-bac-color="${entry.color}"]`) || button;
+      }
+      return button;
+    };
+    const choose = (nodeId) => {
+      const state = this._popupState.get(popup);
+      if (nodeId === null) {
+        const b = current();
+        this.closeSubList();
+        b.click();
+        return;
+      }
+      this.closeSubList();
+      if (state && state.params && state.params.annotation) {
+        this.createAnnotation(state.reader, state.params.annotation, entry.color, undefined, nodeId);
+      }
+    };
+    // The heading chooses the color without a subcategory; its square looks like the color buttons of the popup
+    const head = doc.createElement("button");
     head.className = "bac-sublist-head";
-    const dot = doc.createElement("span");
-    dot.className = "bac-tip-dot";
-    dot.style.background = entry.color;
+    head.setAttribute("role", "menuitem");
+    head.setAttribute("tabindex", "-1");
+    const swatch = current().querySelector("svg");
+    const dot = swatch ? swatch.cloneNode(true) : doc.createElement("span");
+    if (!swatch) {
+      dot.className = "bac-tip-dot";
+      dot.style.background = entry.color;
+    }
+    dot.classList.add("bac-sublist-swatch");
     const name = doc.createElement("span");
     name.textContent = entry.label.trim();
     head.append(dot, name);
-    if (entry.description && SB.descriptionsOn()) {
-      head.setAttribute("title", SB.tooltipText(entry.label, entry.description));
-    }
+    head.setAttribute("title", SB.tooltipText(entry.label + "\n" + SB.S("subListHeadTip"), SB.descriptionsOn() ? entry.description : ""));
     list.append(head);
-    const rows = [];
-    for (const node of Subs.list(entry)) {
+    const rows = [head];
+    const nodes = Subs.list(entry);
+    for (const node of nodes) {
       const row = doc.createElement("button");
       row.className = "bac-sublist-row";
       row.setAttribute("role", "menuitem");
       row.setAttribute("tabindex", "-1");
       row.setAttribute("data-level", String(node.level));
-      const bar = doc.createElement("span");
-      bar.className = "bac-sublist-bar";
-      bar.style.background = Subs.colorOf(entry, node);
+      row.setAttribute("data-id", node.id);
       const text = doc.createElement("span");
       text.textContent = node.label;
-      row.append(bar, text);
-      const tip = SB.tooltipText(Subs.pathText(node, entry, true), node.description);
-      row.setAttribute("title", tip);
-      row.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const state = this._popupState.get(popup);
-        this.closeSubList();
-        if (state && state.params && state.params.annotation) {
-          this.createAnnotation(state.reader, state.params.annotation, entry.color, undefined, node.id);
-        }
-      });
+      row.append(text);
+      row.setAttribute("title", SB.tooltipText(Subs.pathText(node, entry, true), node.description));
       rows.push(row);
       list.append(row);
+    }
+    // Choose on pointerup (Zotero may draw the popup again before a click arrives), Enter and Space by click
+    let handled = false;
+    const pick = r => (r === head ? null : r.getAttribute("data-id"));
+    for (const r of rows) {
+      r.addEventListener("pointerup", (e) => {
+        if (e.button !== 0) {
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        handled = true;
+        choose(pick(r));
+      });
+      r.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!handled) {
+          choose(pick(r));
+        }
+        handled = false;
+      });
     }
     // Keyboard: ↑ ↓ move, Enter chooses, Esc back to the color
     list.addEventListener("keydown", (e) => {
@@ -1493,37 +1546,84 @@ BetterAnnotations.Reader = {
         e.preventDefault();
         e.stopPropagation();
         this.closeSubList();
-        button.focus();
+        current().focus();
       }
     });
+    // The text stays selected in the document: no selection, no focus change on a press
     for (const type of ["mousedown", "pointerdown"]) {
-      list.addEventListener(type, e => e.stopPropagation());
+      wrap.addEventListener(type, (e) => {
+        e.stopPropagation();
+        if (type === "mousedown") {
+          e.preventDefault();
+        }
+      });
     }
-    list.addEventListener("mouseenter", () => win.clearTimeout(this._subList?.closeTimer));
-    list.addEventListener("mouseleave", () => this.closeSubListSoon());
-    list.style.left = "0px";
-    list.style.top = "0px";
-    doc.body.append(list);
+    wrap.addEventListener("mouseenter", () => win.clearTimeout(this._subList?.closeTimer));
+    wrap.addEventListener("mouseleave", () => this.closeSubListSoon());
+    wrap.style.left = "0px";
+    wrap.style.top = "0px";
+    doc.body.append(wrap);
+    // Level 2 starts where the text of the heading starts
+    list.style.setProperty("--bac-sl-text", Math.round(name.getBoundingClientRect().left - head.getBoundingClientRect().left) + "px");
+    // The tree: bars from below the square (level 2) and below the text of a level-2 row (level 3), measured
+    const trunk = (from, to, x, color) => {
+      const lr0 = list.getBoundingClientRect();
+      const top = from - lr0.top + list.scrollTop;
+      const height = to - from;
+      if (height <= 0) {
+        return;
+      }
+      const t = doc.createElement("span");
+      t.className = "bac-sublist-trunk";
+      t.style.top = Math.round(top) + "px";
+      t.style.height = Math.round(height) + "px";
+      t.style.left = Math.round(x - lr0.left - 1.5 - list.clientLeft) + "px";
+      t.style.background = color;
+      list.append(t);
+    };
+    const level2 = rows.filter(r => r.getAttribute("data-level") === "2");
+    if (level2.length) {
+      const d = dot.getBoundingClientRect();
+      const last = rows[rows.length - 1].getBoundingClientRect();
+      trunk(d.bottom + 2, last.bottom - 3, d.left + d.width / 2, Subs.levelColor(entry.color, 2));
+      for (const r of level2) {
+        const kids = [];
+        for (let n = r.nextElementSibling; n && n.getAttribute("data-level") === "3"; n = n.nextElementSibling) {
+          kids.push(n);
+        }
+        if (kids.length) {
+          const t = r.firstElementChild.getBoundingClientRect();
+          trunk(r.getBoundingClientRect().bottom + 1, kids[kids.length - 1].getBoundingClientRect().bottom - 3, t.left + 1.5,
+            Subs.levelColor(entry.color, 3));
+        }
+      }
+    }
     // Above the popup, at the color (the popup sits below the selected text); below only without room
-    const br = button.getBoundingClientRect();
+    const br = current().getBoundingClientRect();
     const pr = popup.getBoundingClientRect();
-    const lr = list.getBoundingClientRect();
-    let left = Math.max(4, Math.min(br.left - 4, win.innerWidth - lr.width - 4));
-    let top = pr.top - lr.height - 4;
+    const lr = wrap.getBoundingClientRect();
+    const left = Math.max(4, Math.min(br.left - 4, win.innerWidth - lr.width - 4));
+    let top = pr.top - lr.height;
     if (top < 4) {
-      top = Math.min(win.innerHeight - lr.height - 4, pr.bottom + 4);
+      wrap.classList.add("bac-sublist-below");
+      top = Math.min(win.innerHeight - lr.height - 4, pr.bottom);
     }
-    list.style.left = left + "px";
-    list.style.top = top + "px";
-    button.setAttribute("aria-expanded", "true");
+    wrap.style.left = left + "px";
+    wrap.style.top = top + "px";
+    current().setAttribute("aria-expanded", "true");
     const watch = win.setInterval(() => {
-      if (!popup.isConnected || !button.isConnected) {
+      if (!popup.isConnected) {
         this.closeSubList();
       }
+      else {
+        current();
+      }
     }, 200);
-    this._subList = { list, button, win, watch, closeTimer: null };
-    if (focus && rows[0]) {
-      rows[0].focus();
+    this._subList = { list: wrap, get button() {
+      return current();
+    }, win, watch, closeTimer: null };
+    if (focus && rows[1]) {
+      rows[1].focus();
     }
   },
 
@@ -1751,27 +1851,29 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
   color: var(--fill-secondary, GrayText); margin-inline-end: 6px; }
 .bac-subchip > svg { flex: none; color: var(--bac-hl, ${UI.accent}); }
 .bac-subchip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* List of subcategories (selection popup, U2): a menu next to the color */
-.bac-sublist { position: fixed; z-index: 2147483647; box-sizing: border-box; min-width: 160px; max-width: 300px; max-height: calc(100vh - 16px);
+/* List of subcategories (selection popup, U2): a menu next to the color. Surface, frame and shadow are copied
+   from the popup (openSubList); the transparent frame bridges the gap of 4 px to the popup. */
+.bac-sublist-wrap { position: fixed; z-index: 2147483647; padding-bottom: 4px; user-select: none; -moz-user-select: none; }
+.bac-sublist-wrap.bac-sublist-below { padding-bottom: 0; padding-top: 4px; }
+.bac-sublist { position: relative; box-sizing: border-box; min-width: 160px; max-width: 300px; max-height: calc(100vh - 16px);
   overflow: auto; padding: 4px; border-radius: 6px; font: calc(13px * var(--bac-fs, 1))/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
-  background-color: var(--material-background, Canvas); background-image: linear-gradient(var(--material-menu, transparent), var(--material-menu, transparent));
-  color: var(--fill-primary, CanvasText); border: var(--material-border-quarternary, 1px solid rgba(127,127,127,.35)); box-shadow: ${D.shared.shadow["shadow-float"]}; }
-.bac-sublist-head { display: flex; align-items: center; gap: 6px; padding: 2px 8px 4px; font-weight: 600; color: var(--fill-secondary, GrayText);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bac-sublist-head > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.bac-sublist-row { -moz-appearance: none; appearance: none; display: flex; align-items: center; gap: 6px; box-sizing: border-box; width: 100%;
-  margin: 0; padding: 3px 8px; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit; text-align: start;
-  white-space: nowrap; cursor: default; }
-/* Hierarchy: a bar in the (shaded) color of each subcategory; level 3 indented with a guide line from its parent */
-.bac-sublist-bar { flex: none; width: 4px; height: calc(14px * var(--bac-fs, 1)); border-radius: 2px; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
-.bac-sublist-row[data-level="3"] { position: relative; padding-inline-start: 26px; }
-.bac-sublist-row[data-level="3"]::before { content: ""; position: absolute; inset-inline-start: 13px; top: 0; bottom: 0; width: 1px;
-  background: var(--fill-quinary, rgba(127,127,127,.3)); }
-.bac-sublist-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.bac-sublist-row:hover, .bac-sublist-row:focus-visible { background: var(--fill-quinary, rgba(127,127,127,.15)); }
+  background-color: var(--material-background, Canvas); color: var(--fill-primary, CanvasText);
+  border: var(--material-border-quarternary, 1px solid rgba(127,127,127,.35)); box-shadow: ${D.shared.shadow["shadow-float"]}; }
+.bac-sublist * { user-select: none; -moz-user-select: none; }
+.bac-sublist-head, .bac-sublist-row { -moz-appearance: none; appearance: none; display: flex; align-items: center; gap: 6px; box-sizing: border-box;
+  width: 100%; margin: 0; padding: 3px 8px; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit;
+  text-align: start; white-space: nowrap; cursor: default; }
+.bac-sublist-head { font-weight: 600; }
+.bac-sublist-swatch { flex: none; }
+.bac-sublist-head > span:last-child, .bac-sublist-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Tree as in the item pane (test.9, 3.2): level 2 flush with the text of the heading, level 3 indented by 12 px */
+.bac-sublist-row { padding-inline-start: var(--bac-sl-text, 34px); }
+.bac-sublist-row[data-level="3"] { padding-inline-start: calc(var(--bac-sl-text, 34px) + 12px); }
+.bac-sublist-trunk { position: absolute; width: 3px; border-radius: 1.5px; pointer-events: none; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
+.bac-sublist-head:hover, .bac-sublist-row:hover, .bac-sublist-head:focus-visible, .bac-sublist-row:focus-visible { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 /* The chosen entry in the accent of the plugin (design system, color rules); hover stays gray */
 .bac-sublist-row[data-active] { background: color-mix(in srgb, var(--bac-hl, ${UI.accent}) 14%, transparent); }
-.bac-sublist-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--bac-hl, ${UI.accent}) !important; }
+.bac-sublist-head:focus-visible, .bac-sublist-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--bac-hl, ${UI.accent}) !important; }
 /* Subcategory of the tool next to the toolbar button (click removes it) */
 .bac-tb-sub { display: flex; align-items: center; gap: 4px; width: auto !important; max-width: 180px; padding-inline: 6px !important; font: inherit; }
 .bac-tb-sub > svg { flex: none; color: var(--bac-hl, ${UI.accent}); }
