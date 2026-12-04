@@ -17,6 +17,8 @@
  *  - menuCSS(), menuIcon(): Zotero's context menu for the plugins' own menus
  *    (values of Zotero 10 on Windows 11, measured 24.11.2026).
  *  - fontScale(): factor for the font sizes (1.1.0).
+ *  - stickyEdge(): line at the lower edge of the sticky head zone (1.5.0).
+ *  - .<prefix>-field: text field in list rows, Zotero's search field (1.5.0).
  *
  * Font sizes (1.1.0): the sizes of the design system are written as
  * calc(Npx * var(--<prefix>-fs, 1)). Without the variable everything looks as
@@ -30,7 +32,7 @@
 /* global DESIGN_SHARED */
 
 FamilyHost.Kit = {
-  VERSION: "1.3.0",
+  VERSION: "1.5.0",
 
   /**
    * Developer of all plugins of the family. The card “Credits” of every
@@ -89,6 +91,56 @@ FamilyHost.Kit = {
       observer.disconnect();
       win.clearInterval(timer);
     }, { once: true });
+  },
+
+  /**
+   * Lower edge of a sticky head zone (1.5.0, design system “Page layout”):
+   * sets the class <prefix>-stuck on el while content that follows it lies
+   * below the zone (el plus its gap, 12 px). The kit draws a 1 px line at the
+   * lower edge of the zone then. el: the row of tabs, or the last sticky
+   * element of a head zone (a plugin gives such an element the class
+   * <prefix>-sticky-zone and its own ::after cover). Returns a function that
+   * stops it.
+   */
+  stickyEdge(el, gap = 12) {
+    const doc = el.ownerDocument;
+    const win = doc.defaultView;
+    const cls = FamilyHost.KIT_PREFIX + "-stuck";
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (!el.isConnected || !el.getClientRects().length) {
+        return;
+      }
+      const edge = el.getBoundingClientRect().bottom + gap - 0.5;
+      let under = false;
+      for (let node = el.nextElementSibling; node; node = node.nextElementSibling) {
+        if (!node.getClientRects().length || win.getComputedStyle(node).position === "sticky") {
+          continue;
+        }
+        under = node.getBoundingClientRect().top < edge;
+        break;
+      }
+      el.classList.toggle(cls, under);
+    };
+    const schedule = () => {
+      if (!frame) {
+        frame = win.requestAnimationFrame(update);
+      }
+    };
+    doc.addEventListener("scroll", schedule, { capture: true, passive: true });
+    win.addEventListener("resize", schedule);
+    // Another page shown by the tabs moves the content below the zone
+    const later = () => win.setTimeout(schedule, 0);
+    el.addEventListener("click", later);
+    el.addEventListener("keyup", later);
+    schedule();
+    return () => {
+      el.removeEventListener("click", later);
+      el.removeEventListener("keyup", later);
+      doc.removeEventListener("scroll", schedule, { capture: true });
+      win.removeEventListener("resize", schedule);
+    };
   },
 
   /**
@@ -154,10 +206,10 @@ ${R} { position: relative; max-width: 820px;
   --${p}-danger: var(--accent-red, #db2c3a);
   /* Line at the start of advanced settings */
   --${p}-adv-line: color-mix(in srgb, var(--${p}-accent) 55%, transparent);
-  /* Zotero's orange for “unsaved”, mixed with the text color so that text and dot keep their contrast in light mode */
-  --${p}-unsaved: color-mix(in srgb, var(--accent-orange, #ff8c19) 62%, var(--fill-primary, CanvasText));
+  /* Unsaved changes (1.5.0): the dot in the tab in Zotero's accent; the status text of the save bar keeps the text color */
+  --${p}-unsaved: var(--${p}-accent);
   /* Duration of the animations (“Timing and Animations”); 0 when they are off */
-  --${p}-dur: var(--${p}-anim, 120ms); }
+  --${p}-dur: var(--${p}-anim, 200ms); }
 ${R}.${p}-nomotion *, ${R}.${p}-nomotion *::before, ${R}.${p}-nomotion *::after { transition: none !important; }
 
 /* ---- General ---------------------------------------------------------------- */
@@ -178,6 +230,27 @@ ${R} .${p}-xbtn .button-box { padding-block: 0; padding-inline: 2px; }
 ${R} .${p}-text { width: var(--${p}-ctl, 220px); max-width: 100%; justify-self: end; font: inherit; padding: 2px 6px; margin: 0; box-sizing: border-box;
   border-radius: 5px; border: 1px solid var(--${p}-border); background: var(--${p}-bg); color: inherit; }
 ${R} .${p}-text:focus { outline: 2px solid color-mix(in srgb, var(--${p}-accent) 55%, transparent); outline-offset: 0; }
+/* Text field in list rows (1.5.0): Zotero's search field as Zotero draws it on each system, without a shadow.
+   Windows: values of Zotero's input (zotero/zotero, scss/win/components/_input.scss, Windows redesign, pull request 3727), the
+   focus as a 2 px line at the bottom in the accent color. macOS and Linux: Zotero keeps the native field. */
+${R} .${p}-field { box-sizing: border-box; margin: 0; min-width: 0; font: inherit; color: inherit; box-shadow: none; }
+@media (-moz-platform: windows) {
+  ${R} .${p}-field { appearance: none; -moz-appearance: none; min-height: 24px; padding: 0 5px; border-radius: 3px;
+    background-origin: border-box; background-clip: padding-box; background-image: none; outline: none;
+    border: 1px solid rgba(0, 0, 0, 0.0578); border-bottom-color: rgba(0, 0, 0, 0.4458); /* design-allow: Zotero's input on Windows */
+    background-color: var(--color-background70, var(--${p}-bg)); }
+  ${R} .${p}-field:hover:not(:focus) { background-color: var(--color-background50, var(--${p}-bg)); }
+  ${R} .${p}-field:focus { border-color: var(--fill-quinary, rgba(127,127,127,.2)); border-bottom-color: var(--${p}-accent);
+    background-color: var(--${p}-bg); background-clip: border-box, padding-box; background-repeat: no-repeat;
+    background-image: linear-gradient(to top, var(--${p}-accent) 2px, transparent 2px 100%); outline: none; }
+  ${R} .${p}-field::placeholder { color: var(--fill-secondary, #777); }
+}
+@media (-moz-platform: windows) and (prefers-color-scheme: dark) {
+  ${R} .${p}-field { border-color: rgba(255, 255, 255, 0.08); border-bottom-color: rgba(255, 255, 255, 0.5442); /* design-allow: Zotero's input on Windows */
+    background-color: var(--fill-quinary, rgba(255,255,255,.08)); }
+  ${R} .${p}-field:hover:not(:focus) { background-color: var(--fill-quarternary, rgba(255,255,255,.12)); }
+  ${R} .${p}-field:focus { background-color: var(--fill-senary, rgba(255,255,255,.04)); }
+}
 
 /* ---- Header: gradient, logo, name, version, update status ------------------- */
 ${R} .${p}-header { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; margin-bottom: 12px; border-radius: 6px;
@@ -228,17 +301,24 @@ ${R} .${p}-subsec .${p}-adv { margin: 0 calc(-1 * var(--${p}-pad)) -6px; padding
   box-shadow: inset 2px 0 0 var(--${p}-adv-line); box-sizing: border-box; }
 ${R} .${p}-adv > .${p}-subhead-row .${p}-subhead { margin: 0; font-size: .92em; font-weight: 600; color: var(--${p}-muted); letter-spacing: .01em; }
 
-/* ---- Tabs of the settings: sticky, the gap below in the color of the page ---- */
+/* ---- Tabs of the settings: a sticky head zone (1.5.0) ------------------------
+   The tabs and the 12 px gap below them form one zone across the full width, square at the bottom, in the color
+   of the page. While content lies below it, a 1 px line marks its lower edge (class -stuck, set by stickyEdge()). */
 ${R} .${p}-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 6px; background: var(--${p}-head);
-  border: 1px solid var(--${p}-line); position: sticky; top: 0; z-index: 7;
-  box-shadow: 0 -12px 0 0 var(--${p}-page, var(--${p}-bg)), 0 12px 0 0 var(--${p}-page, var(--${p}-bg)); }
+  border: 1px solid var(--${p}-line); position: sticky; top: 0; z-index: 7; }
+${R} .${p}-tabs::before, ${R} .${p}-tabs::after { content: ""; position: absolute; left: -1px; right: -1px; height: 12px;
+  background: var(--${p}-page, var(--${p}-bg)); pointer-events: none; box-sizing: border-box; }
+${R} .${p}-tabs::before { bottom: calc(100% + 1px); }
+${R} .${p}-tabs::after { top: calc(100% + 1px); height: 13px; }
+${R} .${p}-tabs.${p}-stuck::after, ${R} .${p}-sticky-zone.${p}-stuck::after { border-bottom: 1px solid var(--${p}-line); }
 ${R} .${p}-tab { -moz-appearance: none; appearance: none; flex: 1; margin: 0; min-width: 0; padding: 6px 8px; border: none; border-radius: 4px;
   background: transparent; color: inherit; font: inherit; cursor: pointer; }
 ${R} .${p}-tab-label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 ${R} .${p}-tab:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 ${R} .${p}-tab:focus-visible { outline: 2px solid var(--${p}-accent); outline-offset: -2px; }
 ${R} .${p}-tab-on { background: var(--${p}-bg); font-weight: 600; box-shadow: var(--${p}-shadow-raise); }
-${R} .${p}-tab-dirty .${p}-tab-label::after { content: " ●"; color: var(--${p}-unsaved); }
+${R} .${p}-tab-dirty .${p}-tab-label::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-inline-start: 5px;
+  vertical-align: middle; border-radius: 50%; background: var(--${p}-unsaved); }
 ${R} .${p}-panel[hidden] { display: none; }
 ${R} .${p}-tab-intro { margin: 0 4px 10px; }
 ${R} .${p}-page-reset { display: flex; justify-content: flex-end; margin: 4px 2px 10px; }
@@ -360,18 +440,20 @@ ${R} .${p}-field > .${p}-rangepair { justify-self: end; width: 340px; max-width:
 ${R} .${p}-range-end { flex: none; display: inline-flex; align-items: center; gap: 4px; }
 ${R} .${p}-range-unit { color: var(--${p}-muted); font-size: calc(11.5px * var(--${p}-fs, 1)); min-width: 2ch; }
 ${R} .${p}-range { position: relative; flex: 1; min-width: 140px; height: 20px; }
-${R} .${p}-range-track { position: absolute; top: 50%; left: 0; right: 0; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--${p}-line); }
-/* The track has no fill: only the handle carries the accent color (design system, Controls → Slider) */
-${R} .${p}-range-fill { display: none; }
+${R} .${p}-range-track, ${R} .${p}-range-fill { position: absolute; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; }
+${R} .${p}-range-track { left: 0; right: 0; background: var(--${p}-line); }
+/* The track is filled up to the handle in the accent color; the handle is a light knob with a thin line and a small
+   shadow (design system, Controls → Slider, kit 1.4.0) */
+${R} .${p}-range-fill { background: var(--${p}-accent); }
 ${R} .${p}-range-input { -moz-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
   background: transparent; }
 ${R} .${p}-range-input::-moz-range-track { background: transparent; border: 0; }
 ${R} .${p}-range-input::-moz-range-progress { background: transparent; }
-${R} .${p}-range-input::-moz-range-thumb { width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%;
-  border: 2px solid var(--${p}-bg); background: var(--${p}-accent); box-shadow: var(--${p}-shadow-knob); cursor: grab; }
+${R} .${p}-range-input::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%;
+  border: 1px solid var(--${p}-border); background: var(--${p}-raise); box-shadow: var(--${p}-shadow-knob); cursor: grab; }
 ${R} .${p}-range-input::-webkit-slider-runnable-track { background: transparent; border: 0; height: 100%; }
 ${R} .${p}-range-input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: 3px; box-sizing: border-box;
-  border-radius: 50%; border: 2px solid var(--${p}-bg); background: var(--${p}-accent); box-shadow: var(--${p}-shadow-knob); cursor: grab; }
+  border-radius: 50%; border: 1px solid var(--${p}-border); background: var(--${p}-raise); box-shadow: var(--${p}-shadow-knob); cursor: grab; }
 ${R} .${p}-range-input:focus-visible { outline: none; }
 ${R} .${p}-range-input:focus-visible::-moz-range-thumb { outline: 2px solid var(--${p}-accent); outline-offset: 1px; }
 ${R} .${p}-range-input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--${p}-accent); outline-offset: 1px; }

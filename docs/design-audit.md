@@ -8,7 +8,7 @@ Status: **open** (to be fixed or decided), **exception** (agreed, with reason),
 **proposal** (the design system has no rule yet; a rule is proposed to the owner),
 **fixed** (kept for the record).
 
-Last check: 2026-12-03, kit 1.3.0 (family commit 48ad361), design system version 1.2.
+Last check: 2026-12-04, kit 1.5.0 (family commit ee61649), design system version 1.4.
 
 ## Exceptions
 
@@ -22,8 +22,6 @@ Last check: 2026-12-03, kit 1.3.0 (family commit 48ad361), design system version
 
 | Element | Implementation | Proposed rule |
 |---|---|---|
-| Drag in a tree (labels and subcategories, `startTreeDrag` in `prefs-ui.js`) | While dragging, a 2 px line in the accent color with a circle at its start shows where the row lands; it is indented by 24 px per level, and moving the pointer to the side changes the level. Rows of the same level give way as in the flat list. Keyboard: Alt+↑/↓ reorders within a level | “Lists with levels: a drop line in `--color-accent`, indented by the level of the landing place, 24 px per level; the horizontal position of the pointer chooses the level within the allowed range.” |
-| Swatch of a subcategory in the settings (`.bac-sub-swatch`) | 12 px, not clickable, tooltip “derived from the label color” | “A derived color that cannot be edited is shown smaller (12 px) than an editable swatch (16 px).” |
 
 ## Open
 
@@ -41,3 +39,10 @@ None known.
 | Hide buttons in the reader's sidebar | 18 px icons, own hover color, wider gap | Zotero's `toolbar-button` with 16 px icons | Appearance of the elements in the bar |
 | Settings page | Built when Zotero preloads the pane on hover | Built only when shown (`Kit.whenShown`), no change of the window size | Page layout |
 | Credits | Author in the about line | Developer line first in Credits (kit 1.2.0) | Credits |
+| Drag in the color list | Drop line in the accent color, level by moving the pointer to the side (test.8) | The element itself at its place, rows give way, level by place and resting (`dragDelay`), Alt+←/→ | Lists with levels (2026-12-04) |
+| Swatch of a subcategory in the settings | 12 px as a proposal | 12 px, rule of the design system | Derived colors (2026-12-04) |
+| Shades of subcategories | White mixed in by place among siblings (20–45 %, 55–80 %) | One color per level in OKLab, light colors get darker | Derived colors (2026-12-04) |
+| Text fields of the color list | Zotero's input with a shadow | Kit class `bac-field` (Zotero's search field) | Controls, text field (kit 1.5.0) |
+| Unsaved changes | Orange dot and orange status text | Dot in Zotero's accent, status text in the text color | Unsaved changes (kit 1.5.0) |
+| Tabs of the settings | 12 px cover below the tabs without an edge, content showed beside its rounded corners | Head zone with a line at its lower edge while content lies below it | Page layout (kit 1.5.0) |
+| Active icon buttons (filter, descriptions, keep color), chosen entry in the list at the popup, icon of the tool's subcategory | Gray icon or gray highlight | Icon or highlight in the accent of the plugin, hover gray | Color rules inside Zotero (2026-12-04) |

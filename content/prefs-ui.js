@@ -226,11 +226,16 @@ BetterAnnotations.PaneController = class {
       focusTimer = this.win.setTimeout(() => {
         if (!this.picker && !this.popover && !this.root.classList.contains("bac-busy")) {
           this.refreshScopes();
+          // Back in the settings window: the page Profiles follows the Zotero tab chosen meanwhile
+          if (this.tab === "profiles" && this.root.isConnected && this.syncShownProfile()) {
+            this.render();
+          }
         }
       }, 250);
     });
     // Tabs and preview stay at the top; their height can change with the width of the window
     this.win.addEventListener("resize", () => this.updateSticky());
+
     // Ask before the settings window closes with unsaved changes
     this.win.addEventListener("close", (e) => this.onWindowClose(e));
     // Light and dark mode: the gap around the sticky tabs has the page color as a
@@ -379,6 +384,9 @@ BetterAnnotations.PaneController = class {
     }
     this.root.append(nav, ...this.panels.values());
     this.navEl = nav;
+    // A line at the lower edge of the head zone while content lies below it (kit 1.5.0)
+    this._stopEdge?.();
+    this._stopEdge = this.SB.Kit.stickyEdge(nav);
     this.conflictEl = null;
     this.renderConflictWarning();
 
@@ -1206,14 +1214,44 @@ BetterAnnotations.PaneController = class {
     return icon;
   }
 
+  /**
+   * The card Profile shows the profile of the selected Zotero tab: the
+   * document's profile in a reader tab, else the active one (roadmap test.9,
+   * 1.4). Not while a draft has unsaved changes.
+   */
+  syncShownProfile() {
+    try {
+      const id = this.SB.Profiles.currentId();
+      if (!id || id === this.baseId || this.isDirty()) {
+        return false;
+      }
+      this.loadDraft(id);
+      return true;
+    }
+    catch (e) {
+      this.SB.logError(e);
+      return false;
+    }
+  }
+
   showTab(id, persist = true) {
+    if (id === "profiles" && this.tab !== "profiles" && persist && this.syncShownProfile()) {
+      this.tab = id;
+      this.render();
+      return;
+    }
     this.tab = id;
     for (const [key, panel] of this.panels) {
       panel.hidden = key !== id;
       this.tabButtons.get(key).classList.toggle("bac-tab-on", key === id);
       this.tabButtons.get(key).setAttribute("aria-selected", key === id ? "true" : "false");
     }
-    this.win.requestAnimationFrame(() => this.updateSticky());
+    this.win.requestAnimationFrame(() => {
+      this.updateSticky();
+      if (id === "profiles") {
+        this.layoutIndents();
+      }
+    });
     if (persist && this.Store.data.settings.uiTab !== id) {
       this.own(() => this.Store.setSetting("uiTab", id));
     }
@@ -2092,20 +2130,47 @@ BetterAnnotations.PaneController = class {
   renderList() {
     this.listEl.replaceChildren();
     for (const entry of this.draft.colors) {
-      this.listEl.append(this.makeRow(entry));
+      const row = this.makeRow(entry);
+      this.listEl.append(row);
+      // Subcategories are rows of their own below the label (one flat list, design system “Lists with levels”)
+      row._bacPlaceSubs?.();
     }
     this.renumber();
     this.updateUsage();
+    this.layoutIndents();
+  }
+
+  /**
+   * Indents of the levels (roadmap test.9, 1.4): level 2 starts with its
+   * handle below the swatch of the label, level 3 below the swatch of
+   * level 2. Measured, so that font size and checkbox of each system fit.
+   */
+  layoutIndents() {
+    const list = this.listEl;
+    if (!list || !list.getClientRects().length) {
+      return;
+    }
+    const left = list.getBoundingClientRect().left;
+    const fill = list.querySelector(".bac-row .bac-swatch-fill");
+    if (!fill) {
+      return;
+    }
+    const l2 = Math.round(fill.getBoundingClientRect().left - left);
+    const handle = list.querySelector(".bac-row .bac-handle");
+    const step = handle ? Math.round(handle.getBoundingClientRect().width) + 4 : 14;
+    if (l2 > 0) {
+      list.style.setProperty("--bac-l2", l2 + "px");
+      list.style.setProperty("--bac-l3", (l2 + step) + "px");
+    }
   }
 
   /** One row of the color list: drag handle, swatch, label, description and actions. */
   makeRow(entry) {
     const S = (k, a) => this.S(k, a);
-    const row = this.h("div", { class: "bac-row", "data-id": entry.id, role: "listitem" });
-    const handle = this.h("span", { class: "bac-handle", title: S("tipDrag"), text: "⠿", "aria-hidden": "true" });
-    handle.addEventListener("pointerdown", e => (this.SB.Subs.enabled()
-      ? this.startTreeDrag(e, { type: "entry", id: entry.id, el: row })
-      : this.startDrag(e, row)));
+    const row = this.h("div", { class: "bac-row", "data-id": entry.id, "data-level": "1", role: "listitem" });
+    const subsOn = this.SB.Subs.enabled();
+    const handle = this.h("span", { class: "bac-handle", title: S(subsOn ? "tipDragLevels" : "tipDrag"), text: "⠿", "aria-hidden": "true" });
+    handle.addEventListener("pointerdown", e => this.startTreeDrag(e, { type: "entry", id: entry.id }));
     const visible = this.h("input", {
       class: "bac-visible",
       type: "checkbox",
@@ -2130,7 +2195,7 @@ BetterAnnotations.PaneController = class {
     // 16 px swatch inside a 24 px button (design system and WCAG 2.5.8)
     swatch.style.setProperty("--c", entry.color);
     const input = this.h("input", {
-      class: "bac-label" + (entry.label === "" ? " bac-empty" : ""),
+      class: "bac-label bac-field" + (entry.label === "" ? " bac-empty" : ""),
       type: "text",
       value: entry.label,
       placeholder: S("phEmpty"),
@@ -2152,11 +2217,15 @@ BetterAnnotations.PaneController = class {
             e.preventDefault();
             this.moveEntry(entry.id, e.key === "ArrowUp" ? -1 : 1);
           }
+          else if (subsOn && e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+            e.preventDefault();
+            this.moveLevel(entry.id, this.levelKey(e.key));
+          }
         },
       },
     });
     const labelCol = this.h("div", { class: "bac-labelcol" }, input, this.SB.descriptionsOn() ? this.descriptionEditor(entry) : null,
-      this.SB.Subs.enabled() ? this.subsEditor(entry) : null);
+      subsOn ? this.subsEditor(entry, row) : null);
     const usage = this.h("span", { class: "bac-usage" });
     const shared = this.h("span", { class: "bac-shared", role: "img", hidden: true });
     const del = this.h("button", {
@@ -2179,7 +2248,7 @@ BetterAnnotations.PaneController = class {
   descriptionEditor(entry) {
     const S = (k, a) => this.S(k, a);
     const area = this.h("textarea", {
-      class: "bac-desc",
+      class: "bac-desc bac-field",
       rows: "1",
       maxlength: String(this.SB.MAX_DESCRIPTION),
       placeholder: S("btnAddDescription"),
@@ -2215,12 +2284,16 @@ BetterAnnotations.PaneController = class {
   }
 
   /**
-   * Subcategories of a label (phase 6), below its field: folded to “▸ n
-   * subcategories”; open, one field per subcategory, level 3 indented.
-   * Enter adds the next one, Alt+↑/↓ moves it, + adds one below a level-2
-   * subcategory, × deletes. Needs a label (it is part of the tag).
+   * Subcategories of a label (phase 6). Below the label field a toggle
+   * “▸ Subcategories (n)”; open, every subcategory is a row of its own in
+   * the list, right below the label (one flat list: + and × stand under
+   * those of the label, design system “Lists with levels”). Level 2 starts
+   * below the swatch of the label, level 3 below the swatch of level 2.
+   * Enter adds the next one, Alt+↑/↓ moves it, Alt+←/→ changes its level,
+   * + adds one below a level-2 subcategory, × deletes. Needs a label (it is
+   * part of the tag). row: the row of the label.
    */
-  subsEditor(entry) {
+  subsEditor(entry, row) {
     const S = (k, a) => this.S(k, a);
     const SB = this.SB;
     const doc = this.doc;
@@ -2229,6 +2302,7 @@ BetterAnnotations.PaneController = class {
     const max = SB.Subs.MAX_PER_LEVEL;
     const icon = (kind, size) => SB.Icons.make(doc, kind, size || 12);
     const rowIcon = kind => SB.Icons.make(doc, kind, 14, 1.5);
+    let rows = [];
     const addNode = (list, level, after) => {
       if (list.length >= max) {
         return;
@@ -2243,10 +2317,10 @@ BetterAnnotations.PaneController = class {
       this.updateDirty();
       render(node.id);
     };
-    const nodeRow = (node, siblings, level) => {
+    const nodeRow = (node, siblings, level, parent) => {
       const named = entry.label.trim();
       const input = this.h("input", {
-        class: "bac-label bac-sub-label",
+        class: "bac-label bac-sub-label bac-field",
         type: "text",
         value: node.label,
         placeholder: S(level === 2 ? "phSub" : "phSub3"),
@@ -2274,11 +2348,15 @@ BetterAnnotations.PaneController = class {
                 render(node.id);
               }
             }
+            else if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+              e.preventDefault();
+              this.moveLevel(node.id, this.levelKey(e.key));
+            }
           },
         },
       });
       const buttons = [];
-      // + and × as the design system prescribes for list rows (kit class bac-row-btn)
+      // + and × as the design system prescribes for list rows (kit class bac-row-btn); level 3 keeps the place of +
       if (level === 2) {
         buttons.push(this.h("button", {
           class: "bac-row-btn bac-sub-btn",
@@ -2287,6 +2365,9 @@ BetterAnnotations.PaneController = class {
           disabled: node.subs.length >= max,
           on: { click: () => addNode(node.subs, 3, null) },
         }, rowIcon("plus")));
+      }
+      else {
+        buttons.push(this.h("span", { class: "bac-row-gap", "aria-hidden": "true" }));
       }
       buttons.push(this.h("button", {
         class: "bac-row-btn",
@@ -2305,25 +2386,41 @@ BetterAnnotations.PaneController = class {
       }, rowIcon("close")));
       const col = this.h("div", { class: "bac-sub-col" }, input,
         SB.descriptionsOn() ? this.descriptionEditor(node) : null);
-      const subRow = this.h("div", { class: "bac-sub-row", "data-level": String(level), "data-sub-id": node.id, role: "listitem" });
+      const subRow = this.h("div", {
+        class: "bac-sub-row",
+        "data-level": String(level),
+        "data-sub-id": node.id,
+        "data-entry": entry.id,
+        "data-parent": level === 2 ? "e:" + entry.id : "n:" + parent.id,
+        role: "listitem",
+        "aria-level": String(level),
+      });
       // Handle: drag to another place or level (also below another label, or out as a label of its own)
-      const handle = this.h("span", { class: "bac-handle bac-sub-handle", title: S("tipDragSub"), text: "⠿", "aria-hidden": "true" });
-      handle.addEventListener("pointerdown", e => this.startTreeDrag(e, { type: "node", id: node.id, el: subRow }));
-      // Its color: a shade of the label's color, computed (design system “Derived colors”)
+      const handle = this.h("span", { class: "bac-handle bac-sub-handle", title: S("tipDragLevels"), text: "⠿", "aria-hidden": "true" });
+      handle.addEventListener("pointerdown", e => this.startTreeDrag(e, { type: "node", id: node.id }));
+      // Its color: one shade per level of the label's color, computed (design system “Derived colors”)
       const shade = this.h("span", { class: "bac-sub-swatch", role: "img" });
-      const color = SB.Subs.colorOf(entry, SB.Subs.list(entry).find(n => n.id === node.id) || null);
-      shade.style.background = color || entry.color;
+      shade.style.background = SB.Subs.levelColor(entry.color, level);
       shade.setAttribute("title", S("subShadeTip", { label: entry.label.trim() || entry.color }));
       shade.setAttribute("aria-label", S("subShadeTip", { label: entry.label.trim() || entry.color }));
       subRow.append(handle, shade, col, ...buttons);
       return subRow;
+    };
+    // The rows of the subcategories stand right after the row of the label
+    const place = () => {
+      for (const r of rows) {
+        r.remove();
+      }
+      if (row.parentNode && rows.length) {
+        row.after(...rows);
+      }
     };
     const render = (focusId) => {
       const subs = entry.subs;
       const count = subs.length + subs.reduce((n, s) => n + s.subs.length, 0);
       const open = count > 0 && this.subsOpen.has(entry.id);
       const parts = [];
-      // “▸ Subcategories (n)” above the list; adding is the + in the row of the label
+      // “▸ Subcategories (n)” below the label; adding is the + in the row of the label
       if (count) {
         parts.push(this.h("button", {
           class: "bac-subs-btn bac-subs-toggle",
@@ -2341,30 +2438,30 @@ BetterAnnotations.PaneController = class {
           },
         }, icon("chevron", 8), this.h("span", { text: S("subsCount", { n: count }) })));
       }
+      rows = [];
       if (open) {
-        const list = this.h("div", { class: "bac-sub-list", role: "list", "aria-label": S("subListLabel", { label: entry.label.trim() }) });
         for (const s of subs) {
-          list.append(nodeRow(s, subs, 2));
+          rows.push(nodeRow(s, subs, 2, null));
           for (const t of s.subs) {
-            list.append(nodeRow(t, s.subs, 3));
+            rows.push(nodeRow(t, s.subs, 3, s));
           }
         }
-        parts.push(list);
       }
+      place();
       box.replaceChildren(...parts);
       box.hidden = !parts.length;
       // + in the row of the label: needs a label and room
-      const add = this.rowFor(entry.id)?.querySelector(".bac-sub-add") || box._bacAdd;
+      const add = row.querySelector(".bac-sub-add") || box._bacAdd;
       if (add) {
         const named = !!entry.label.trim();
         add.disabled = !named || subs.length >= max;
         add.setAttribute("title", named ? S("btnAddSub") : S("subsNeedLabel"));
       }
       if (focusId) {
-        box.querySelector(`[data-sub="${focusId}"]`)?.focus();
+        this.listEl?.querySelector(`[data-sub="${focusId}"]`)?.focus();
       }
       else if (focusId === null) {
-        this.rowFor(entry.id)?.querySelector(".bac-label")?.focus();
+        row.querySelector(".bac-label")?.focus();
       }
     };
     // + beside the label (added to the row by makeRow): a new subcategory at the end, the list opens
@@ -2376,11 +2473,12 @@ BetterAnnotations.PaneController = class {
     render();
     // The label decides whether subcategories can be added
     box._bacRender = () => render();
+    row._bacPlaceSubs = place;
     return box;
   }
 
   rowFor(id) {
-    return Array.from(this.listEl.children).find(r => r.getAttribute("data-id") === id) || null;
+    return Array.from(this.listEl.children).find(r => r.classList.contains("bac-row") && r.getAttribute("data-id") === id) || null;
   }
 
   entryFor(id) {
@@ -2397,7 +2495,7 @@ BetterAnnotations.PaneController = class {
     }
     const limit = this.SB.setting("menuLimit");
     let pos = 0;
-    for (const row of this.listEl.children) {
+    for (const row of this.listEl.querySelectorAll(":scope > .bac-row")) {
       const entry = this.entryFor(row.getAttribute("data-id"));
       const visible = !!entry && this.SB.isVisible(entry);
       const posEl = row.querySelector(".bac-pos");
@@ -2423,7 +2521,7 @@ BetterAnnotations.PaneController = class {
     if (!this.listEl) {
       return;
     }
-    for (const row of this.listEl.children) {
+    for (const row of this.listEl.querySelectorAll(":scope > .bac-row")) {
       const entry = this.entryFor(row.getAttribute("data-id"));
       const span = row.querySelector(".bac-usage");
       if (!entry || !span) {
@@ -2520,12 +2618,13 @@ BetterAnnotations.PaneController = class {
   // -------------------------------------------------------------------
   flip(mutate, { added = null } = {}) {
     const before = new Map();
+    const key = r => r.getAttribute("data-id") || r.getAttribute("data-sub-id");
     for (const r of this.listEl.children) {
-      before.set(r.getAttribute("data-id"), r.getBoundingClientRect().top);
+      before.set(key(r), r.getBoundingClientRect().top);
     }
     mutate();
     for (const r of this.listEl.children) {
-      const id = r.getAttribute("data-id");
+      const id = key(r);
       if (before.has(id)) {
         const delta = before.get(id) - r.getBoundingClientRect().top;
         if (Math.abs(delta) > 0.5) {
@@ -2562,91 +2661,127 @@ BetterAnnotations.PaneController = class {
   // -------------------------------------------------------------------
   // Drag and drop with pointer events
   // -------------------------------------------------------------------
-  startDrag(e, row) {
-    if (e.button !== 0) {
-      return;
-    }
-    e.preventDefault();
-    this.closePicker(false);
-    const handle = e.currentTarget;
-    try {
-      handle.setPointerCapture(e.pointerId);
-    }
-    catch (_) {}
-    const list = this.listEl;
-    const grab = e.clientY - row.getBoundingClientRect().top;
-    const scroller = this.findScroller(list);
-    row.classList.add("bac-dragging");
-    row.style.transition = "none";
-    let lastY = e.clientY;
-
-    const position = () => {
-      const listTop = list.getBoundingClientRect().top;
-      const wantedTop = lastY - listTop - grab;
-      const center = wantedTop + row.offsetHeight / 2;
-      const siblings = Array.from(list.children).filter(r => r !== row);
-      let before = null;
-      for (const s of siblings) {
-        if (center < s.offsetTop + s.offsetHeight / 2) {
-          before = s;
-          break;
-        }
+  /** The element with this id in the draft: a label or a subcategory, with its level, label and parent. */
+  findItem(id) {
+    for (const c of this.draft.colors) {
+      if (c.id === id) {
+        return { type: "entry", node: c, entry: c, level: 1, parent: null };
       }
-      if (before !== row.nextElementSibling) {
-        const old = new Map(siblings.map(s => [s, s.getBoundingClientRect().top]));
-        list.insertBefore(row, before);
-        this.renumber();
-        for (const s of siblings) {
-          const delta = old.get(s) - s.getBoundingClientRect().top;
-          if (Math.abs(delta) > 0.5) {
-            this.animateFrom(s, delta);
+      for (const s2 of c.subs || []) {
+        if (s2.id === id) {
+          return { type: "node", node: s2, entry: c, level: 2, parent: null };
+        }
+        for (const t of s2.subs || []) {
+          if (t.id === id) {
+            return { type: "node", node: t, entry: c, level: 3, parent: s2 };
           }
         }
       }
-      row.style.transform = "translateY(" + (wantedTop - row.offsetTop) + "px)";
-    };
+    }
+    return null;
+  }
 
-    const onMove = (ev) => {
-      lastY = ev.clientY;
-      if (scroller) {
-        const sr = scroller.getBoundingClientRect();
-        if (ev.clientY < sr.top + 30) {
-          scroller.scrollTop -= 10;
-        }
-        else if (ev.clientY > sr.bottom - 30) {
-          scroller.scrollTop += 10;
-        }
-      }
-      position();
-    };
-    const onUp = () => {
-      handle.removeEventListener("pointermove", onMove);
-      handle.removeEventListener("pointerup", onUp);
-      handle.removeEventListener("pointercancel", onUp);
-      const ms = this.SB.animationMs(this.win);
-      row.style.transition = ms ? "transform " + ms + "ms cubic-bezier(.2,.7,.3,1)" : "";
-      row.style.transform = "";
-      this.SB.setTimeout(() => {
-        row.classList.remove("bac-dragging");
-        row.style.transition = "";
-      }, ms + 10);
-      const order = Array.from(list.children).map(r => r.getAttribute("data-id"));
-      this.draft.colors.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-      this.renumber();
-      this.updateDirty();
-    };
-    handle.addEventListener("pointermove", onMove);
-    handle.addEventListener("pointerup", onUp);
-    handle.addEventListener("pointercancel", onUp);
+  /** Levels an element takes with it: 1 to 3 (named children only, as saving keeps). */
+  itemHeight(found) {
+    const named = x => !!String(x && x.label || "").trim();
+    const kids = (found.node.subs || []).filter(named);
+    if (found.level === 1) {
+      return 1 + (kids.length ? 1 : 0) + (kids.some(k => (k.subs || []).some(named)) ? 1 : 0);
+    }
+    return found.level === 2 ? 1 + (kids.length ? 1 : 0) : 1;
+  }
+
+  /** Alt+← / Alt+→: one level up or down; mirrored in right-to-left languages. */
+  levelKey(key) {
+    const rtl = this.win.getComputedStyle(this.root).direction === "rtl";
+    return (key === "ArrowRight") !== rtl ? 1 : -1;
   }
 
   /**
-   * Drag in the color list with subcategories (rule of 2026-12-03): labels and
-   * subcategories change their place and their level. A line shows where the
-   * element lands; its indent is the level (pointer to the right: deeper).
-   * A label dropped below another becomes a subcategory, a subcategory
-   * dropped on the first level becomes a label with a free color. Saving
-   * moves the tags (and colors) of the annotations, after a question.
+   * Keyboard way for levels (design system “Lists with levels”): dir 1 makes
+   * the element the last child of its previous sibling, dir -1 the sibling
+   * after its parent. Same limits as dragging; a voice line says the result.
+   */
+  moveLevel(id, dir) {
+    const found = this.findItem(id);
+    if (!found) {
+      return;
+    }
+    const colors = this.draft.colors;
+    const named = x => !!String(x && x.label || "").trim();
+    const height = this.itemHeight(found);
+    const S = (k, a) => this.S(k, a);
+    let target = null;
+    if (dir > 0) {
+      if (found.level === 1) {
+        const i = colors.indexOf(found.node);
+        const prev = colors[i - 1];
+        if (prev && named(prev) && named(found.node) && height <= 2) {
+          target = { depth: 2, parent: { type: "entry", id: prev.id, entry: prev }, index: (prev.subs || []).length };
+        }
+      }
+      else if (found.level === 2) {
+        const subs = found.entry.subs;
+        const prev = subs[subs.indexOf(found.node) - 1];
+        if (prev && height <= 1) {
+          target = { depth: 3, parent: { type: "node", id: prev.id, entry: found.entry }, index: (prev.subs || []).length };
+        }
+      }
+    }
+    else if (found.level === 2) {
+      if (this.suggestColor() && colors.length < this.SB.MAX_COLORS) {
+        target = { depth: 1, parent: null, index: colors.indexOf(found.entry) + 1 };
+      }
+    }
+    else if (found.level === 3) {
+      target = { depth: 2, parent: { type: "entry", id: found.entry.id, entry: found.entry }, index: found.entry.subs.indexOf(found.parent) + 1 };
+    }
+    if (!target) {
+      this.announce(S("ariaMoveNot"));
+      return;
+    }
+    this.applyTreeMove({ type: found.type, id }, found.node, found.level, target);
+    this.announceItem(id);
+  }
+
+  /** Voice line after a move: “Interview, level 2 below Method”. */
+  announceItem(id) {
+    const f = this.findItem(id);
+    if (!f) {
+      return;
+    }
+    const name = String(f.node.label || "").trim() || this.S("phEmpty");
+    const parent = f.level === 3 ? f.parent : f.level === 2 ? f.entry : null;
+    this.announce(parent
+      ? this.S("ariaMovedLevel", { name, level: f.level, parent: String(parent.label || "").trim() || parent.color || "" })
+      : this.S("ariaMovedTop", { name }));
+  }
+
+  announce(text) {
+    if (!this.listEl) {
+      return;
+    }
+    let live = this.listEl.parentElement?.querySelector(":scope > .bac-live");
+    if (!live) {
+      live = this.h("div", { class: "bac-live", "aria-live": "polite", role: "status" });
+      this.listEl.after(live);
+    }
+    live.textContent = "";
+    this.SB.setTimeout(() => {
+      live.textContent = text;
+    }, 30);
+  }
+
+  /**
+   * Drag in the color list (design system “Lists with levels”, rule of
+   * 2026-12-04): one way for labels and subcategories. At the start all
+   * levels fold, except the way to the element, and descriptions hide. The
+   * element itself stands where it lands; the other rows give way (FLIP).
+   * Its place decides its level; its width and swatch follow that level.
+   * Resting on a label or a level-2 subcategory for the waiting time while
+   * dragging (dragDelay) opens its list, also an empty one; a group the
+   * pointer leaves folds again unless the element lies in it. Esc cancels.
+   * Afterwards folding, descriptions and scroll position are as before.
    */
   startTreeDrag(e, item) {
     if (e.button !== 0) {
@@ -2655,175 +2790,359 @@ BetterAnnotations.PaneController = class {
     e.preventDefault();
     this.closePicker(false);
     const SB = this.SB;
-    const Subs = SB.Subs;
-    const handle = e.currentTarget;
-    try {
-      handle.setPointerCapture(e.pointerId);
-    }
-    catch (_) {}
+    const doc = this.doc;
+    const win = this.win;
     const list = this.listEl;
     const colors = this.draft.colors;
+    const subsOn = SB.Subs.enabled();
     const named = x => !!String(x && x.label || "").trim();
-    // The element and its height in levels
-    let depth0;
-    let height;
-    let dragged;
-    if (item.type === "entry") {
-      dragged = colors.find(c => c.id === item.id);
-      depth0 = 1;
-      const kids = (dragged.subs || []).filter(named);
-      height = 1 + (kids.length ? 1 : 0) + (kids.some(k => (k.subs || []).some(named)) ? 1 : 0);
+    const found = this.findItem(item.id);
+    if (!found) {
+      return;
     }
-    else {
-      for (const c of colors) {
-        for (const s2 of c.subs || []) {
-          if (s2.id === item.id) {
-            dragged = s2;
-            depth0 = 2;
-            height = 1 + ((s2.subs || []).some(named) ? 1 : 0);
-          }
-          for (const t of s2.subs || []) {
-            if (t.id === item.id) {
-              dragged = t;
-              depth0 = 3;
-              height = 1;
+    const dragged = found.node;
+    const depth0 = found.level;
+    const height = this.itemHeight(found);
+    const startRow = e.currentTarget.closest(".bac-row, .bac-sub-row");
+    const screenTop0 = startRow ? startRow.getBoundingClientRect().top : e.clientY;
+    const grab = e.clientY - screenTop0;
+    const scroller = this.findScroller(list);
+    const scroll0 = scroller ? scroller.scrollTop : 0;
+    const open0 = new Set(this.subsOpen || []);
+    const free = this.suggestColor();
+    const freeOk = !!free && colors.length < SB.MAX_COLORS;
+
+    // Drag view: every group as rows, folded except the way to the element
+    this.subsOpen = new Set(colors.filter(c => (c.subs || []).length).map(c => c.id));
+    list.classList.add("bac-drag-on");
+    this.root.classList.add("bac-grabbing");
+    this.renderList();
+    const keyOf = r => (r.classList.contains("bac-row") ? "e:" + r.getAttribute("data-id")
+      : r.classList.contains("bac-sub-row") ? "n:" + r.getAttribute("data-sub-id") : "");
+    const lv = r => parseInt(r.getAttribute("data-level"), 10) || 1;
+    const expanded = new Set();
+    if (depth0 >= 2) {
+      expanded.add("e:" + found.entry.id);
+    }
+    if (depth0 === 3) {
+      expanded.add("n:" + found.parent.id);
+    }
+    const el = depth0 === 1 ? this.rowFor(dragged.id) : list.querySelector(`.bac-sub-row[data-sub-id="${dragged.id}"]`);
+    if (!el) {
+      list.classList.remove("bac-drag-on");
+      this.root.classList.remove("bac-grabbing");
+      this.subsOpen = open0;
+      this.renderList();
+      return;
+    }
+    for (const r of list.children) {
+      const parent = r.getAttribute("data-parent");
+      r.classList.toggle("bac-drag-hidden", !!parent && !expanded.has(parent));
+    }
+    el.classList.remove("bac-drag-hidden");
+    el.classList.add("bac-dragging");
+    el.style.transition = "none";
+    // Keep the element under the pointer although the rows above it folded
+    if (scroller) {
+      scroller.scrollTop += el.getBoundingClientRect().top - screenTop0;
+    }
+    const visible = () => Array.from(list.children).filter(r => r !== el && !r.classList.contains("bac-drag-hidden"));
+    const nextVisible = (r) => {
+      let n = r.nextElementSibling;
+      while (n && n.classList.contains("bac-drag-hidden")) {
+        n = n.nextElementSibling;
+      }
+      return n;
+    };
+    const prevVisible = (r) => {
+      let n = r.previousElementSibling;
+      while (n && n.classList.contains("bac-drag-hidden")) {
+        n = n.previousElementSibling;
+      }
+      return n;
+    };
+    // Rows move with FLIP; the element itself follows the pointer
+    const flipRows = (mutate) => {
+      const others = Array.from(list.children).filter(r => r !== el);
+      const old = new Map(others.map(r => [r, r.getBoundingClientRect().top]));
+      mutate();
+      for (const r of others) {
+        if (!r.isConnected || r.classList.contains("bac-drag-hidden")) {
+          continue;
+        }
+        const delta = old.get(r) - r.getBoundingClientRect().top;
+        if (Math.abs(delta) > 0.5 && old.get(r) !== 0) {
+          this.animateFrom(r, delta);
+        }
+      }
+    };
+    const childrenOf = key => Array.from(list.children).filter(r => r.getAttribute("data-parent") === key);
+    const collapse = (key) => {
+      for (const r of childrenOf(key)) {
+        if (r === el) {
+          continue;
+        }
+        if (r.classList.contains("bac-drop-slot")) {
+          r.remove();
+          continue;
+        }
+        r.classList.add("bac-drag-hidden");
+        if (expanded.has(keyOf(r))) {
+          collapse(keyOf(r));
+        }
+      }
+      expanded.delete(key);
+    };
+    const expand = (head) => {
+      const key = keyOf(head);
+      expanded.add(key);
+      const kids = childrenOf(key).filter(r => r !== el);
+      if (kids.length) {
+        for (const r of kids) {
+          r.classList.remove("bac-drag-hidden");
+        }
+      }
+      else {
+        // An empty list: one empty row as the place to drop
+        const slot = this.h("div", { class: "bac-drop-slot", "data-level": String(lv(head) + 1), "data-parent": key, "aria-hidden": "true" });
+        head.after(slot);
+      }
+    };
+    const headOf = (r) => {
+      const p = r && r.getAttribute("data-parent");
+      if (!p) {
+        return null;
+      }
+      return p.startsWith("e:") ? this.rowFor(p.slice(2)) : list.querySelector(`.bac-sub-row[data-sub-id="${p.slice(2)}"]`);
+    };
+    const entryOfRow = r => this.entryFor(r.classList.contains("bac-row") ? r.getAttribute("data-id") : r.getAttribute("data-entry"));
+    const paint = (d, parentRow) => {
+      el.setAttribute("data-level", String(d));
+      let color;
+      if (d === 1) {
+        color = found.type === "entry" ? dragged.color : free;
+      }
+      else {
+        color = SB.Subs.levelColor(entryOfRow(parentRow).color, d);
+      }
+      const sw = el.querySelector(".bac-swatch");
+      if (sw) {
+        sw.style.setProperty("--c", color);
+      }
+      const shade = el.querySelector(".bac-sub-swatch");
+      if (shade) {
+        shade.style.background = color;
+      }
+    };
+    let lastY = e.clientY;
+    let target = null;
+    let dwellRow = null;
+    let dwellTimer = null;
+    const place = () => {
+      const listTop = list.getBoundingClientRect().top;
+      const wantedTop = lastY - grab;
+      const center = wantedTop + el.offsetHeight / 2;
+      let before = null;
+      for (const r of visible()) {
+        const rr = r.getBoundingClientRect();
+        if (center < rr.top + rr.height / 2) {
+          before = r;
+          break;
+        }
+      }
+      if (before !== nextVisible(el)) {
+        flipRows(() => list.insertBefore(el, before));
+      }
+      // Level from the place: between a group and the row after it, the height in the gap decides
+      const prev = prevVisible(el);
+      const next = nextVisible(el);
+      let maxL = prev ? lv(prev) + (expanded.has(keyOf(prev)) ? 1 : 0) : 1;
+      let minL = next ? lv(next) : 1;
+      minL = Math.min(minL, maxL);
+      maxL = Math.min(maxL, 4 - height, subsOn ? 3 : 1);
+      if (found.type === "entry" && !named(dragged)) {
+        maxL = Math.min(maxL, 1);
+      }
+      if (found.type === "node" && !freeOk) {
+        minL = Math.max(minL, 2);
+      }
+      const slotTop = listTop + el.offsetTop;
+      el.style.transform = "translateY(" + (wantedTop - slotTop) + "px)";
+      let d = null;
+      let parentRow = null;
+      for (let tries = maxL - minL + 1, k = 0; k < tries && maxL >= minL; k++) {
+        let want;
+        if (k === 0) {
+          const frac = Math.max(0, Math.min(0.999, (center - slotTop) / Math.max(1, el.offsetHeight)));
+          want = maxL - Math.floor(frac * (maxL - minL + 1));
+        }
+        else {
+          want = maxL - (k - 1);
+        }
+        // Its parent: the nearest row above with one level less
+        let p = null;
+        if (want > 1) {
+          for (let r = prevVisible(el); r; r = prevVisible(r)) {
+            if (r.classList.contains("bac-drop-slot")) {
+              continue;
+            }
+            if (lv(r) === want - 1) {
+              p = r;
+              break;
+            }
+            if (lv(r) < want - 1) {
+              break;
             }
           }
         }
-      }
-    }
-    if (!dragged) {
-      return;
-    }
-    // Places in the list as shown (without the dragged element and what belongs to it)
-    const slots = () => {
-      const out = [];
-      for (const row of list.children) {
-        const id = row.getAttribute("data-id");
-        const entry = colors.find(c => c.id === id);
-        if (!entry || (item.type === "entry" && id === item.id)) {
-          continue;
-        }
-        const head = row.querySelector(".bac-labelcol > .bac-label") || row;
-        out.push({ type: "entry", id, depth: 1, entry, top: row.getBoundingClientRect().top, bottom: head.getBoundingClientRect().bottom });
-        let skip = false;
-        for (const sr of row.querySelectorAll(".bac-sub-row")) {
-          const level = parseInt(sr.getAttribute("data-level"), 10);
-          const sid = sr.getAttribute("data-sub-id");
-          if (sid === item.id) {
-            skip = true;
-            continue;
-          }
-          if (skip && level > depth0) {
-            continue;
-          }
-          skip = false;
-          const r = sr.getBoundingClientRect();
-          out.push({ type: "node", id: sid, depth: level, entry, top: r.top, bottom: r.bottom });
-        }
-      }
-      return out;
-    };
-    const free = this.suggestColor() && colors.length < SB.MAX_COLORS;
-    const line = this.h("div", { class: "bac-drop-line", hidden: true });
-    list.append(line);
-    list.classList.add("bac-tree-dragging");
-    item.el.classList.add("bac-dragging");
-    const startX = e.clientX;
-    const startTop = item.el.getBoundingClientRect().top;
-    const grab = e.clientY - startTop;
-    const scroller = this.findScroller(list);
-    let target = null;
-
-    const place = (x, y) => {
-      const all = slots();
-      let i = all.findIndex(sl => y < (sl.top + sl.bottom) / 2);
-      if (i < 0) {
-        i = all.length;
-      }
-      const prev = all[i - 1] || null;
-      const next = all[i] || null;
-      let maxD = Math.min(prev ? prev.depth + 1 : 1, 4 - height);
-      let minD = next && next.depth > 1 ? next.depth : 1;
-      // A subcategory becomes a label only with a free color; a label becomes a subcategory only with a name
-      if (!(item.type === "node" ? free : true)) {
-        minD = Math.max(minD, 2);
-      }
-      if (item.type === "entry" && !named(dragged)) {
-        maxD = Math.min(maxD, 1);
-      }
-      let d = Math.round(depth0 + (x - startX) / 24);
-      d = Math.max(minD, Math.min(maxD, d));
-      // The parent of level 2 or 3: the nearest place above with one level less
-      let parent = null;
-      if (d > 1) {
-        for (let k = i - 1; k >= 0; k--) {
-          if (all[k].depth === d - 1) {
-            parent = all[k];
-            break;
-          }
-          if (all[k].depth < d - 1) {
-            break;
-          }
-        }
-      }
-      const ok = minD <= maxD && (d === 1 || (parent && (d !== 2 || named(parent.entry))));
-      if (!ok) {
-        target = null;
-        line.hidden = true;
-        return;
-      }
-      // Position among the siblings
-      let index = 0;
-      for (let k = i - 1; k >= 0; k--) {
-        if (all[k].depth < d) {
+        const ok = want === 1 || (p && (want !== 2 || named(entryOfRow(p))));
+        if (ok) {
+          d = want;
+          parentRow = p;
           break;
         }
-        if (all[k].depth === d) {
+      }
+      el.classList.toggle("bac-drag-invalid", d === null);
+      if (d === null) {
+        target = null;
+        return;
+      }
+      paint(d, parentRow);
+      let index = 0;
+      for (let r = prevVisible(el); r; r = prevVisible(r)) {
+        if (r.classList.contains("bac-drop-slot")) {
+          continue;
+        }
+        if (lv(r) < d) {
+          break;
+        }
+        if (lv(r) === d) {
           index++;
         }
       }
-      if (d === 1) {
-        index = all.slice(0, i).filter(sl => sl.depth === 1).length;
-      }
-      target = { depth: d, parent, index };
-      const lr = list.getBoundingClientRect();
-      const boundary = prev ? prev.bottom + 1 : (next ? next.top - 2 : lr.top);
-      const label0 = list.querySelector(".bac-labelcol");
-      const base = label0 ? label0.getBoundingClientRect().left - lr.left : 40;
-      line.style.top = Math.round(boundary - lr.top) + "px";
-      line.style.left = Math.round(base + [0, 16, 36][d - 1] - 4) + "px";
-      line.setAttribute("data-depth", String(d));
-      line.hidden = false;
+      target = {
+        depth: d,
+        index,
+        parent: parentRow ? {
+          type: parentRow.classList.contains("bac-row") ? "entry" : "node",
+          id: parentRow.getAttribute("data-id") || parentRow.getAttribute("data-sub-id"),
+          entry: entryOfRow(parentRow),
+        } : null,
+        parentKey: parentRow ? keyOf(parentRow) : null,
+      };
     };
-    const onMove = (ev) => {
+    // Is the pointer over a group (its head and the rows shown below it), or does the element lie in it?
+    const under = (key) => {
+      let chain = target && target.parentKey;
+      while (chain) {
+        if (chain === key) {
+          return true;
+        }
+        const head = chain.startsWith("e:") ? null : list.querySelector(`.bac-sub-row[data-sub-id="${chain.slice(2)}"]`);
+        chain = head ? head.getAttribute("data-parent") : null;
+      }
+      const head = key.startsWith("e:") ? this.rowFor(key.slice(2)) : list.querySelector(`.bac-sub-row[data-sub-id="${key.slice(2)}"]`);
+      if (!head) {
+        return false;
+      }
+      let last = head;
+      for (let r = nextVisible(head); r && (r === el || lv(r) > lv(head)); r = nextVisible(r)) {
+        if (r !== el) {
+          last = r;
+        }
+      }
+      const top = head.getBoundingClientRect().top;
+      const bottom = last.getBoundingClientRect().bottom;
+      return lastY >= top && lastY <= bottom;
+    };
+    const canHold = r => !!r && subsOn && !r.classList.contains("bac-drop-slot") && !expanded.has(keyOf(r))
+      && lv(r) + height <= 3 && (lv(r) === 1 ? named(entryOfRow(r)) && (found.type === "node" || named(dragged)) : lv(r) === 2);
+    const dwell = () => {
+      let over = null;
+      for (const r of visible()) {
+        const rr = r.getBoundingClientRect();
+        if (lastY >= rr.top && lastY < rr.bottom) {
+          over = r;
+          break;
+        }
+      }
+      if (over === dwellRow) {
+        return;
+      }
+      win.clearTimeout(dwellTimer);
+      dwellTimer = null;
+      dwellRow = over;
+      if (canHold(over)) {
+        dwellTimer = win.setTimeout(() => {
+          dwellTimer = null;
+          if (dwellRow === over && over.isConnected) {
+            flipRows(() => expand(over));
+            place();
+          }
+        }, SB.setting("dragDelay"));
+      }
+    };
+    const fold = () => {
+      for (const key of Array.from(expanded)) {
+        if (expanded.has(key) && !under(key)) {
+          flipRows(() => collapse(key));
+        }
+      }
+    };
+    const autoScroll = () => {
       if (scroller) {
         const sr = scroller.getBoundingClientRect();
-        if (ev.clientY < sr.top + 30) {
+        if (lastY < sr.top + 30) {
           scroller.scrollTop -= 10;
         }
-        else if (ev.clientY > sr.bottom - 30) {
+        else if (lastY > sr.bottom - 30) {
           scroller.scrollTop += 10;
         }
       }
-      item.el.style.transform = "translateY(" + (ev.clientY - grab - startTop) + "px)";
-      place(ev.clientX, ev.clientY);
     };
-    const onUp = () => {
-      handle.removeEventListener("pointermove", onMove);
-      handle.removeEventListener("pointerup", onUp);
-      handle.removeEventListener("pointercancel", onUp);
-      line.remove();
-      list.classList.remove("bac-tree-dragging");
-      item.el.classList.remove("bac-dragging");
-      item.el.style.transform = "";
-      if (target) {
-        this.applyTreeMove(item, dragged, depth0, target);
+    const onMove = (ev) => {
+      lastY = ev.clientY;
+      autoScroll();
+      place();
+      fold();
+      dwell();
+    };
+    const finish = (apply) => {
+      doc.removeEventListener("pointermove", onMove, true);
+      doc.removeEventListener("pointerup", onUp, true);
+      doc.removeEventListener("pointercancel", onCancel, true);
+      doc.removeEventListener("keydown", onKey, true);
+      win.clearTimeout(dwellTimer);
+      list.classList.remove("bac-drag-on");
+      this.root.classList.remove("bac-grabbing");
+      this.subsOpen = open0;
+      if (apply && target) {
+        this.applyTreeMove({ type: found.type, id: dragged.id }, dragged, depth0, target);
+      }
+      else {
+        this.renderList();
+      }
+      if (scroller) {
+        scroller.scrollTop = scroll0;
+      }
+      if (apply && target) {
+        this.announceItem(dragged.id);
       }
     };
-    handle.addEventListener("pointermove", onMove);
-    handle.addEventListener("pointerup", onUp);
-    handle.addEventListener("pointercancel", onUp);
+    const onUp = () => finish(true);
+    const onCancel = () => finish(false);
+    const onKey = (ev) => {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        finish(false);
+      }
+    };
+    doc.addEventListener("pointermove", onMove, true);
+    doc.addEventListener("pointerup", onUp, true);
+    doc.addEventListener("pointercancel", onCancel, true);
+    doc.addEventListener("keydown", onKey, true);
+    place();
   }
 
   /** Put a dragged label or subcategory at its new place and level (startTreeDrag). */
@@ -2859,7 +3178,9 @@ BetterAnnotations.PaneController = class {
       };
       colors.splice(Math.min(index, colors.length), 0, moved);
       this.subsOpen = this.subsOpen || new Set();
-      this.subsOpen.add(moved.id);
+      if (item.type !== "entry") {
+        this.subsOpen.add(moved.id);
+      }
     }
     else {
       const kids = item.type === "entry" ? dragged.subs || [] : dragged.subs || [];
@@ -3388,7 +3709,8 @@ BetterAnnotations.PaneController = class {
       const n = after.get(id);
       if (o.type === "entry") {
         if (n && n.type === "node") {
-          moves.push({ fromColor: o.color, fromKey: null, fromEntry: o.entry, toColor: n.color, toKey: n.key, path: Subs.pathText(n.node, n.entry, true) });
+          moves.push({ fromColor: o.color, fromKey: null, fromEntry: o.entry, toColor: n.color, toKey: n.key, path: Subs.pathText(n.node, n.entry, true),
+            fromLabel: o.entry.label, toLabel: n.entry.label });
         }
         continue;
       }
@@ -3399,12 +3721,14 @@ BetterAnnotations.PaneController = class {
         continue;
       }
       if (n.type === "entry") {
-        moves.push({ fromColor: o.color, fromKey: o.key, toColor: n.color, toKey: null, path: n.entry.label.trim() });
+        moves.push({ fromColor: o.color, fromKey: o.key, toColor: n.color, toKey: null, path: n.entry.label.trim(),
+          fromLabel: o.entry.label, toLabel: n.entry.label });
         continue;
       }
       const toColor = n.entry.id === o.entry.id ? o.color : n.color;
       if (n.key !== o.key || toColor !== o.color) {
-        moves.push({ fromColor: o.color, fromKey: o.key, toColor, toKey: n.key, path: Subs.pathText(n.node, n.entry, true) });
+        moves.push({ fromColor: o.color, fromKey: o.key, toColor, toKey: n.key, path: Subs.pathText(n.node, n.entry, true),
+          fromLabel: o.entry.label, toLabel: n.entry.label });
       }
     }
     return { moves, removed };

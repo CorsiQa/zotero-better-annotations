@@ -210,11 +210,11 @@ BetterAnnotations.Subs = {
   // -------------------------------------------------------------------
 
   /**
-   * Color of a subcategory in the interface: a shade of its label's color.
-   * Level 2 mixes 20–45 % white by its place among its siblings, level 3
-   * 55–80 % by its place below its parent. Computed, not editable; the
-   * annotation keeps the label's color. Without node, or with the shades
-   * switched off (Profiles → Labels), the label's color.
+   * Color of a subcategory in the interface (design system “Derived colors”,
+   * rule of 2026-12-04): one color per level, computed from the label's color.
+   * Computed, not editable; the annotation keeps the label's color. Without
+   * node, or with the shades switched off (Profiles → Labels), the label's
+   * color. node: an element of list() or anything with a level (2 or 3).
    */
   colorOf(entry, node) {
     if (!entry) {
@@ -223,30 +223,29 @@ BetterAnnotations.Subs = {
     if (!node || this.SB.setting("subsShade") === false) {
       return entry.color;
     }
-    const list = this.list(entry);
-    const top = list.filter(n => n.level === 2);
-    const parent = node.level === 3 ? top.find(n => n.id === node.parentId) : top.find(n => n.id === node.id);
-    // Every level 3 is lighter than every level 2, so the levels stay apart
-    let t;
-    if (node.level === 3 && parent) {
-      const kids = list.filter(n => n.parentId === parent.id);
-      const j = Math.max(0, kids.findIndex(k => k.id === node.id));
-      t = 0.55 + (kids.length > 1 ? 0.25 * j / (kids.length - 1) : 0);
-    }
-    else {
-      const i = Math.max(0, top.indexOf(parent));
-      t = 0.20 + (top.length > 1 ? 0.25 * i / (top.length - 1) : 0);
-    }
-    return this.mixWhite(entry.color, t);
+    return this.shade(entry.color, node.level === 3 ? 3 : 2);
   },
 
-  _mixCache: new Map(),
+  /** Color of a level (1: the label's color) for a label color, with the shades switch. */
+  levelColor(hex, level) {
+    return level > 1 && this.SB.setting("subsShade") !== false ? this.shade(hex, level) : hex;
+  },
 
-  /** hex mixed with white in OKLab by t (0–1), as #rrggbb. */
-  mixWhite(hex, t) {
-    const key = hex + "|" + t.toFixed(3);
-    if (this._mixCache.has(key)) {
-      return this._mixCache.get(key);
+  _shadeCache: new Map(),
+
+  /**
+   * Shade of hex for level 2 or 3, in OKLab (L, C, h). Normal colors
+   * (L ≤ 0.78) get lighter and paler: level 2 L + (1 − L) · 0.35, chroma
+   * · 0.75; level 3 L + (1 − L) · 0.72, chroma · 0.45. Very light colors
+   * (yellow, lime) get darker and stronger instead: L − 0.10 and L − 0.20,
+   * chroma · 1.1. Out of sRGB, the chroma is lowered until it fits. Checked
+   * over the colors of Zotero, Zotero+ and all palettes: ΔE (OKLab) ≥ 0.087
+   * between label and level 2 and between level 2 and 3.
+   */
+  shade(hex, level) {
+    const key = hex + "|" + level;
+    if (this._shadeCache.has(key)) {
+      return this._shadeCache.get(key);
     }
     const c = this.SB.normalize(hex);
     if (!c) {
@@ -260,23 +259,51 @@ BetterAnnotations.Subs = {
     const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
     const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
     const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-    let L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
-    let A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
-    let B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
-    // White: L 1, a 0, b 0
-    L += (1 - L) * t;
-    A *= 1 - t;
-    B *= 1 - t;
-    const l2 = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3);
-    const m2 = Math.pow(L - 0.1055613458 * A - 0.0638541728 * B, 3);
-    const s2 = Math.pow(L - 0.0894841775 * A - 1.2914855480 * B, 3);
-    const out = [
-      4.0767416621 * l2 - 3.3077115913 * m2 + 0.2309699292 * s2,
-      -1.2684380046 * l2 + 2.6097574011 * m2 - 0.3413193965 * s2,
-      -0.0041960863 * l2 - 0.7034186147 * m2 + 1.7076147010 * s2,
-    ].map(v => Math.round(Math.max(0, Math.min(1, toSrgb(Math.max(0, v)))) * 255).toString(16).padStart(2, "0"));
-    const res = "#" + out.join("");
-    this._mixCache.set(key, res);
+    const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+    const A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+    const B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+    const C = Math.hypot(A, B);
+    const h = Math.atan2(B, A);
+    let L2;
+    let C2;
+    if (L <= 0.78) {
+      L2 = L + (1 - L) * (level === 3 ? 0.72 : 0.35);
+      C2 = C * (level === 3 ? 0.45 : 0.75);
+    }
+    else {
+      L2 = L - (level === 3 ? 0.20 : 0.10);
+      C2 = C * 1.1;
+    }
+    const lin = (ch) => {
+      const a2 = ch * Math.cos(h);
+      const b2 = ch * Math.sin(h);
+      const l3 = Math.pow(L2 + 0.3963377774 * a2 + 0.2158037573 * b2, 3);
+      const m3 = Math.pow(L2 - 0.1055613458 * a2 - 0.0638541728 * b2, 3);
+      const s3 = Math.pow(L2 - 0.0894841775 * a2 - 1.2914855480 * b2, 3);
+      return [
+        4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3,
+        -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3,
+        -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3,
+      ];
+    };
+    const fits = v => v.every(x => x >= -1e-4 && x <= 1 + 1e-4);
+    let rgb = lin(C2);
+    if (!fits(rgb)) {
+      let lo = 0;
+      let hi = C2;
+      for (let i = 0; i < 20; i++) {
+        const mid = (lo + hi) / 2;
+        if (fits(lin(mid))) {
+          lo = mid;
+        }
+        else {
+          hi = mid;
+        }
+      }
+      rgb = lin(lo);
+    }
+    const res = "#" + rgb.map(v => Math.round(Math.max(0, Math.min(1, toSrgb(Math.max(0, v)))) * 255).toString(16).padStart(2, "0")).join("");
+    this._shadeCache.set(key, res);
     return res;
   },
 
@@ -597,6 +624,21 @@ BetterAnnotations.Subs = {
       }
       tags.get(r.id).push(r.name);
     }
+    // “Labels as tags”: a label that becomes a subcategory (or the reverse) also swaps the tag of the label
+    const labelTag = l => (SB.setting("tagsEnabled") ? SB.Library.tagForLabel(l) : null);
+    const oldLabelTags = [...new Set(moves.map(m => labelTag(m.fromLabel)).filter(Boolean))];
+    const labelTags = new Map();
+    if (oldLabelTags.length) {
+      const rows = await Zotero.DB.queryAsync(
+        "SELECT IT.itemID AS id, T.name AS name FROM itemTags IT JOIN tags T ON T.tagID = IT.tagID JOIN itemAnnotations IA ON IA.itemID = IT.itemID "
+        + "WHERE T.name IN (" + oldLabelTags.map(() => "?").join(", ") + ")", oldLabelTags);
+      for (const r of rows || []) {
+        if (!labelTags.has(r.id)) {
+          labelTags.set(r.id, []);
+        }
+        labelTags.get(r.id).push(r.name);
+      }
+    }
     for (const r of await SB.Library.index()) {
       const color = SB.normalize(r.c);
       if (r.ext || r.del || !SB.Library.editableLibrary(r.l) || (of && of(r) !== profileId)) {
@@ -619,6 +661,14 @@ BetterAnnotations.Subs = {
         }
         const prefix = tag ? tag.slice(0, tag.length - m.fromKey.length) : current;
         const ch = { l: r.l, k: r.k, rem: tag ? [tag] : [], add: m.toKey ? [prefix + m.toKey] : [] };
+        const fromTag = labelTag(m.fromLabel);
+        const toTag = labelTag(m.toLabel);
+        if (fromTag && fromTag !== toTag && (labelTags.get(r.id) || []).includes(fromTag)) {
+          ch.rem.push(fromTag);
+          if (toTag) {
+            ch.add.push(toTag);
+          }
+        }
         if (m.toColor !== m.fromColor) {
           ch.b = m.fromColor;
           ch.a = m.toColor;

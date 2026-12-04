@@ -26,21 +26,46 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-profile-row { justify-content: space-between; }
 #bac-root .bac-profile-row > .bac-profile-menu { flex: 1 1 240px; max-width: 360px; }
 
+/* The page never widens the settings window (roadmap test.9, 1.7): its content adds nothing to the least
+   width of Zotero's pane container; the page takes the width it is given */
+#bac-root { contain: inline-size; min-width: 0; }
+
 /* ---- Colors of a profile: editable list ------------------------------------- */
-#bac-root .bac-list { position: relative; display: flex; flex-direction: column; gap: 4px; }
-#bac-root .bac-row { position: relative; display: flex; align-items: flex-start; gap: 8px; padding: 2px 6px;
-  border-radius: 5px; border: 1px solid transparent; background: var(--bac-bg); box-sizing: border-box;
+/* Rows of labels and subcategories in one flat list (test.9): the handle flush with the left edge of the buttons
+   above the list, × flush with their right edge (frame and padding of a row lie in the padding of the card, 7 px);
+   4 px between the parts (spacing scale). Level 2 starts below the swatch of the label, level 3 below the swatch
+   of level 2 (--bac-l2, --bac-l3, measured in layoutIndents()); the right edge stays. */
+#bac-root .bac-list { position: relative; display: flex; flex-direction: column; gap: 4px; --bac-l2: 62px; --bac-l3: 78px; }
+#bac-root .bac-row, #bac-root .bac-sub-row { position: relative; display: flex; align-items: flex-start; gap: 4px; padding: 2px 6px;
+  margin-inline: -7px; border-radius: 5px; border: 1px solid transparent; background: var(--bac-bg); box-sizing: border-box; }
+#bac-root .bac-list > [data-level="2"] { margin-inline-start: calc(var(--bac-l2) - 7px); }
+#bac-root .bac-list > [data-level="3"] { margin-inline-start: calc(var(--bac-l3) - 7px); }
+#bac-root .bac-row {
   transition: opacity var(--bac-dur) ease, height var(--bac-dur) ease, margin var(--bac-dur) ease, padding var(--bac-dur) ease, box-shadow var(--bac-dur) ease; }
-#bac-root .bac-row:hover { border-color: var(--bac-border); }
+#bac-root .bac-row:hover, #bac-root .bac-sub-row:hover { border-color: var(--bac-border); }
 #bac-root .bac-row.bac-off .bac-swatch { opacity: .35; }
 #bac-root .bac-row.bac-off .bac-label:not(:focus):not(.bac-empty) { color: var(--bac-muted); text-decoration: line-through; }
-#bac-root .bac-row.bac-dragging { z-index: 5; border-color: var(--bac-accent); box-shadow: var(--bac-shadow-float); background: var(--bac-raise); }
+/* Dragging: the element with a frame in the accent color and a floating shadow, the other rows on a gray surface */
+#bac-root .bac-list > .bac-dragging { z-index: 5; border-color: var(--bac-accent); box-shadow: var(--bac-shadow-float); background: var(--bac-raise); }
+#bac-root .bac-drag-on > :not(.bac-dragging) { background: var(--bac-head); border-color: var(--bac-line); }
+#bac-root .bac-drag-on .bac-desc, #bac-root .bac-drag-on .bac-subs, #bac-root .bac-list > .bac-drag-hidden { display: none; }
+#bac-root .bac-list > .bac-drag-invalid { opacity: .55; }
+#bac-root .bac-drop-slot { height: 28px; margin-inline: -7px; border-radius: 5px; border: 1px dashed var(--bac-line); box-sizing: border-box; }
+#bac-root .bac-drop-slot[data-level="2"] { margin-inline-start: calc(var(--bac-l2) - 7px); }
+#bac-root .bac-drop-slot[data-level="3"] { margin-inline-start: calc(var(--bac-l3) - 7px); }
+#bac-root.bac-grabbing, #bac-root.bac-grabbing * { cursor: grabbing !important; }
+/* A label on level 2 or 3 while dragged: the small swatch of the level, without the columns of a label */
+#bac-root .bac-row:not([data-level="1"]) :is(.bac-visible, .bac-pos, .bac-shared, .bac-usage) { display: none; }
+#bac-root .bac-row:not([data-level="1"]) .bac-swatch-fill { width: 12px; height: 12px; border-radius: 3.5px; }
+#bac-root .bac-sub-row[data-level="1"] .bac-sub-swatch { width: 16px; height: 16px; margin: 4px; border-radius: 4px; }
+#bac-root .bac-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #bac-root .bac-row.bac-enter { opacity: 0; transform: translateY(-6px); }
 #bac-root .bac-row.bac-removing { opacity: 0; height: 0 !important; padding-top: 0; padding-bottom: 0; margin-top: -4px; overflow: hidden; }
 #bac-root .bac-row.bac-duplicate .bac-swatch-fill { outline: 2px solid var(--bac-danger); outline-offset: 1px; }
-#bac-root .bac-handle { cursor: grab; user-select: none; color: var(--bac-muted); font-size: calc(16px * var(--bac-fs, 1)); line-height: 1; padding: 2px; touch-action: none; }
+#bac-root .bac-handle { cursor: grab; user-select: none; color: var(--bac-muted); font-size: calc(16px * var(--bac-fs, 1)); line-height: 1; padding: 0;
+  touch-action: none; flex: none; justify-content: flex-start; }
 #bac-root .bac-dragging .bac-handle { cursor: grabbing; }
-#bac-root .bac-pos { width: 1.5em; text-align: right; color: var(--bac-muted); font-variant-numeric: tabular-nums; font-size: calc(12px * var(--bac-fs, 1)); }
+#bac-root .bac-pos { width: 1.5em; flex: none; text-align: right; color: var(--bac-muted); font-variant-numeric: tabular-nums; font-size: calc(12px * var(--bac-fs, 1)); }
 #bac-root .bac-handle, #bac-root .bac-pos, #bac-root .bac-usage { height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; }
 #bac-root .bac-pos, #bac-root .bac-usage { justify-content: flex-end; }
 #bac-root .bac-visible { margin: 5px 0 0 !important; }
@@ -59,16 +84,15 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-labelcol { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 /* Label fields: Zotero's own text field (frame, focus, hover per system); only size and place are set here */
 #bac-root .bac-label { flex: none; min-width: 0; margin: 0; box-sizing: border-box; font: inherit; }
+#bac-root .bac-row-gap { flex: none; width: 20px; }
 #bac-root .bac-label::placeholder { color: var(--bac-muted); opacity: .6; font-style: italic; }
 #bac-root .bac-label:focus::placeholder { color: transparent; }
-#bac-root .bac-desc { display: block; box-sizing: border-box; width: 100%; min-height: 0; margin: 2px 0 0; padding: 2px 6px;
-  resize: none; overflow: hidden; border: 1px solid transparent; border-radius: 5px; background: transparent;
-  color: var(--bac-muted); font: inherit; font-size: calc(12px * var(--bac-fs, 1)); line-height: 1.4; }
+/* Description: the text field of the kit (Zotero's search field), in the size of a hint */
+#bac-root .bac-desc { display: block; box-sizing: border-box; width: 100%; min-height: 0; margin: 2px 0 0; padding: 2px 5px;
+  resize: none; overflow: hidden; font: inherit; font-size: calc(12px * var(--bac-fs, 1)); line-height: 1.4; }
 #bac-root .bac-desc:not(:focus) { max-height: calc(3 * 1.4em + 6px); }
 #bac-root .bac-desc::placeholder { color: var(--bac-muted); font-style: italic; opacity: .75; }
-#bac-root .bac-desc:hover { border-color: var(--bac-border); }
-#bac-root .bac-desc:focus { color: inherit; background: var(--bac-bg); border-color: var(--bac-border);
-  outline: 2px solid color-mix(in srgb, var(--bac-accent) 55%, transparent); outline-offset: 0; }
+
 /* Subcategories below a label (phase 6): a flat toggle and add button in the tone of the description,
    fields indented per level, + and × like the delete button of the row */
 #bac-root .bac-subs { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
@@ -82,23 +106,12 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-subs-btn > svg { flex: none; }
 #bac-root .bac-subs-toggle > svg { transition: transform var(--bac-dur) ease; }
 #bac-root .bac-subs-toggle[aria-expanded="false"] > svg { transform: rotate(-90deg); }
-#bac-root .bac-sub-list { display: flex; flex-direction: column; gap: 2px; }
-#bac-root .bac-sub-row { display: flex; align-items: flex-start; gap: 4px; padding-inline-start: 12px; border-radius: 5px; }
-#bac-root .bac-sub-row[data-level="3"] { padding-inline-start: 32px; }
-#bac-root .bac-sub-row.bac-dragging { position: relative; z-index: 5; background: var(--bac-raise); box-shadow: var(--bac-shadow-float); }
-#bac-root .bac-sub-handle { font-size: calc(13px * var(--bac-fs, 1)); padding: 3px 0 0; }
+#bac-root .bac-sub-handle { height: 24px; display: inline-flex; align-items: center; }
 /* The color of a subcategory: a shade of its label's, not editable (no hover, no focus) */
-#bac-root .bac-sub-swatch { flex: none; width: 12px; height: 12px; margin-top: 5px; border-radius: 3.5px; box-shadow: inset 0 0 0 1px var(--bac-swatch-line); }
-/* Drag in the tree: a line in the accent color where the element lands, indented by its level */
-#bac-root .bac-list { position: relative; }
-#bac-root .bac-drop-line { position: absolute; right: 14px; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--bac-accent); pointer-events: none; z-index: 6; }
-#bac-root .bac-drop-line::before { content: ""; position: absolute; left: -3px; top: -3px; width: 8px; height: 8px; box-sizing: border-box;
-  border: 2px solid var(--bac-accent); border-radius: 50%; background: var(--bac-raise); }
-#bac-root .bac-tree-dragging .bac-row:not(.bac-dragging) { transition: none; }
+#bac-root .bac-sub-swatch { flex: none; width: 12px; height: 12px; margin-top: 6px; border-radius: 3.5px; box-shadow: inset 0 0 0 1px var(--bac-swatch-line); }
 #bac-root .bac-sub-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 #bac-root .bac-sub-label { font-size: calc(12px * var(--bac-fs, 1)); }
-#bac-root .bac-sub-row .bac-row-btn { margin-top: 1px; }
-#bac-root .bac-row > .bac-row-btn { margin-top: 3px; }
+#bac-root .bac-list .bac-row-btn { margin-top: 2px; flex: none; }
 /* Other profiles with this color; fixed width, so all label fields are equally wide */
 #bac-root .bac-shared { height: 24px; width: 2.4em; flex: none; display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px;
   font-size: calc(11px * var(--bac-fs, 1)); color: var(--bac-muted); font-variant-numeric: tabular-nums; }
@@ -116,7 +129,7 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-actions-dirty .bac-save { -moz-appearance: none; appearance: none; background: var(--bac-accent); color: var(--bac-on-accent);
   border: 1px solid transparent; border-radius: 5px; padding: 2px 12px; }
 #bac-root .bac-actions-dirty .bac-save:hover { filter: brightness(.9); }
-#bac-root .bac-status { color: var(--bac-unsaved); font-size: calc(12px * var(--bac-fs, 1)); margin-inline-end: 4px; }
+#bac-root .bac-status { color: inherit; font-size: calc(12px * var(--bac-fs, 1)); margin-inline-end: 4px; }
 
 /* ---- Palette menu and template library --------------------------------------- */
 /* Zotero's context menu (family-ui.js), placed above its button; each palette with its colors at 10 px */

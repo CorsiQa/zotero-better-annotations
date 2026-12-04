@@ -1768,11 +1768,13 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 .bac-sublist-row[data-level="3"]::before { content: ""; position: absolute; inset-inline-start: 13px; top: 0; bottom: 0; width: 1px;
   background: var(--fill-quinary, rgba(127,127,127,.3)); }
 .bac-sublist-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.bac-sublist-row:hover, .bac-sublist-row:focus-visible, .bac-sublist-row[data-active] { background: var(--fill-quinary, rgba(127,127,127,.15)); }
+.bac-sublist-row:hover, .bac-sublist-row:focus-visible { background: var(--fill-quinary, rgba(127,127,127,.15)); }
+/* The chosen entry in the accent of the plugin (design system, color rules); hover stays gray */
+.bac-sublist-row[data-active] { background: color-mix(in srgb, var(--bac-hl, ${UI.accent}) 14%, transparent); }
 .bac-sublist-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--bac-hl, ${UI.accent}) !important; }
 /* Subcategory of the tool next to the toolbar button (click removes it) */
 .bac-tb-sub { display: flex; align-items: center; gap: 4px; width: auto !important; max-width: 180px; padding-inline: 6px !important; font: inherit; }
-.bac-tb-sub > svg { flex: none; }
+.bac-tb-sub > svg { flex: none; color: var(--bac-hl, ${UI.accent}); }
 .bac-tb-sub > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .bac-tb-sub[hidden] { display: none; }
 /* Statistics: subcategories below their label */
@@ -1833,7 +1835,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 [data-bac-panel] .bac-head-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 24px;
   margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--fill-secondary, GrayText); cursor: default; }
 [data-bac-panel] .bac-head-btn:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
-[data-bac-panel] .bac-head-btn[aria-pressed="true"] { background: var(--fill-quinary, rgba(127,127,127,.2)); }
+[data-bac-panel] .bac-head-btn[aria-pressed="true"] { background: var(--fill-quinary, rgba(127,127,127,.2)); color: var(--bac-hl, ${UI.accent}); }
 [data-bac-panel] .bac-head-btn:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: -1px; }
 /* Heading per profile: the size of the rows, bold and muted */
 [data-bac-panel] .bac-group { display: flex; align-items: baseline; min-width: 0; padding: 8px 12px 2px; font-weight: 600; color: var(--fill-secondary, GrayText); }

@@ -742,6 +742,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       adv.push(ms("tooltipDelay", "optDelayTooltip", "infoDelayTooltip"), ms("statsDelay", "optDelayStats", "infoDelayStats"));
     }
     adv.push(ms("hideDelay", "optHideDelay", "infoHideDelay"));
+    adv.push(ms("dragDelay", "optDragDelay", "infoDragDelay"));
     // Longer wait for the large preview of annotations in the reader's sidebar
     adv.push(ms("previewDelay", "optPreviewDelay", "infoPreviewDelay", 50));
     if (anim) {
@@ -749,7 +750,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     }
     const card = this.card(S("secTiming"), S("infoTiming"), S("cardTiming"), ...rows, this.advanced(adv));
     return this.withReset(card, ["hoverDelay", "animations", "ignoreReducedMotion", "delaysSeparate", "tooltipDelay", "statsDelay",
-      "hideDelay", "previewDelay", "animationDuration"]);
+      "hideDelay", "dragDelay", "previewDelay", "animationDuration"]);
   },
 
   /**
