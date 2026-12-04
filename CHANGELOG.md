@@ -18,8 +18,14 @@ Changes for the next release are collected here. The section is renamed to the v
 - **Hide comments and tags** in the reader sidebar, with two buttons next to Zotero's search. The selected annotation still shows them; its context menu offers “Add Comment” and “Add Tags…”
 - **Scroll only when needed:** a click on an annotation in the sidebar keeps the page where it is while the annotation is visible. Otherwise the page scrolls only along the reading direction, vertically or, with horizontal scrolling, horizontally (PDFs; can be switched off)
 - **Templates with descriptions:** every label of the ready-made templates comes with a one-sentence description in all languages; it is taken over with the template and shown as tooltip in the template library
-- **Size of the statistics:** drag the lower right corner of the statistics of the toolbar button, or enter width and height under Appearance → Reader Toolbar
+- **Size of the statistics:** drag the left, right or bottom edge of the statistics of the toolbar button, or enter width and height in the block “Advanced” of Appearance → Reader Toolbar
 - **More Plugins** on the page “About”: the other plugins of the family “Better for Zotero”
+- **List follows the document:** a button next to “Hide comments” and “Hide tags” lets the list of annotations scroll along with the PDF, so the annotation in the upper third of the page stands at the same height in the list. It pauses while the pointer is over the list. Shown with its option under Appearance → Annotations, off by default; PDF only
+- **Colors and tags** at the bottom of the reader sidebar fold to a narrow strip; a dot on the strip shows an active filter
+- **View of the section in three steps:** this profile; also the other profiles of the document with the labels they use; these profiles with all their labels. Other profiles fold with a triangle, in the section, the separate window and the statistics alike
+- **Descriptions everywhere:** with descriptions shown, every row of the section and the separate window has the pencil, also subcategories and labels of other profiles. A draft in the settings takes over the new description
+- **Keyboard for levels:** in the color list, Alt+→ makes a label or subcategory the last child of the one above, Alt+← moves it one level up; a screen reader hears the result
+- **Waiting while dragging** (General → Timing and Animations, advanced): how long the pointer rests on a label before its list opens, 300 ms by default
 
 ### Changed
 - **Look:** the settings follow the family design system “Better for Zotero”, which Better Annotations shares with Better Tabs and Better Reader. Header, update check, language menu, advanced settings and the reset buttons look and read the same in all three plugins. Colors of buttons, switches, focus rings and selected states follow Zotero's accent color; menus, popovers and the color picker use one shadow; status labels use Zotero's colors in light and dark mode
@@ -45,6 +51,19 @@ Changes for the next release are collected here. The section is renamed to the v
 - In the bar of the section and of the separate window, the profile name gets shorter when space runs out, so the buttons stay visible
 - + and × in the color list follow the family rule for buttons in list rows
 - Before the settings are converted to the new structure, the plugin saves a copy as profiles.before-v5.json in its data folder
+- **Color list:** labels and subcategories form one list. Level 2 starts below the swatch of its label, level 3 below the swatch of level 2; + and × of all levels stand in one column, the handle flush with the buttons above the list. Text fields look like Zotero's search field
+- **Dragging in the color list:** the element itself moves to its new place and the other rows give way. At the start all levels fold and descriptions hide; afterwards everything is as before. Resting on a label opens its list, also an empty one; the place decides the level, and width and swatch follow it. The drop line is gone
+- **Shades of subcategories:** one color per level, computed in OKLab; very light colors such as yellow get darker instead of paler
+- **Subcategories in the section, the separate window, the statistics and the list at the selection popup** form a tree: a bar in the color of the level runs below the square of the label, level 2 stands flush with its text
+- The bar of the section shows only the profile name with ⌄ and the buttons; the name is shortened down to about 3 characters before a button would move
+- Active buttons of the section, the separate window and the statistics, the chosen entry of the list at the selection popup and the icon of the tool's subcategory use the accent color of the plugin; hover backgrounds stay gray
+- Unsaved changes: the dot in the tab “Profiles” is blue (Zotero's accent), the text of the save bar has the normal text color
+- The tabs of the settings and the gap below them form one zone with a line at its lower edge while content scrolls below it (family kit 1.5.0)
+- The page “Profiles” shows the profile of the Zotero tab that is selected when the settings open or the page is shown again, unless a draft is not saved
+- The preview of an annotation: the color bar starts below the square of the head, text, comment and tags stand flush with the label
+- The list at the selection popup has the surface and frame of the popup; its heading chooses the color without a subcategory
+- The separate window keeps a size of at least 260 × 320 px
+- Animations last 200 ms by default (family design system)
 
 ### Fixed
 - The buttons for hiding comments and tags in the reader sidebar look and behave like Zotero's toolbar buttons, with icons of the same size and a slash
@@ -59,6 +78,11 @@ Changes for the next release are collected here. The section is renamed to the v
 - The context menu of an annotation no longer shows an empty group or a double line after “Delete” when entries are switched off
 - The focus ring of the close button in the conflict notice is visible on Windows
 - The dialog about another plugin for annotation colors and the closed warning in the settings no longer return after every restart
+- Content of the settings no longer disappears in an empty band below the tabs while the page scrolls
+- The heading of the list at the selection popup can no longer be selected as text, and its entries react to every click
+- With “Labels as Tags”, a label that becomes a subcategory (or the reverse) also gets the tag of its new label
+- The settings page adds nothing to the least width of Zotero's settings window
+
 
 ## 1.0.0-beta.2 – 2026-11-18
 

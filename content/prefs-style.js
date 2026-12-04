@@ -63,7 +63,7 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-row.bac-removing { opacity: 0; height: 0 !important; padding-top: 0; padding-bottom: 0; margin-top: -4px; overflow: hidden; }
 #bac-root .bac-row.bac-duplicate .bac-swatch-fill { outline: 2px solid var(--bac-danger); outline-offset: 1px; }
 #bac-root .bac-handle { cursor: grab; user-select: none; color: var(--bac-muted); font-size: calc(16px * var(--bac-fs, 1)); line-height: 1; padding: 0;
-  touch-action: none; flex: none; justify-content: flex-start; }
+  touch-action: none; flex: none; justify-content: flex-start; width: 12px; overflow: visible; white-space: nowrap; }
 #bac-root .bac-dragging .bac-handle { cursor: grabbing; }
 #bac-root .bac-pos { width: 1.5em; flex: none; text-align: right; color: var(--bac-muted); font-variant-numeric: tabular-nums; font-size: calc(12px * var(--bac-fs, 1)); }
 #bac-root .bac-handle, #bac-root .bac-pos, #bac-root .bac-usage { height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; }

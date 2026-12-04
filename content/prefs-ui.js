@@ -2204,13 +2204,13 @@ BetterAnnotations.PaneController = class {
     if (!list || !list.getClientRects().length) {
       return;
     }
-    const left = list.getBoundingClientRect().left;
     const fill = list.querySelector(".bac-row .bac-swatch-fill");
-    if (!fill) {
+    const handle = list.querySelector(".bac-row .bac-handle");
+    if (!fill || !handle) {
       return;
     }
-    const l2 = Math.round(fill.getBoundingClientRect().left - left);
-    const handle = list.querySelector(".bac-row .bac-handle");
+    // The handle of a label stands at the content edge of the list
+    const l2 = Math.round(fill.getBoundingClientRect().left - handle.getBoundingClientRect().left);
     const step = handle ? Math.round(handle.getBoundingClientRect().width) + 4 : 14;
     if (l2 > 0) {
       list.style.setProperty("--bac-l2", l2 + "px");
