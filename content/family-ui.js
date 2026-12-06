@@ -32,7 +32,7 @@
 /* global DESIGN_SHARED */
 
 FamilyHost.Kit = {
-  VERSION: "1.5.1",
+  VERSION: "1.5.2",
 
   /**
    * Developer of all plugins of the family. The card “Credits” of every
@@ -96,12 +96,12 @@ FamilyHost.Kit = {
   /**
    * Lower edge of a sticky head zone (1.5.0, design system “Page layout”):
    * sets the class <prefix>-stuck on el while content that follows it lies
-   * below the zone (el plus its band, 6 px and the line). The kit draws a 1 px line at the
+   * below the zone (el plus its band, 8 px and the line). The kit draws a 1 px line at the
    * lower edge of the zone then. el: the row of tabs, or the last sticky
    * element of a head zone (a plugin gives such an element the same band
    * and line as box shadows). Returns a function that stops it.
    */
-  stickyEdge(el, gap = 7) {
+  stickyEdge(el, gap = 9) {
     const doc = el.ownerDocument;
     const win = doc.defaultView;
     const cls = FamilyHost.KIT_PREFIX + "-stuck";
@@ -294,16 +294,22 @@ ${R} .${p}-subsec .${p}-adv { margin: 0 calc(-1 * var(--${p}-pad)) -6px; padding
 ${R} .${p}-adv > .${p}-subhead-row .${p}-subhead { margin: 0; font-size: .92em; font-weight: 600; color: var(--${p}-muted); letter-spacing: .01em; }
 
 /* ---- Tabs of the settings: a sticky head zone (1.5.0) ------------------------
-   The tabs and a band of 6 px below them form the zone; the band has the shape of the tabs, rounded at the bottom.
+   The tabs and a band of 8 px below them form the zone; the band has the shape of the tabs, rounded at the bottom.
    While content lies below it, a 1 px line follows its lower edge (class -stuck, set by stickyEdge()). */
 ${R} .${p}-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 6px; background: var(--${p}-head);
   border: 1px solid var(--${p}-line); position: sticky; top: 0; z-index: 7; }
 ${R} .${p}-tabs::before { content: ""; position: absolute; left: -1px; right: -1px; bottom: calc(100% + 1px); height: 12px;
   background: var(--${p}-page, var(--${p}-bg)); pointer-events: none; }
-/* Below the tabs a narrow band of 6 px in the page color, a copy of their shape: rounded at the bottom like the
-   tabs, no gaps at their corners. While content lies below, a 1 px line follows the same rounding (1.5.1). */
-${R} .${p}-tabs { box-shadow: 0 6px 0 0 var(--${p}-page, var(--${p}-bg)); }
-${R} .${p}-tabs.${p}-stuck { box-shadow: 0 6px 0 0 var(--${p}-page, var(--${p}-bg)), 0 7px 0 0 var(--${p}-line); }
+/* Below the tabs a band of 8 px in the page color, a copy of their shape: rounded at the bottom like the tabs.
+   A copy 12 px up covers the corners at the top of the tabs. Outside the rounded corners of the band small caps
+   in the page color cover the content, so nothing shows beside them; inside them the line keeps its rounding.
+   While content lies below, a 1 px line follows the same rounding (1.5.1, 1.5.2). */
+${R} .${p}-tabs { --${p}-band: var(--${p}-page, var(--${p}-bg));
+  box-shadow: 0 -12px 0 0 var(--${p}-band), 0 8px 0 0 var(--${p}-band); }
+${R} .${p}-tabs.${p}-stuck { box-shadow: 0 -12px 0 0 var(--${p}-band), 0 8px 0 0 var(--${p}-band), 0 9px 0 0 var(--${p}-line); }
+${R} .${p}-tabs::after { content: ""; position: absolute; left: -1px; right: -1px; top: calc(100% + 4px); height: 6px; pointer-events: none;
+  background: radial-gradient(circle at 100% 0, transparent 5.5px, var(--${p}-band) 6px) left top / 6px 6px no-repeat,
+    radial-gradient(circle at 0 0, transparent 5.5px, var(--${p}-band) 6px) right top / 6px 6px no-repeat; }
 ${R} .${p}-tab { -moz-appearance: none; appearance: none; flex: 1; margin: 0; min-width: 0; padding: 6px 8px; border: none; border-radius: 4px;
   background: transparent; color: inherit; font: inherit; cursor: pointer; }
 ${R} .${p}-tab-label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

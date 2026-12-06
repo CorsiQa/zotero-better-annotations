@@ -2389,8 +2389,6 @@ ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-icon { appearance: none; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 24px;
   margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--fill-secondary, GrayText); }
 .bac-p-icon[aria-pressed="true"], .bac-p-icon.bac-p-step { background: var(--fill-quinary, rgba(127,127,127,.2)); }
-/* Accent of the plugin for its own active icons (design system, color rules, 2026-12-04); the background stays gray */
-.bac-p-icon[aria-pressed="true"], .bac-p-icon.bac-p-step { color: var(--bac-hl); }
 .bac-p-menu:focus-visible, .bac-p-icon:focus-visible, .bac-p-row:focus-visible, .bac-p-edit-btn:focus-visible {
   outline: var(--width-focus-border, 2px) solid ${UI.accent}; outline-offset: -1px; }
 .bac-p-fallback { display: flex; flex-direction: column; margin: 0 0 6px; padding: 4px 0; border: 1px solid var(--fill-quinary, #ccc); border-radius: 6px; }
@@ -2405,7 +2403,8 @@ ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-ghost { position: fixed; top: -10px; left: -10px; width: 1px; height: 1px; pointer-events: none; }
 .bac-p-row.bac-p-active { background: color-mix(in srgb, var(--bac-hl) 14%, transparent); border-color: color-mix(in srgb, var(--bac-hl) 45%, transparent); }
 /* Subcategories (test.10, as in MAXQDA): a triangle before a label or level-2 subcategory folds its children; a dot in
-   the color of the level before each subcategory; each level 18 px further in. Without subcategories no triangles. */
+   the color of the level before each subcategory; level 2 stands like the labels, only level 3 is 18 px further in.
+   Without subcategories no triangles. */
 .bac-p-root { --bac-p-lh: calc(18px * var(--bac-fs, 1)); }
 .bac-p-row { line-height: var(--bac-p-lh); }
 .bac-p-tree { display: flex; flex-direction: column; gap: 1px; }
@@ -2413,19 +2412,16 @@ ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-twisty { appearance: none; position: absolute; z-index: 1; top: calc(4px + (var(--bac-p-lh) - 16px) / 2); inset-inline-start: 3px;
   display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin: 0; padding: 0; border: 0;
   border-radius: 4px; background: transparent; color: var(--fill-secondary, GrayText); }
-.bac-p-item[data-level="2"] > .bac-p-twisty { inset-inline-start: 21px; }
 .bac-p-twisty:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 .bac-p-twisty > svg { transition: transform .12s; }
 .bac-p-twisty[aria-expanded="false"] > svg { transform: rotate(-90deg); }
 .bac-p-root:dir(rtl) .bac-p-twisty[aria-expanded="false"] > svg { transform: rotate(90deg); }
 .bac-p-subdot { width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; justify-self: center; }
-.bac-p-sub { grid-template-columns: 8px minmax(0, 1fr) auto; column-gap: 6px; padding-inline-start: 40px; font-size: calc(12px * var(--bac-fs, 1)); }
-.bac-p-sub[data-level="3"] { padding-inline-start: 58px; }
-.bac-p-twisties .bac-p-sub { padding-inline-start: 40px; }
-.bac-p-twisties .bac-p-sub[data-level="3"] { padding-inline-start: 58px; }
+.bac-p-sub { grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 8px; padding-inline-start: 22px; font-size: calc(12px * var(--bac-fs, 1)); }
+.bac-p-sub[data-level="3"] { padding-inline-start: 40px; }
 .bac-p-twisties .bac-p-desc:not(.bac-p-desc-sub) { width: calc(100% - 43px); margin-inline-start: 43px; }
-.bac-p-desc.bac-p-desc-sub { width: calc(100% - 55px); margin-inline-start: 55px; }
-.bac-p-desc.bac-p-desc-sub[data-level="3"] { width: calc(100% - 73px); margin-inline-start: 73px; }
+.bac-p-desc.bac-p-desc-sub { width: calc(100% - 43px); margin-inline-start: 43px; }
+.bac-p-desc.bac-p-desc-sub[data-level="3"] { width: calc(100% - 61px); margin-inline-start: 61px; }
 /* Heading of another profile with a triangle: folds its labels (Enter, Space, ←, →) */
 .bac-p-group-fold { cursor: default; user-select: none; border-radius: 5px; }
 .bac-p-group-fold:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }

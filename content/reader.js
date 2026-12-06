@@ -1589,8 +1589,6 @@ BetterAnnotations.Reader = {
     wrap.style.left = "0px";
     wrap.style.top = "0px";
     doc.body.append(wrap);
-    // Level 2 starts where the text of the heading starts
-    list.style.setProperty("--bac-sl-text", Math.round(name.getBoundingClientRect().left - head.getBoundingClientRect().left) + "px");
     // Above the popup, at the color (the popup sits below the selected text); below only without room
     const br = current().getBoundingClientRect();
     const pr = popup.getBoundingClientRect();
@@ -1856,12 +1854,12 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 .bac-sublist-head, .bac-sublist-row { -moz-appearance: none; appearance: none; display: flex; align-items: center; gap: 6px; box-sizing: border-box;
   width: 100%; margin: 0; padding: 3px 8px; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit;
   text-align: start; white-space: nowrap; cursor: default; }
-.bac-sublist-head { font-weight: 600; }
+.bac-sublist-head { font-weight: 600; font-size: calc(12px * var(--bac-fs, 1)); }
 .bac-sublist-swatch { flex: none; }
 .bac-sublist-head > span:last-child, .bac-sublist-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* As in the item pane (test.10): level 2 flush with the text of the heading, level 3 indented by 14 px, dots of the levels */
-.bac-sublist-row { padding-inline-start: var(--bac-sl-text, 34px); }
-.bac-sublist-row[data-level="3"] { padding-inline-start: calc(var(--bac-sl-text, 34px) + 14px); }
+/* Level 2 flush with the heading, only level 3 indented by 14 px, dots in the colors of the levels (test.11) */
+.bac-sublist-row { padding-inline-start: 8px; }
+.bac-sublist-row[data-level="3"] { padding-inline-start: 22px; }
 .bac-sublist-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
 .bac-sublist-head:hover, .bac-sublist-row:hover, .bac-sublist-head:focus-visible, .bac-sublist-row:focus-visible { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 /* The chosen entry in the accent of the plugin (design system, color rules); hover stays gray */
@@ -1869,7 +1867,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 .bac-sublist-head:focus-visible, .bac-sublist-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--bac-hl, ${UI.accent}) !important; }
 /* Subcategory of the tool next to the toolbar button (click removes it) */
 .bac-tb-sub { display: flex; align-items: center; gap: 4px; width: auto !important; max-width: 180px; padding-inline: 6px !important; font: inherit; }
-.bac-tb-sub > svg { flex: none; color: var(--bac-hl, ${UI.accent}); }
+.bac-tb-sub > svg { flex: none; }
 .bac-tb-sub > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .bac-tb-sub[hidden] { display: none; }
 /* Statistics: subcategories below their label */
@@ -1882,10 +1880,12 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 [data-bac-panel] .bac-stat-toggle:focus-visible { box-shadow: 0 0 0 2px var(--bac-hl, ${UI.accent}); }
 [data-bac-panel] .bac-stat-sub { padding-top: 1px; padding-bottom: 1px; font-size: calc(12px * var(--bac-fs, 1)); }
 [data-bac-panel] .bac-stat-sub .bac-stat-name { padding-inline-start: 0; color: var(--fill-secondary, GrayText); }
-[data-bac-panel] .bac-stat-sub[data-level="3"] .bac-stat-name { padding-inline-start: 14px; }
 /* Subcategories (test.10): a dot in the color of the level before the name, level 3 indented by 14 px */
 [data-bac-panel] .bac-stat-subdot { display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%;
   vertical-align: 0; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
+[data-bac-panel] .bac-stat-subcol { display: flex; align-items: center; justify-content: center; }
+[data-bac-panel] .bac-stat-subcol > .bac-stat-subdot { margin: 0; }
+[data-bac-panel] .bac-stat-sub[data-level="3"] .bac-stat-name { padding-inline-start: 0; }
 [data-bac-panel] .bac-group-fold { cursor: default; user-select: none; }
 [data-bac-panel] .bac-group-fold:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 [data-bac-panel] .bac-group-fold:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: -2px; }
@@ -1937,7 +1937,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 [data-bac-panel] .bac-head-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 24px;
   margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--fill-secondary, GrayText); cursor: default; }
 [data-bac-panel] .bac-head-btn:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
-[data-bac-panel] .bac-head-btn[aria-pressed="true"] { background: var(--fill-quinary, rgba(127,127,127,.2)); color: var(--bac-hl, ${UI.accent}); }
+[data-bac-panel] .bac-head-btn[aria-pressed="true"] { background: var(--fill-quinary, rgba(127,127,127,.2)); }
 [data-bac-panel] .bac-head-btn:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: -1px; }
 /* Heading per profile: the size of the rows, bold and muted */
 [data-bac-panel] .bac-group { display: flex; align-items: baseline; min-width: 0; padding: 8px 12px 2px; font-weight: 600; color: var(--fill-secondary, GrayText); }
@@ -2969,11 +2969,20 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
           const subDot = doc.createElement("span");
           subDot.className = "bac-stat-subdot";
           subDot.style.background = SB.Subs.levelColor(entry.color, node.level);
-          subName.append(subDot, doc.createTextNode(node.label));
+          // Level 2: the dot in the column of the label's square, the name flush with the label; level 3 indented
+          const first = doc.createElement("span");
+          first.className = "bac-stat-subcol";
+          if (node.level === 2) {
+            first.append(subDot);
+            subName.append(doc.createTextNode(node.label));
+          }
+          else {
+            subName.append(subDot, doc.createTextNode(node.label));
+          }
           const subN = doc.createElement("span");
           subN.className = "bac-stat-n";
           subN.textContent = String(n2);
-          sub.append(doc.createElement("span"), subName, subN);
+          sub.append(first, subName, subN);
           // Level 2 with children folds on the right, like the labels
           if (node.level === 2 && node.children > 0) {
             const nodeOpen = SB.Subs.isOpen(node);

@@ -675,7 +675,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
 
   /**
    * Accent color of the plugin, as in Better Tabs (card “Colors” there):
-   * Annotation Amethyst by default, Zotero's blue, gray or a chosen color. It marks
+   * Zotero's blue by default, Annotation Amethyst, gray or a chosen color (advanced card). It marks
    * the profile label in the reader, the target while dragging and the chosen
    * row in the item pane. Buttons and focus in the settings keep Zotero's
    * accent color.

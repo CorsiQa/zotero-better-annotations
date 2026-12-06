@@ -47,17 +47,15 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-row.bac-off .bac-label:not(:focus):not(.bac-empty) { color: var(--bac-muted); text-decoration: line-through; }
 /* Dragging: the element with a frame in the accent color and a floating shadow, the other rows on a gray surface */
 #bac-root .bac-list > .bac-dragging { z-index: 5; border-color: var(--bac-accent); box-shadow: var(--bac-shadow-float); background: var(--bac-raise); }
-#bac-root .bac-drag-on > :not(.bac-dragging) { background: var(--bac-head); border-color: var(--bac-line); }
+#bac-root .bac-drag-on > :not(.bac-dragging, .bac-drop-target, .bac-drag-spacer, .bac-drop-slot) { background: var(--bac-head); border-color: var(--bac-line); }
 #bac-root .bac-drag-on .bac-desc, #bac-root .bac-drag-on .bac-subs, #bac-root .bac-list > .bac-drag-hidden { display: none; }
 #bac-root .bac-list > .bac-drag-invalid { opacity: .55; }
 /* Target while dragging (test.10): the place where the element lands, framed in the accent color and indented like
    its level; an empty opened list shows a dashed row in the accent color; a head that opens on resting gets a
    dashed frame, an opened head a light accent surface */
 #bac-root .bac-list > .bac-drag-spacer { flex: none; margin-bottom: -4px; background: none; border: 0; }
-#bac-root .bac-drop-target { position: absolute; z-index: 4; left: -7px; right: -7px; box-sizing: border-box; pointer-events: none;
+#bac-root .bac-drop-target { position: absolute; z-index: 4; box-sizing: border-box; pointer-events: none;
   border: 2px solid var(--bac-accent); border-radius: 5px; background: color-mix(in srgb, var(--bac-accent) 12%, transparent); }
-#bac-root .bac-drop-target[data-level="2"] { left: calc(var(--bac-l2) - 7px); }
-#bac-root .bac-drop-target[data-level="3"] { left: calc(var(--bac-l3) - 7px); }
 #bac-root .bac-drop-slot { height: 28px; margin-inline: -7px; border-radius: 5px; border: 1px dashed var(--bac-accent); box-sizing: border-box;
   background: color-mix(in srgb, var(--bac-accent) 6%, transparent) !important; }
 #bac-root .bac-drag-on > .bac-drop-wait { border: 1px dashed var(--bac-accent); }

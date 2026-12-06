@@ -21,7 +21,7 @@ Changes for the next release are collected here. The section is renamed to the v
 - **Size of the statistics:** drag the left, right or bottom edge of the statistics of the toolbar button, or enter width and height in the block “Advanced” of Appearance → Reader Toolbar
 - **More Plugins** on the page “About”: the other plugins of the family “Better for Zotero”
 - **List follows the document:** a button next to “Hide comments” and “Hide tags” lets the list of annotations scroll along with the PDF, so the annotation in the upper third of the page stands at the same height in the list. It pauses while the pointer is over the list. Shown with its option under Appearance → Annotations, off by default; PDF only
-- **Colors and tags** at the bottom of the reader sidebar fold to a narrow strip; a dot on the strip shows an active filter
+- **Colors and tags** at the bottom of the reader sidebar fold to a strip; folded, the strip stays visible on a gray surface
 - **Code System** (Profiles): descriptions, subcategories, their shades, subcategories in the statistics (off by default) and removing their tags are together in one card; it replaces the card “Labels”
 - **Folding one by one:** with subcategories on, a triangle before a label or a level-2 subcategory folds its children in the section and the separate window, as in MAXQDA
 - **View of the section in three steps:** this profile; also the other profiles of the document with the labels they use; these profiles with all their labels. Other profiles fold with a triangle, in the section, the separate window and the statistics alike
@@ -56,16 +56,17 @@ Changes for the next release are collected here. The section is renamed to the v
 - **Color list:** labels and subcategories form one list. A subcategory row starts flush with the text field of the level above; + and × of all levels stand in one column, the handle flush with the buttons above the list, the number close to the checkbox. Name fields look like Zotero's search field in the settings
 - **Dragging in the color list:** the element follows the pointer and a frame in the accent color shows where and on which level it will land; the other rows give way. At the start all levels fold and descriptions hide; afterwards everything is as before. Resting on the text field of a label opens its list (the label is framed in the accent color), also an empty one; at the end of a group the side decides the level (further left is higher). Width and swatch follow the level
 - **Shades of subcategories:** one color per level, computed in OKLab; very light colors such as yellow get darker instead of paler
-- **Subcategories in the section, the separate window, the statistics, the list at the selection popup and the context menus** show a dot in the color of their level before the name; each level is further in
+- **Subcategories in the section, the separate window, the statistics, the list at the selection popup and the context menus** show a dot in the color of their level before the name; level 2 stands like the labels, only level 3 is indented
 - The bar of the section shows only the profile name with ⌄ and the buttons; the name is shortened down to about 3 characters before a button would move
-- Active buttons of the section, the separate window and the statistics, the chosen entry of the list at the selection popup and the icon of the tool's subcategory use the accent color of the plugin; hover backgrounds stay gray
 - Unsaved changes: the dot in the tab “Profiles” is blue (Zotero's accent), the text of the save bar has the normal text color
-- Below the tabs of the settings a narrow band, rounded like the tabs, shows a line while content scrolls below it (family kit 1.5.1)
+- Below the tabs of the settings a band rounded like the tabs shows a line while content scrolls below it; nothing scrolled shows beside the tabs (family kit 1.5.2)
 - The page “Profiles” shows the profile of the Zotero tab that is selected when the settings open or the page is shown again, unless a draft is not saved
 - The preview of an annotation: the color bar starts below the square of the head, text, comment and tags stand flush with the label
 - The list at the selection popup has the surface and frame of the popup; its heading chooses the color without a subcategory
 - The separate window keeps a size of at least 260 × 320 px
 - Animations last 200 ms by default (family design system)
+- **Accent color:** Zotero's blue by default; the card “Accent Color” is an advanced setting (family design system). A color chosen before stays
+- The heading of the list at the selection popup is a little smaller
 
 ### Fixed
 - The buttons for hiding comments and tags in the reader sidebar look and behave like Zotero's toolbar buttons, with icons of the same size and a slash

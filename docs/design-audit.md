@@ -8,7 +8,7 @@ Status: **open** (to be fixed or decided), **exception** (agreed, with reason),
 **proposal** (the design system has no rule yet; a rule is proposed to the owner),
 **fixed** (kept for the record).
 
-Last check: 2026-12-06, kit 1.5.1 (family commit f95c8d5), design system version 1.5.
+Last check: 2026-12-06, kit 1.5.2 (family commit 6afaf9f), design system version 1.6.
 
 ## Exceptions
 
@@ -45,6 +45,7 @@ None known.
 | Text fields of the color list | Zotero's input with a shadow; test.9: kit class `-field`, which collided with the rows of settings (dark lower line) | Kit class `bac-textfield` for names (Zotero's search field in the settings), descriptions in the hint style | Controls, text field (kit 1.5.1) |
 | Unsaved changes | Orange dot and orange status text | Dot in Zotero's accent, status text in the text color | Unsaved changes (kit 1.5.0) |
 | Tabs of the settings | 12 px cover without an edge (test.8), square 12 px zone (test.9) | Band of 6 px rounded like the tabs, line following the rounding while content lies below | Page layout (kit 1.5.1) |
-| Active icon buttons (filter, descriptions, keep color), chosen entry in the list at the popup, icon of the tool's subcategory | Gray icon or gray highlight | Icon or highlight in the accent of the plugin, hover gray | Color rules inside Zotero (2026-12-04) |
+| Active icon buttons (filter, descriptions, keep color), icon of the tool's subcategory | test.9 in the accent of the plugin | Zotero's icon color, gray background when pressed | Color rules inside Zotero (2026-12-06) |
+| Accent color of the plugin | Annotation Amethyst by default, basic card | Zotero's blue by default, advanced card, Zotero's blue first | Color rules inside Zotero (2026-12-06) |
 | Statistics of the toolbar button | Resize grip in the lower right corner; size fields in the card | Left, right and bottom edges resize, no grip; size fields in the block “Advanced” | Resizable popovers (2026-12-04) |
 | Subcategories in the item pane, the window, the statistics, the popup list and the menus | Bars (test.8, test.9) | Dot in the color of the level; triangles on the left in the item pane and window (statistics: right), subcategories in the statistics only with their option | Lists with levels, outside the settings (2026-12-06) |

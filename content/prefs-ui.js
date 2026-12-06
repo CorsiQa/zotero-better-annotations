@@ -3101,9 +3101,14 @@ BetterAnnotations.PaneController = class {
         return;
       }
       paint(d, parentRow);
+      // The mark takes the place and the size of the element in the list (its transform aside)
       mark.setAttribute("data-level", String(d));
-      mark.style.top = el.offsetTop + "px";
-      mark.style.height = el.offsetHeight + "px";
+      const lr = list.getBoundingClientRect();
+      const er = el.getBoundingClientRect();
+      mark.style.top = Math.round(er.top - lr.top - list.clientTop - (wantedTop - slotTop) + list.scrollTop) + "px";
+      mark.style.left = Math.round(er.left - lr.left - list.clientLeft) + "px";
+      mark.style.width = Math.round(er.width) + "px";
+      mark.style.height = Math.round(er.height) + "px";
       let index = 0;
       for (let r = prevVisible(el); r; r = prevVisible(r)) {
         if (r.classList.contains("bac-drop-slot")) {

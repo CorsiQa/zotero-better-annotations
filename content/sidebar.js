@@ -137,16 +137,16 @@ BetterAnnotations.Sidebar = {
 .sidebar-toolbar .bac-side-tools { display: flex; margin-inline-start: auto; }
 .sidebar-toolbar .bac-side-tools[hidden] { display: none; }
 .sidebar-toolbar .bac-side-tools > [hidden] { display: none !important; }
-/* Colors and tags at the bottom: a strip above them folds them (test.9, 3.4) */
-.bac-selector-strip { -moz-appearance: none; appearance: none; display: flex; align-items: center; justify-content: center; gap: 4px;
-  width: 100%; height: 10px; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3));
+/* Colors and tags at the bottom: a strip above them folds them (test.9, 3.4; test.11: 16 px, folded on a gray surface) */
+.bac-selector-strip { -moz-appearance: none; appearance: none; display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 16px; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3));
   background: transparent; color: var(--fill-secondary, GrayText); cursor: default; flex: none; }
 .bac-selector-strip:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
+.bac-selector-strip[data-bac-folded] { background: var(--fill-quinary, rgba(127,127,127,.15)); color: var(--fill-primary, CanvasText); }
+.bac-selector-strip[data-bac-folded]:hover { background: var(--fill-quarternary, rgba(127,127,127,.25)); }
 .bac-selector-strip:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: -2px; }
 .bac-selector-strip > svg { transition: transform .12s; }
 .bac-selector-strip[data-bac-folded] > svg { transform: rotate(180deg); }
-.bac-selector-dot { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--bac-hl, ${UI.accent}); }
-.bac-selector-strip[data-bac-filter] > .bac-selector-dot { display: block; }
 .selector[data-bac-folded] { display: none !important; }
 #sidebarContainer .sidebar-toolbar > .bac-side-tools + .end { margin-left: 0; margin-right: 0; }
 /* Preview of a whole annotation (dwell on an annotation in the sidebar) */
@@ -289,8 +289,8 @@ BetterAnnotations.Sidebar = {
   /**
    * The area with colors and tags at the bottom of the sidebar (Zotero's
    * .selector) folds to a strip (test.9, 3.4): a button above it folds it;
-   * folded, the strip has an arrow and the tooltip “Show Tags”, and a dot in
-   * the accent color while a color or tag filters the list. The state is
+   * folded, the strip keeps a gray surface, an arrow and the tooltip
+   * “Show Colors and Tags”. The state is
    * kept for all documents.
    */
   updateSelectorFold(doc) {
@@ -305,8 +305,7 @@ BetterAnnotations.Sidebar = {
     if (!strip) {
       strip = doc.createElement("button");
       strip.className = "bac-selector-strip";
-      strip.append(SB.Icons.make(doc, "chevron", 8), doc.createElement("span"));
-      strip.lastChild.className = "bac-selector-dot";
+      strip.append(SB.Icons.make(doc, "chevron", 12));
       strip.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -325,9 +324,6 @@ BetterAnnotations.Sidebar = {
       strip.setAttribute("aria-label", label);
     }
     strip.setAttribute("aria-expanded", folded ? "false" : "true");
-    // A filter of the list (chosen color or tag) must not stay unnoticed while the area is folded
-    const active = !!selector.querySelector(".selected, [aria-pressed='true'], [aria-checked='true']");
-    strip.toggleAttribute("data-bac-filter", folded && active);
     const rec = doc._bacSidebar;
     if (rec && !rec.selectorObserver) {
       let frame = 0;

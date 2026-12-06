@@ -70,9 +70,10 @@ var BetterAnnotations = {
   SCHEMA: {
     language: { def: "auto", type: "lang" },
     // General → Accent Color (as in Better Tabs): the plugin's own highlights
-    // Signature color first and default (design system 1.2, decision of 2026-12-03); “violet” = Annotation Amethyst
-    accentMode: { def: "violet", type: "enum", values: ["violet", "zotero", "gray", "custom"] },
-    accentColor: { def: "#6b5bd6", type: "color" },
+    // Zotero's blue first and default, an advanced setting (design system 1.6, decision of 2026-12-06 for all plugins);
+    // “violet” = Annotation Amethyst. Saved choices stay.
+    accentMode: { def: "zotero", type: "enum", values: ["zotero", "violet", "gray", "custom"], advanced: true },
+    accentColor: { def: "#6b5bd6", type: "color", advanced: true },
     // Profiles → Labels (descriptions; where they appear: Appearance → toolbar and section)
     descriptionsEnabled: { def: false, type: "bool" },
     sectionDescriptions: { def: true, type: "bool" },
@@ -221,7 +222,7 @@ var BetterAnnotations = {
   /**
    * Accent color of the plugin's own highlights (profile label in the reader,
    * frame of the selected annotation, chosen row in the item pane):
-   * Annotation Amethyst (default), Zotero's blue, gray or a chosen color. Buttons and focus rings keep
+   * Zotero's blue (default), Annotation Amethyst, gray or a chosen color. Buttons and focus rings keep
    * Zotero's accent color, as in Better Tabs.
    */
   accentValue(theme = "light") {
