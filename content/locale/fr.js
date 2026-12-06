@@ -518,8 +518,8 @@ BetterAnnotations.STRINGS.fr = {
   "subBackupSettings": "Réglages et profils",
   "subBackupColors": "Couleurs des annotations",
   "profileScopeEachTip": "Chaque document mémorise son profil grâce à un marqueur comme « ZBA: Lecture ».",
-  "secLabels": "Libellés",
-  "cardLabels": "Informations supplémentaires pour les libellés de vos profils.",
+  "secLabels": "Système de codes",
+  "cardLabels": "Étend Zotero pour l’analyse qualitative de données : descriptions et sous-catégories pour les libellés de vos profils.",
   "infoLabels": "Les descriptions expliquent ce que représente un libellé et quand vous l’utilisez. Vous les modifiez dans la liste des couleurs sous Profils → Profil. Elles apparaissent dans les info-bulles des menus et, si vous le souhaitez, dans les exports. Leur affichage dans la section, dans la fenêtre séparée et dans les statistiques se règle sous Apparence.\n\nSi vous désactivez les descriptions, celles qui existent restent enregistrées.",
   "secDocAssign": "Attribution aux documents",
   "cardDocAssign": "Un profil pour tous les documents ou un profil par document.",
@@ -628,6 +628,7 @@ BetterAnnotations.STRINGS.fr = {
   "ariaMovedTop": "{name}, libellé au niveau 1",
   "ariaMoveNot": "Impossible à ce niveau",
   "optSubsShade": "Nuances de la couleur du libellé",
+  "optStatsSubs": "Afficher les sous-catégories dans les statistiques de la barre d’outils",
   "dlgSubsMoveTitle": "Sous-catégories déplacées",
   "dlgSubsMoveText": "Ces sous-catégories appartiennent désormais à une autre couleur :\n{list}\n\n{n} annotation(s) reçoivent la nouvelle couleur et le nouveau marqueur.\n\nLa modification est consignée dans l’historique et peut y être annulée.",
   "dlgSubsMove": "Appliquer"

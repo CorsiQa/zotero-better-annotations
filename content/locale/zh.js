@@ -518,8 +518,8 @@ BetterAnnotations.STRINGS.zh = {
   "subBackupSettings": "设置和配置方案",
   "subBackupColors": "注释的颜色",
   "profileScopeEachTip": "每个文档通过类似“ZBA: 阅读”的标签记住自己的配置方案。",
-  "secLabels": "名称",
-  "cardLabels": "为配置方案中的名称添加的附加信息。",
+  "secLabels": "编码系统",
+  "cardLabels": "为定性数据分析扩展 Zotero：为配置方案中的名称添加说明和子类别。",
   "infoLabels": "说明用于解释名称代表什么以及何时使用。可在“配置方案 → 配置方案”的颜色列表中编辑。说明会显示在菜单的工具提示中，也可以选择包含在导出中。是否也在栏目、独立窗口和统计中显示，可在“外观”中设置。\n\n关闭说明后，已有的说明仍会保留。",
   "secDocAssign": "分配到文档",
   "cardDocAssign": "所有文档使用一个配置方案，或每个文档使用各自的配置方案。",
@@ -628,6 +628,7 @@ BetterAnnotations.STRINGS.zh = {
   "ariaMovedTop": "{name}，第 1 层的标签",
   "ariaMoveNot": "无法移到此层级",
   "optSubsShade": "按名称颜色分色阶",
+  "optStatsSubs": "在工具栏统计中显示子类别",
   "dlgSubsMoveTitle": "已移动的子类别",
   "dlgSubsMoveText": "以下子类别现在属于另一种颜色：\n{list}\n\n有 {n} 条注释将获得新颜色和新标签。\n\n此更改会记录在历史中，可在那里撤销。",
   "dlgSubsMove": "应用"

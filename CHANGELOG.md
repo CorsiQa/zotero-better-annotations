@@ -22,6 +22,8 @@ Changes for the next release are collected here. The section is renamed to the v
 - **More Plugins** on the page “About”: the other plugins of the family “Better for Zotero”
 - **List follows the document:** a button next to “Hide comments” and “Hide tags” lets the list of annotations scroll along with the PDF, so the annotation in the upper third of the page stands at the same height in the list. It pauses while the pointer is over the list. Shown with its option under Appearance → Annotations, off by default; PDF only
 - **Colors and tags** at the bottom of the reader sidebar fold to a narrow strip; a dot on the strip shows an active filter
+- **Code System** (Profiles): descriptions, subcategories, their shades, subcategories in the statistics (off by default) and removing their tags are together in one card; it replaces the card “Labels”
+- **Folding one by one:** with subcategories on, a triangle before a label or a level-2 subcategory folds its children in the section and the separate window, as in MAXQDA
 - **View of the section in three steps:** this profile; also the other profiles of the document with the labels they use; these profiles with all their labels. Other profiles fold with a triangle, in the section, the separate window and the statistics alike
 - **Descriptions everywhere:** with descriptions shown, every row of the section and the separate window has the pencil, also subcategories and labels of other profiles. A draft in the settings takes over the new description
 - **Keyboard for levels:** in the color list, Alt+→ makes a label or subcategory the last child of the one above, Alt+← moves it one level up; a screen reader hears the result
@@ -51,14 +53,14 @@ Changes for the next release are collected here. The section is renamed to the v
 - In the bar of the section and of the separate window, the profile name gets shorter when space runs out, so the buttons stay visible
 - + and × in the color list follow the family rule for buttons in list rows
 - Before the settings are converted to the new structure, the plugin saves a copy as profiles.before-v5.json in its data folder
-- **Color list:** labels and subcategories form one list. Level 2 starts below the swatch of its label, level 3 below the swatch of level 2; + and × of all levels stand in one column, the handle flush with the buttons above the list. Text fields look like Zotero's search field
-- **Dragging in the color list:** the element itself moves to its new place and the other rows give way. At the start all levels fold and descriptions hide; afterwards everything is as before. Resting on a label opens its list, also an empty one; the place decides the level, and width and swatch follow it. The drop line is gone
+- **Color list:** labels and subcategories form one list. A subcategory row starts flush with the text field of the level above; + and × of all levels stand in one column, the handle flush with the buttons above the list, the number close to the checkbox. Name fields look like Zotero's search field in the settings
+- **Dragging in the color list:** the element follows the pointer and a frame in the accent color shows where and on which level it will land; the other rows give way. At the start all levels fold and descriptions hide; afterwards everything is as before. Resting on the text field of a label opens its list (the label is framed in the accent color), also an empty one; at the end of a group the side decides the level (further left is higher). Width and swatch follow the level
 - **Shades of subcategories:** one color per level, computed in OKLab; very light colors such as yellow get darker instead of paler
-- **Subcategories in the section, the separate window, the statistics and the list at the selection popup** form a tree: a bar in the color of the level runs below the square of the label, level 2 stands flush with its text
+- **Subcategories in the section, the separate window, the statistics, the list at the selection popup and the context menus** show a dot in the color of their level before the name; each level is further in
 - The bar of the section shows only the profile name with ⌄ and the buttons; the name is shortened down to about 3 characters before a button would move
 - Active buttons of the section, the separate window and the statistics, the chosen entry of the list at the selection popup and the icon of the tool's subcategory use the accent color of the plugin; hover backgrounds stay gray
 - Unsaved changes: the dot in the tab “Profiles” is blue (Zotero's accent), the text of the save bar has the normal text color
-- The tabs of the settings and the gap below them form one zone with a line at its lower edge while content scrolls below it (family kit 1.5.0)
+- Below the tabs of the settings a narrow band, rounded like the tabs, shows a line while content scrolls below it (family kit 1.5.1)
 - The page “Profiles” shows the profile of the Zotero tab that is selected when the settings open or the page is shown again, unless a draft is not saved
 - The preview of an annotation: the color bar starts below the square of the head, text, comment and tags stand flush with the label
 - The list at the selection popup has the surface and frame of the popup; its heading chooses the color without a subcategory
@@ -82,6 +84,8 @@ Changes for the next release are collected here. The section is renamed to the v
 - The heading of the list at the selection popup can no longer be selected as text, and its entries react to every click
 - With “Labels as Tags”, a label that becomes a subcategory (or the reverse) also gets the tag of its new label
 - The settings page adds nothing to the least width of Zotero's settings window
+- The settings no longer show a dark line under some rows and rounded edges above them (a class of the family kit had the name of the rows)
+- “Subcategories (n)” folds and opens the list again instead of adding the rows once more
 
 
 ## 1.0.0-beta.2 – 2026-11-18

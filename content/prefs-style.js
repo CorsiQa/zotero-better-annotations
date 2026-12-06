@@ -35,7 +35,7 @@ BetterAnnotations.PREFS_CSS = `
    above the list, × flush with their right edge (frame and padding of a row lie in the padding of the card, 7 px);
    4 px between the parts (spacing scale). Level 2 starts below the swatch of the label, level 3 below the swatch
    of level 2 (--bac-l2, --bac-l3, measured in layoutIndents()); the right edge stays. */
-#bac-root .bac-list { position: relative; display: flex; flex-direction: column; gap: 4px; --bac-l2: 62px; --bac-l3: 78px; }
+#bac-root .bac-list { position: relative; display: flex; flex-direction: column; gap: 4px; --bac-l2: 84px; --bac-l3: 123px; }
 #bac-root .bac-row, #bac-root .bac-sub-row { position: relative; display: flex; align-items: flex-start; gap: 4px; padding: 2px 6px;
   margin-inline: -7px; border-radius: 5px; border: 1px solid transparent; background: var(--bac-bg); box-sizing: border-box; }
 #bac-root .bac-list > [data-level="2"] { margin-inline-start: calc(var(--bac-l2) - 7px); }
@@ -50,7 +50,18 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-drag-on > :not(.bac-dragging) { background: var(--bac-head); border-color: var(--bac-line); }
 #bac-root .bac-drag-on .bac-desc, #bac-root .bac-drag-on .bac-subs, #bac-root .bac-list > .bac-drag-hidden { display: none; }
 #bac-root .bac-list > .bac-drag-invalid { opacity: .55; }
-#bac-root .bac-drop-slot { height: 28px; margin-inline: -7px; border-radius: 5px; border: 1px dashed var(--bac-line); box-sizing: border-box; }
+/* Target while dragging (test.10): the place where the element lands, framed in the accent color and indented like
+   its level; an empty opened list shows a dashed row in the accent color; a head that opens on resting gets a
+   dashed frame, an opened head a light accent surface */
+#bac-root .bac-list > .bac-drag-spacer { flex: none; margin-bottom: -4px; background: none; border: 0; }
+#bac-root .bac-drop-target { position: absolute; z-index: 4; left: -7px; right: -7px; box-sizing: border-box; pointer-events: none;
+  border: 2px solid var(--bac-accent); border-radius: 5px; background: color-mix(in srgb, var(--bac-accent) 12%, transparent); }
+#bac-root .bac-drop-target[data-level="2"] { left: calc(var(--bac-l2) - 7px); }
+#bac-root .bac-drop-target[data-level="3"] { left: calc(var(--bac-l3) - 7px); }
+#bac-root .bac-drop-slot { height: 28px; margin-inline: -7px; border-radius: 5px; border: 1px dashed var(--bac-accent); box-sizing: border-box;
+  background: color-mix(in srgb, var(--bac-accent) 6%, transparent) !important; }
+#bac-root .bac-drag-on > .bac-drop-wait { border: 1px dashed var(--bac-accent); }
+#bac-root .bac-drag-on > .bac-drop-open { border-color: var(--bac-accent); background: color-mix(in srgb, var(--bac-accent) 10%, var(--bac-bg)); }
 #bac-root .bac-drop-slot[data-level="2"] { margin-inline-start: calc(var(--bac-l2) - 7px); }
 #bac-root .bac-drop-slot[data-level="3"] { margin-inline-start: calc(var(--bac-l3) - 7px); }
 #bac-root.bac-grabbing, #bac-root.bac-grabbing * { cursor: grabbing !important; }
@@ -65,7 +76,7 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-handle { cursor: grab; user-select: none; color: var(--bac-muted); font-size: calc(16px * var(--bac-fs, 1)); line-height: 1; padding: 0;
   touch-action: none; flex: none; justify-content: flex-start; width: 12px; overflow: visible; white-space: nowrap; }
 #bac-root .bac-dragging .bac-handle { cursor: grabbing; }
-#bac-root .bac-pos { width: 1.5em; flex: none; text-align: right; color: var(--bac-muted); font-variant-numeric: tabular-nums; font-size: calc(12px * var(--bac-fs, 1)); }
+#bac-root .bac-pos { width: 2ch; margin-inline-start: -2px; flex: none; text-align: right; color: var(--bac-muted); font-variant-numeric: tabular-nums; font-size: calc(12px * var(--bac-fs, 1)); }
 #bac-root .bac-handle, #bac-root .bac-pos, #bac-root .bac-usage { height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; }
 #bac-root .bac-pos, #bac-root .bac-usage { justify-content: flex-end; }
 #bac-root .bac-visible { margin: 5px 0 0 !important; }
@@ -87,9 +98,13 @@ BetterAnnotations.PREFS_CSS = `
 #bac-root .bac-row-gap { flex: none; width: 20px; }
 #bac-root .bac-label::placeholder { color: var(--bac-muted); opacity: .6; font-style: italic; }
 #bac-root .bac-label:focus::placeholder { color: transparent; }
-/* Description: the text field of the kit (Zotero's search field), in the size of a hint */
-#bac-root .bac-desc { display: block; box-sizing: border-box; width: 100%; min-height: 0; margin: 2px 0 0; padding: 2px 5px;
-  resize: none; overflow: hidden; font: inherit; font-size: calc(12px * var(--bac-fs, 1)); line-height: 1.4; }
+/* Description: looks like a hint, a frame on hover, a full frame in the accent color with focus (as before test.9) */
+#bac-root .bac-desc { display: block; box-sizing: border-box; width: 100%; min-height: 0; margin: 2px 0 0; padding: 2px 6px;
+  appearance: none; resize: none; overflow: hidden; border: 1px solid transparent; border-radius: 5px; background: transparent;
+  box-shadow: none; color: var(--bac-muted); font: inherit; font-size: calc(12px * var(--bac-fs, 1)); line-height: 1.4; }
+#bac-root .bac-desc:hover { border-color: var(--bac-border); }
+#bac-root .bac-desc:focus { color: inherit; background: var(--bac-bg); border-color: var(--bac-border);
+  outline: 2px solid color-mix(in srgb, var(--bac-accent) 55%, transparent); outline-offset: 0; }
 #bac-root .bac-desc:not(:focus) { max-height: calc(3 * 1.4em + 6px); }
 #bac-root .bac-desc::placeholder { color: var(--bac-muted); font-style: italic; opacity: .75; }
 

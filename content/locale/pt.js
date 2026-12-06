@@ -518,8 +518,8 @@ BetterAnnotations.STRINGS.pt = {
   "subBackupSettings": "Configurações e perfis",
   "subBackupColors": "Cores das anotações",
   "profileScopeEachTip": "Cada documento lembra seu perfil por meio de uma etiqueta como “ZBA: Leitura”.",
-  "secLabels": "Rótulos",
-  "cardLabels": "Informações adicionais para os rótulos dos seus perfis.",
+  "secLabels": "Sistema de códigos",
+  "cardLabels": "Amplia o Zotero para a análise qualitativa de dados: descrições e subcategorias para os rótulos dos seus perfis.",
   "infoLabels": "As descrições explicam o que um rótulo representa e quando você o usa. Você as edita na lista de cores em Perfis → Perfil. Elas aparecem nas dicas dos menus e, se você quiser, nas exportações. Se também aparecem na seção, na janela separada e nas estatísticas, você define em Aparência.\n\nSe você desativar as descrições, as existentes continuam salvas.",
   "secDocAssign": "Atribuição a documentos",
   "cardDocAssign": "Um perfil para todos os documentos ou um perfil por documento.",
@@ -628,6 +628,7 @@ BetterAnnotations.STRINGS.pt = {
   "ariaMovedTop": "{name}, rótulo no nível 1",
   "ariaMoveNot": "Não é possível neste nível",
   "optSubsShade": "Tons da cor do rótulo",
+  "optStatsSubs": "Mostrar subcategorias nas estatísticas da barra de ferramentas",
   "dlgSubsMoveTitle": "Subcategorias movidas",
   "dlgSubsMoveText": "Estas subcategorias agora pertencem a outra cor:\n{list}\n\n{n} anotação(ões) recebem a nova cor e a nova etiqueta.\n\nA alteração é registrada no histórico e pode ser desfeita lá.",
   "dlgSubsMove": "Aplicar"

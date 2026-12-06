@@ -2195,28 +2195,33 @@ BetterAnnotations.PaneController = class {
   }
 
   /**
-   * Indents of the levels (roadmap test.9, 1.4): level 2 starts with its
-   * handle below the swatch of the label, level 3 below the swatch of
-   * level 2. Measured, so that font size and checkbox of each system fit.
+   * Indents of the levels (test.10): the frame of a level-2 row starts flush
+   * with the text field of its label, the frame of a level-3 row flush with
+   * the text field of its level-2 parent. Measured, so that font size and
+   * checkbox of each system fit. --bac-l2/--bac-l3 hold the start of the
+   * content of a row (its frame plus 7 px).
    */
   layoutIndents() {
     const list = this.listEl;
     if (!list || !list.getClientRects().length) {
       return;
     }
-    const fill = list.querySelector(".bac-row .bac-swatch-fill");
     const handle = list.querySelector(".bac-row .bac-handle");
-    if (!fill || !handle) {
+    const field = list.querySelector(".bac-row .bac-label");
+    if (!handle || !field) {
       return;
     }
     // The handle of a label stands at the content edge of the list
-    const l2 = Math.round(fill.getBoundingClientRect().left - handle.getBoundingClientRect().left);
-    const step = handle ? Math.round(handle.getBoundingClientRect().width) + 4 : 14;
-    if (l2 > 0) {
-      list.style.setProperty("--bac-l2", l2 + "px");
-      list.style.setProperty("--bac-l3", (l2 + step) + "px");
-    }
+    const edge = handle.getBoundingClientRect().left;
+    const l2 = Math.round(field.getBoundingClientRect().left - edge) + 7;
+    list.style.setProperty("--bac-l2", l2 + "px");
+    // Level 3: text field of a level-2 row, measured where one is shown
+    const sub = list.querySelector('.bac-sub-row[data-level="2"]:not(.bac-drag-hidden)');
+    const subField = sub && sub.querySelector(".bac-label");
+    const inner = subField ? Math.round(subField.getBoundingClientRect().left - sub.getBoundingClientRect().left) : 39;
+    list.style.setProperty("--bac-l3", (l2 - 7 + inner + 7) + "px");
   }
+
 
   /** One row of the color list: drag handle, swatch, label, description and actions. */
   makeRow(entry) {
@@ -2249,7 +2254,7 @@ BetterAnnotations.PaneController = class {
     // 16 px swatch inside a 24 px button (design system and WCAG 2.5.8)
     swatch.style.setProperty("--c", entry.color);
     const input = this.h("input", {
-      class: "bac-label bac-field" + (entry.label === "" ? " bac-empty" : ""),
+      class: "bac-label bac-textfield" + (entry.label === "" ? " bac-empty" : ""),
       type: "text",
       value: entry.label,
       placeholder: S("phEmpty"),
@@ -2302,7 +2307,7 @@ BetterAnnotations.PaneController = class {
   descriptionEditor(entry) {
     const S = (k, a) => this.S(k, a);
     const area = this.h("textarea", {
-      class: "bac-desc bac-field",
+      class: "bac-desc",
       rows: "1",
       maxlength: String(this.SB.MAX_DESCRIPTION),
       placeholder: S("btnAddDescription"),
@@ -2374,7 +2379,7 @@ BetterAnnotations.PaneController = class {
     const nodeRow = (node, siblings, level, parent) => {
       const named = entry.label.trim();
       const input = this.h("input", {
-        class: "bac-label bac-sub-label bac-field",
+        class: "bac-label bac-sub-label bac-textfield",
         type: "text",
         value: node.label,
         placeholder: S(level === 2 ? "phSub" : "phSub3"),
@@ -2491,6 +2496,10 @@ BetterAnnotations.PaneController = class {
             },
           },
         }, icon("chevron", 8), this.h("span", { text: S("subsCount", { n: count }) })));
+      }
+      // The old rows go first: else every toggle adds them again
+      for (const r of rows) {
+        r.remove();
       }
       rows = [];
       if (open) {
@@ -2860,6 +2869,8 @@ BetterAnnotations.PaneController = class {
     const startRow = e.currentTarget.closest(".bac-row, .bac-sub-row");
     const screenTop0 = startRow ? startRow.getBoundingClientRect().top : e.clientY;
     const grab = e.clientY - screenTop0;
+    // Where the pointer holds the row, seen from the start of its content (its handle)
+    const grabX = startRow ? e.clientX - startRow.querySelector(".bac-handle").getBoundingClientRect().left : 0;
     const scroller = this.findScroller(list);
     const scroll0 = scroller ? scroller.scrollTop : 0;
     const open0 = new Set(this.subsOpen || []);
@@ -2900,17 +2911,25 @@ BetterAnnotations.PaneController = class {
     if (scroller) {
       scroller.scrollTop += el.getBoundingClientRect().top - screenTop0;
     }
-    const visible = () => Array.from(list.children).filter(r => r !== el && !r.classList.contains("bac-drag-hidden"));
+    // What scrolling could not make up (top of the page): a space above the list keeps the element under the pointer
+    const shift = screenTop0 - el.getBoundingClientRect().top;
+    const spacer = this.h("div", { class: "bac-drag-spacer", "aria-hidden": "true" });
+    if (shift > 0.5) {
+      spacer.style.height = shift + "px";
+      list.prepend(spacer);
+    }
+    const skip = r => r.classList.contains("bac-drag-hidden") || r.classList.contains("bac-drop-target") || r === spacer;
+    const visible = () => Array.from(list.children).filter(r => r !== el && !skip(r));
     const nextVisible = (r) => {
       let n = r.nextElementSibling;
-      while (n && n.classList.contains("bac-drag-hidden")) {
+      while (n && skip(n)) {
         n = n.nextElementSibling;
       }
       return n;
     };
     const prevVisible = (r) => {
       let n = r.previousElementSibling;
-      while (n && n.classList.contains("bac-drag-hidden")) {
+      while (n && skip(n)) {
         n = n.previousElementSibling;
       }
       return n;
@@ -2946,10 +2965,17 @@ BetterAnnotations.PaneController = class {
         }
       }
       expanded.delete(key);
+      markHead(key, false);
+    };
+    // An opened group shows its head in the accent color while dragging
+    const markHead = (key, on) => {
+      const head = key.startsWith("e:") ? this.rowFor(key.slice(2)) : list.querySelector(`.bac-sub-row[data-sub-id="${key.slice(2)}"]`);
+      head?.classList.toggle("bac-drop-open", on);
     };
     const expand = (head) => {
       const key = keyOf(head);
       expanded.add(key);
+      markHead(key, true);
       const kids = childrenOf(key).filter(r => r !== el);
       if (kids.length) {
         for (const r of kids) {
@@ -2989,6 +3015,13 @@ BetterAnnotations.PaneController = class {
       }
     };
     let lastY = e.clientY;
+    let lastX = e.clientX;
+    // The place where the element will land: a frame in the accent color, indented like its level
+    const mark = this.h("div", { class: "bac-drop-target", "aria-hidden": "true" });
+    list.append(mark);
+    for (const k of expanded) {
+      markHead(k, true);
+    }
     let target = null;
     let dwellRow = null;
     let dwellTimer = null;
@@ -3027,8 +3060,13 @@ BetterAnnotations.PaneController = class {
       for (let tries = maxL - minL + 1, k = 0; k < tries && maxL >= minL; k++) {
         let want;
         if (k === 0) {
-          const frac = Math.max(0, Math.min(0.999, (center - slotTop) / Math.max(1, el.offsetHeight)));
-          want = maxL - Math.floor(frac * (maxL - minL + 1));
+          // Between a group and the row after it, the side decides: further left is a higher level
+          const cs = win.getComputedStyle(list);
+          const l2 = parseFloat(cs.getPropertyValue("--bac-l2")) || 84;
+          const l3 = parseFloat(cs.getPropertyValue("--bac-l3")) || 123;
+          const x = lastX - grabX - (list.getBoundingClientRect().left + list.clientLeft + (parseFloat(cs.paddingLeft) || 0));
+          const byX = x < l2 / 2 ? 1 : x < (l2 + l3) / 2 ? 2 : 3;
+          want = Math.max(minL, Math.min(maxL, byX));
         }
         else {
           want = maxL - (k - 1);
@@ -3057,11 +3095,15 @@ BetterAnnotations.PaneController = class {
         }
       }
       el.classList.toggle("bac-drag-invalid", d === null);
+      mark.hidden = d === null;
       if (d === null) {
         target = null;
         return;
       }
       paint(d, parentRow);
+      mark.setAttribute("data-level", String(d));
+      mark.style.top = el.offsetTop + "px";
+      mark.style.height = el.offsetHeight + "px";
       let index = 0;
       for (let r = prevVisible(el); r; r = prevVisible(r)) {
         if (r.classList.contains("bac-drop-slot")) {
@@ -3084,6 +3126,10 @@ BetterAnnotations.PaneController = class {
         } : null,
         parentKey: parentRow ? keyOf(parentRow) : null,
       };
+      // The empty place of a list is taken while the element lies in that list
+      for (const slot of list.querySelectorAll(":scope > .bac-drop-slot")) {
+        slot.classList.toggle("bac-drag-hidden", slot.getAttribute("data-parent") === target.parentKey);
+      }
     };
     // Is the pointer over a group (its head and the rows shown below it), or does the element lie in it?
     const under = (key) => {
@@ -3111,11 +3157,13 @@ BetterAnnotations.PaneController = class {
     };
     const canHold = r => !!r && subsOn && !r.classList.contains("bac-drop-slot") && !expanded.has(keyOf(r))
       && lv(r) + height <= 3 && (lv(r) === 1 ? named(entryOfRow(r)) && (found.type === "node" || named(dragged)) : lv(r) === 2);
+    // Opening a group: only while the pointer rests on the text field of its head, not just passing the row
     const dwell = () => {
       let over = null;
       for (const r of visible()) {
-        const rr = r.getBoundingClientRect();
-        if (lastY >= rr.top && lastY < rr.bottom) {
+        const f = r.querySelector(":scope > .bac-labelcol > .bac-label, :scope > .bac-sub-col > .bac-label");
+        const rr = f && f.getBoundingClientRect();
+        if (rr && lastY >= rr.top && lastY < rr.bottom && lastX >= rr.left && lastX <= rr.right) {
           over = r;
           break;
         }
@@ -3125,10 +3173,13 @@ BetterAnnotations.PaneController = class {
       }
       win.clearTimeout(dwellTimer);
       dwellTimer = null;
+      dwellRow?.classList.remove("bac-drop-wait");
       dwellRow = over;
       if (canHold(over)) {
+        over.classList.add("bac-drop-wait");
         dwellTimer = win.setTimeout(() => {
           dwellTimer = null;
+          over.classList.remove("bac-drop-wait");
           if (dwellRow === over && over.isConnected) {
             flipRows(() => expand(over));
             place();
@@ -3156,6 +3207,7 @@ BetterAnnotations.PaneController = class {
     };
     const onMove = (ev) => {
       lastY = ev.clientY;
+      lastX = ev.clientX;
       autoScroll();
       place();
       fold();
@@ -3167,6 +3219,8 @@ BetterAnnotations.PaneController = class {
       doc.removeEventListener("pointercancel", onCancel, true);
       doc.removeEventListener("keydown", onKey, true);
       win.clearTimeout(dwellTimer);
+      mark.remove();
+      spacer.remove();
       list.classList.remove("bac-drag-on");
       this.root.classList.remove("bac-grabbing");
       this.subsOpen = open0;

@@ -518,8 +518,8 @@ BetterAnnotations.STRINGS.de = {
   "subBackupSettings": "Einstellungen und Profile",
   "subBackupColors": "Farben der Annotationen",
   "profileScopeEachTip": "Jedes Dokument merkt sich sein Profil über einen Tag wie „ZBA: Lesen“.",
-  "secLabels": "Labels",
-  "cardLabels": "Zusätzliche Angaben zu den Labels deiner Profile.",
+  "secLabels": "Codesystem",
+  "cardLabels": "Erweitert Zotero für qualitative Datenanalyse: Beschreibungen und Unterkategorien für die Labels deiner Profile.",
   "infoLabels": "Beschreibungen erklären, wofür ein Label steht und wann du es verwendest. Du bearbeitest sie in der Farbliste unter Profile → Profil. Sie erscheinen in den Tooltips der Menüs und auf Wunsch in Exporten. Ob sie auch im Abschnitt, im eigenen Fenster und in der Statistik erscheinen, legst du unter Darstellung fest.\n\nSchaltest du Beschreibungen aus, bleiben vorhandene Beschreibungen gespeichert.",
   "secDocAssign": "Zuordnung zu Dokumenten",
   "cardDocAssign": "Ein Profil für alle Dokumente oder ein Profil je Dokument.",
@@ -628,6 +628,7 @@ BetterAnnotations.STRINGS.de = {
   "ariaMovedTop": "{name}, Label auf Ebene 1",
   "ariaMoveNot": "Auf dieser Ebene nicht möglich",
   "optSubsShade": "Farbe des Labels abstufen",
+  "optStatsSubs": "Unterkategorien in der Statistik der Werkzeugleiste zeigen",
   "dlgSubsMoveTitle": "Verschobene Unterkategorien",
   "dlgSubsMoveText": "Diese Unterkategorien gehören jetzt zu einer anderen Farbe:\n{list}\n\n{n} Annotation(en) bekommen die neue Farbe und den neuen Tag.\n\nDie Änderung steht im Verlauf und lässt sich dort rückgängig machen.",
   "dlgSubsMove": "Anwenden"

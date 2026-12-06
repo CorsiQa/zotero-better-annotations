@@ -518,8 +518,8 @@ BetterAnnotations.STRINGS.en = {
   "subBackupSettings": "Settings and Profiles",
   "subBackupColors": "Colors of Annotations",
   "profileScopeEachTip": "Each document remembers its profile through a tag such as “ZBA: Reading”.",
-  "secLabels": "Labels",
-  "cardLabels": "Additional information for the labels of your profiles.",
+  "secLabels": "Code System",
+  "cardLabels": "Extends Zotero for qualitative data analysis: descriptions and subcategories for the labels of your profiles.",
   "infoLabels": "Descriptions explain what a label stands for and when you use it. You edit them in the color list under Profiles → Profile. They appear in the tooltips of the menus and, if you choose, in exports. Whether they also appear in the section, in the separate window and in the statistics, you set under Appearance.\n\nIf you turn descriptions off, existing descriptions stay saved.",
   "secDocAssign": "Assignment to Documents",
   "cardDocAssign": "One profile for all documents or a profile per document.",
@@ -628,6 +628,7 @@ BetterAnnotations.STRINGS.en = {
   "ariaMovedTop": "{name}, label on level 1",
   "ariaMoveNot": "Not possible on this level",
   "optSubsShade": "Shades of the label color",
+  "optStatsSubs": "Show subcategories in the statistics of the reader toolbar",
   "dlgSubsMoveTitle": "Subcategories Moved",
   "dlgSubsMoveText": "These subcategories now belong to another color:\n{list}\n\n{n} annotation(s) get the new color and the new tag.\n\nThe change is recorded in the history and can be undone there.",
   "dlgSubsMove": "Apply"

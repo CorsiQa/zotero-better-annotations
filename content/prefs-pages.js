@@ -115,7 +115,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     profile.classList.add("bac-card-profile");
     panel.append(profile);
 
-    // What a label carries besides its name; off after the installation
+    // Code system (test.10): everything that extends Zotero for qualitative data analysis, off after the installation
     const labels = this.card(S("secLabels"), S("infoLabels") + "\n\n" + S("infoSubs"), S("cardLabels"),
       this.h("div", { class: "bac-checks" },
         this.check("descriptionsEnabled", "optDescriptions", { rerender: true }),
@@ -123,11 +123,14 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
         // Subcategories write tags only when one is chosen; ↺ does not switch them off (data)
         this.check("subsEnabled", "optSubs", { rerender: true }),
         this.hint(S(SB.Subs.enabled() ? "subsIntroOn" : "subsIntro")),
-        // Shades of the label color (design system “Derived colors”), only while subcategories are on
+        // Shades of the label color (design system “Derived colors”) and the statistics, only while subcategories are on
         SB.Subs.enabled() ? this.h("div", { class: "bac-checks bac-sub" },
-          this.check("subsShade", "optSubsShade", { rerender: true })) : null),
+          this.check("subsShade", "optSubsShade", { rerender: true }),
+          this.check("statsSubs", "optStatsSubs")) : null),
+      // Tags of subcategories: their number and removing them (also while subcategories are off)
+      this.subsCleanupRow(),
     );
-    this.withReset(labels, ["descriptionsEnabled", "subsShade"]);
+    this.withReset(labels, ["descriptionsEnabled", "subsShade", "statsSubs"]);
     panel.append(labels);
 
     // Applies to all documents or each document (writes tags: ↺ never changes the choice)
@@ -533,13 +536,11 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     const enabled = !!this.SB.setting("tagsEnabled");
     const n = this.Library.registry.size;
     this.setCardSwitch(this.tagsBox, enabled, S("optTagsEnabled"), v => this.onTagsToggle(v));
-    const subsRow = this.subsCleanupRow();
     if (!enabled) {
       // Tags added earlier can still be removed while the function is off (cleanup row)
       this.fill(this.tagsBox,
         n ? this.h("div", { class: "bac-bar" }, this.h("span", { class: "bac-hint bac-grow", text: S("tagsCount", { n }) }),
           this.button(S("btnRemoveTags"), () => this.removeTags())) : null,
-        subsRow,
       );
       return;
     }
@@ -558,7 +559,6 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
         this.button(S("btnRemoveTags"), () => this.removeTags(), { disabled: !n }),
       ),
       this.advanced(this.keyed(this.field(S("optTagPrefix"), prefix), "tagPrefix"), this.hint(S(this.SB.Subs.enabled() ? "tagPrefixHintSubs" : "tagPrefixHint"))),
-      subsRow,
     );
   },
 

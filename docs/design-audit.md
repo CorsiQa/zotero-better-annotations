@@ -8,7 +8,7 @@ Status: **open** (to be fixed or decided), **exception** (agreed, with reason),
 **proposal** (the design system has no rule yet; a rule is proposed to the owner),
 **fixed** (kept for the record).
 
-Last check: 2026-12-04, kit 1.5.0 (family commit ee61649), design system version 1.4.
+Last check: 2026-12-06, kit 1.5.1 (family commit f95c8d5), design system version 1.5.
 
 ## Exceptions
 
@@ -39,12 +39,12 @@ None known.
 | Hide buttons in the reader's sidebar | 18 px icons, own hover color, wider gap | Zotero's `toolbar-button` with 16 px icons | Appearance of the elements in the bar |
 | Settings page | Built when Zotero preloads the pane on hover | Built only when shown (`Kit.whenShown`), no change of the window size | Page layout |
 | Credits | Author in the about line | Developer line first in Credits (kit 1.2.0) | Credits |
-| Drag in the color list | Drop line in the accent color, level by moving the pointer to the side (test.8) | The element itself at its place, rows give way, level by place and resting (`dragDelay`), Alt+←/→ | Lists with levels (2026-12-04) |
+| Drag in the color list | Drop line (test.8); element at its place without a mark (test.9) | Element follows the pointer, target framed in the accent color, level by place and by side at the end of a group, opening on the text field (`dragDelay`), Alt+←/→ | Lists with levels (2026-12-06) |
 | Swatch of a subcategory in the settings | 12 px as a proposal | 12 px, rule of the design system | Derived colors (2026-12-04) |
 | Shades of subcategories | White mixed in by place among siblings (20–45 %, 55–80 %) | One color per level in OKLab, light colors get darker | Derived colors (2026-12-04) |
-| Text fields of the color list | Zotero's input with a shadow | Kit class `bac-field` (Zotero's search field) | Controls, text field (kit 1.5.0) |
+| Text fields of the color list | Zotero's input with a shadow; test.9: kit class `-field`, which collided with the rows of settings (dark lower line) | Kit class `bac-textfield` for names (Zotero's search field in the settings), descriptions in the hint style | Controls, text field (kit 1.5.1) |
 | Unsaved changes | Orange dot and orange status text | Dot in Zotero's accent, status text in the text color | Unsaved changes (kit 1.5.0) |
-| Tabs of the settings | 12 px cover below the tabs without an edge, content showed beside its rounded corners | Head zone with a line at its lower edge while content lies below it | Page layout (kit 1.5.0) |
+| Tabs of the settings | 12 px cover without an edge (test.8), square 12 px zone (test.9) | Band of 6 px rounded like the tabs, line following the rounding while content lies below | Page layout (kit 1.5.1) |
 | Active icon buttons (filter, descriptions, keep color), chosen entry in the list at the popup, icon of the tool's subcategory | Gray icon or gray highlight | Icon or highlight in the accent of the plugin, hover gray | Color rules inside Zotero (2026-12-04) |
 | Statistics of the toolbar button | Resize grip in the lower right corner; size fields in the card | Left, right and bottom edges resize, no grip; size fields in the block “Advanced” | Resizable popovers (2026-12-04) |
-| Subcategories in the item pane, the window and the statistics | Small bars before the names, level 2 indented | Tree with bars below the squares, level 2 flush with the label's text | Lists with levels, outside the settings (2026-12-04) |
+| Subcategories in the item pane, the window, the statistics, the popup list and the menus | Bars (test.8, test.9) | Dot in the color of the level; triangles on the left in the item pane and window (statistics: right), subcategories in the statistics only with their option | Lists with levels, outside the settings (2026-12-06) |

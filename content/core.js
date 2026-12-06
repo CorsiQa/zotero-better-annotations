@@ -96,6 +96,8 @@ var BetterAnnotations = {
     sidebarFollow: { def: false, type: "bool", view: true },
     // The area with colors and tags at the bottom of the reader's sidebar folded to a strip (test.9, 3.4)
     sidebarTagsFolded: { def: false, type: "bool", view: true },
+    // Subcategories in the statistics of the toolbar button (test.10, off by default)
+    statsSubs: { def: false, type: "bool" },
     sidebarButtons: { def: true, type: "bool" },
     // A click on an annotation scrolls only when it is out of view, along the reading direction
     scrollIfNeeded: { def: true, type: "bool" },

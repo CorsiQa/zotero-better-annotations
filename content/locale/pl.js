@@ -518,8 +518,8 @@ BetterAnnotations.STRINGS.pl = {
   "subBackupSettings": "Ustawienia i profile",
   "subBackupColors": "Kolory adnotacji",
   "profileScopeEachTip": "Każdy dokument zapamiętuje swój profil dzięki znacznikowi, np. „ZBA: Czytanie”.",
-  "secLabels": "Etykiety",
-  "cardLabels": "Dodatkowe informacje do etykiet twoich profili.",
+  "secLabels": "System kodów",
+  "cardLabels": "Rozszerza Zotero o analizę danych jakościowych: opisy i podkategorie dla etykiet twoich profili.",
   "infoLabels": "Opisy wyjaśniają, co oznacza etykieta i kiedy jej używasz. Edytujesz je na liście kolorów w Profile → Profil. Pojawiają się w podpowiedziach menu i, jeśli chcesz, w eksporcie. Czy pojawiają się także w sekcji, w osobnym oknie i w statystyce, ustawiasz w Wygląd.\n\nPo wyłączeniu opisów istniejące opisy pozostają zapisane.",
   "secDocAssign": "Przypisanie do dokumentów",
   "cardDocAssign": "Jeden profil dla wszystkich dokumentów albo profil dla każdego dokumentu.",
@@ -628,6 +628,7 @@ BetterAnnotations.STRINGS.pl = {
   "ariaMovedTop": "{name}, etykieta na poziomie 1",
   "ariaMoveNot": "Niemożliwe na tym poziomie",
   "optSubsShade": "Odcienie koloru etykiety",
+  "optStatsSubs": "Pokaż podkategorie w statystyce paska narzędzi",
   "dlgSubsMoveTitle": "Przeniesione podkategorie",
   "dlgSubsMoveText": "Te podkategorie należą teraz do innego koloru:\n{list}\n\nLiczba adnotacji, które dostaną nowy kolor i nowy znacznik: {n}.\n\nZmiana jest zapisana w historii i można ją tam cofnąć.",
   "dlgSubsMove": "Zastosuj"

@@ -518,8 +518,8 @@ BetterAnnotations.STRINGS["zh-TW"] = {
   "subBackupSettings": "設定和設定檔",
   "subBackupColors": "註解的顏色",
   "profileScopeEachTip": "每份文件透過類似「ZBA: 閱讀」的標籤記住自己的設定檔。",
-  "secLabels": "名稱",
-  "cardLabels": "為設定檔中的名稱加入的附加資訊。",
+  "secLabels": "編碼系統",
+  "cardLabels": "為質性資料分析擴充 Zotero：為設定檔中的名稱加入說明和子類別。",
   "infoLabels": "說明用於解釋名稱代表什麼以及何時使用。可在「設定檔 → 設定檔」的顏色清單中編輯。說明會顯示在選單的工具提示中，也可以選擇包含在匯出中。是否也在區段、獨立視窗和統計中顯示，可在「外觀」中設定。\n\n關閉說明後，既有的說明仍會保留。",
   "secDocAssign": "指派到文件",
   "cardDocAssign": "所有文件使用一個設定檔，或每份文件使用各自的設定檔。",
@@ -628,6 +628,7 @@ BetterAnnotations.STRINGS["zh-TW"] = {
   "ariaMovedTop": "{name}，第 1 層的標籤",
   "ariaMoveNot": "無法移到此層級",
   "optSubsShade": "依名稱顏色分色階",
+  "optStatsSubs": "在工具列統計中顯示子類別",
   "dlgSubsMoveTitle": "已移動的子類別",
   "dlgSubsMoveText": "以下子類別現在屬於另一種顏色：\n{list}\n\n有 {n} 則註解將取得新顏色和新標籤。\n\n此變更會記錄在歷史中，可在那裡復原。",
   "dlgSubsMove": "套用"

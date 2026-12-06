@@ -18,7 +18,7 @@
  *    (values of Zotero 10 on Windows 11, measured 24.11.2026).
  *  - fontScale(): factor for the font sizes (1.1.0).
  *  - stickyEdge(): line at the lower edge of the sticky head zone (1.5.0).
- *  - .<prefix>-field: text field in list rows, Zotero's search field (1.5.0).
+ *  - .<prefix>-textfield: text field in list rows, Zotero's search field (1.5.0, renamed 1.5.1).
  *
  * Font sizes (1.1.0): the sizes of the design system are written as
  * calc(Npx * var(--<prefix>-fs, 1)). Without the variable everything looks as
@@ -32,7 +32,7 @@
 /* global DESIGN_SHARED */
 
 FamilyHost.Kit = {
-  VERSION: "1.5.0",
+  VERSION: "1.5.1",
 
   /**
    * Developer of all plugins of the family. The card “Credits” of every
@@ -96,13 +96,12 @@ FamilyHost.Kit = {
   /**
    * Lower edge of a sticky head zone (1.5.0, design system “Page layout”):
    * sets the class <prefix>-stuck on el while content that follows it lies
-   * below the zone (el plus its gap, 12 px). The kit draws a 1 px line at the
+   * below the zone (el plus its band, 6 px and the line). The kit draws a 1 px line at the
    * lower edge of the zone then. el: the row of tabs, or the last sticky
-   * element of a head zone (a plugin gives such an element the class
-   * <prefix>-sticky-zone and its own ::after cover). Returns a function that
-   * stops it.
+   * element of a head zone (a plugin gives such an element the same band
+   * and line as box shadows). Returns a function that stops it.
    */
-  stickyEdge(el, gap = 12) {
+  stickyEdge(el, gap = 7) {
     const doc = el.ownerDocument;
     const win = doc.defaultView;
     const cls = FamilyHost.KIT_PREFIX + "-stuck";
@@ -230,26 +229,19 @@ ${R} .${p}-xbtn .button-box { padding-block: 0; padding-inline: 2px; }
 ${R} .${p}-text { width: var(--${p}-ctl, 220px); max-width: 100%; justify-self: end; font: inherit; padding: 2px 6px; margin: 0; box-sizing: border-box;
   border-radius: 5px; border: 1px solid var(--${p}-border); background: var(--${p}-bg); color: inherit; }
 ${R} .${p}-text:focus { outline: 2px solid color-mix(in srgb, var(--${p}-accent) 55%, transparent); outline-offset: 0; }
-/* Text field in list rows (1.5.0): Zotero's search field as Zotero draws it on each system, without a shadow.
-   Windows: values of Zotero's input (zotero/zotero, scss/win/components/_input.scss, Windows redesign, pull request 3727), the
-   focus as a 2 px line at the bottom in the accent color. macOS and Linux: Zotero keeps the native field. */
-${R} .${p}-field { box-sizing: border-box; margin: 0; min-width: 0; font: inherit; color: inherit; box-shadow: none; }
+/* Text field in list rows (1.5.0, 1.5.1): Zotero's search field as Zotero draws it (zotero/zotero,
+   scss/components/_search.scss: surface of the material, faint 1 px frame, radius 5 px), without a shadow and
+   without the dark lower line of other inputs. Focus on Windows: a 2 px line at the bottom in the accent color
+   (scss/win/components/_input.scss); elsewhere Zotero's focus ring. Named -textfield: -field is the row of a setting. */
+${R} .${p}-textfield { appearance: none; -moz-appearance: none; box-sizing: border-box; margin: 0; min-width: 0; min-height: 24px;
+  padding: 0 5px; font: inherit; color: var(--fill-primary, inherit); box-shadow: none; border-radius: 5px; outline: none;
+  border: var(--material-border-quinary, 1px solid rgba(127, 127, 127, 0.2)); background-color: var(--material-background, var(--${p}-bg));
+  background-image: none; background-origin: border-box; background-clip: padding-box; }
+${R} .${p}-textfield::placeholder { color: var(--fill-secondary, GrayText); }
+${R} .${p}-textfield:focus { outline: var(--width-focus-border, 2px) solid var(--${p}-accent); outline-offset: -1px; }
 @media (-moz-platform: windows) {
-  ${R} .${p}-field { appearance: none; -moz-appearance: none; min-height: 24px; padding: 0 5px; border-radius: 3px;
-    background-origin: border-box; background-clip: padding-box; background-image: none; outline: none;
-    border: 1px solid rgba(0, 0, 0, 0.0578); border-bottom-color: rgba(0, 0, 0, 0.4458); /* design-allow: Zotero's input on Windows */
-    background-color: var(--color-background70, var(--${p}-bg)); }
-  ${R} .${p}-field:hover:not(:focus) { background-color: var(--color-background50, var(--${p}-bg)); }
-  ${R} .${p}-field:focus { border-color: var(--fill-quinary, rgba(127,127,127,.2)); border-bottom-color: var(--${p}-accent);
-    background-color: var(--${p}-bg); background-clip: border-box, padding-box; background-repeat: no-repeat;
-    background-image: linear-gradient(to top, var(--${p}-accent) 2px, transparent 2px 100%); outline: none; }
-  ${R} .${p}-field::placeholder { color: var(--fill-secondary, #777); }
-}
-@media (-moz-platform: windows) and (prefers-color-scheme: dark) {
-  ${R} .${p}-field { border-color: rgba(255, 255, 255, 0.08); border-bottom-color: rgba(255, 255, 255, 0.5442); /* design-allow: Zotero's input on Windows */
-    background-color: var(--fill-quinary, rgba(255,255,255,.08)); }
-  ${R} .${p}-field:hover:not(:focus) { background-color: var(--fill-quarternary, rgba(255,255,255,.12)); }
-  ${R} .${p}-field:focus { background-color: var(--fill-senary, rgba(255,255,255,.04)); }
+  ${R} .${p}-textfield:focus { outline: none; border-bottom-color: var(--${p}-accent); background-clip: border-box, padding-box;
+    background-repeat: no-repeat; background-image: linear-gradient(to top, var(--${p}-accent) 2px, transparent 2px 100%); }
 }
 
 /* ---- Header: gradient, logo, name, version, update status ------------------- */
@@ -302,15 +294,16 @@ ${R} .${p}-subsec .${p}-adv { margin: 0 calc(-1 * var(--${p}-pad)) -6px; padding
 ${R} .${p}-adv > .${p}-subhead-row .${p}-subhead { margin: 0; font-size: .92em; font-weight: 600; color: var(--${p}-muted); letter-spacing: .01em; }
 
 /* ---- Tabs of the settings: a sticky head zone (1.5.0) ------------------------
-   The tabs and the 12 px gap below them form one zone across the full width, square at the bottom, in the color
-   of the page. While content lies below it, a 1 px line marks its lower edge (class -stuck, set by stickyEdge()). */
+   The tabs and a band of 6 px below them form the zone; the band has the shape of the tabs, rounded at the bottom.
+   While content lies below it, a 1 px line follows its lower edge (class -stuck, set by stickyEdge()). */
 ${R} .${p}-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 6px; background: var(--${p}-head);
   border: 1px solid var(--${p}-line); position: sticky; top: 0; z-index: 7; }
-${R} .${p}-tabs::before, ${R} .${p}-tabs::after { content: ""; position: absolute; left: -1px; right: -1px; height: 12px;
-  background: var(--${p}-page, var(--${p}-bg)); pointer-events: none; box-sizing: border-box; }
-${R} .${p}-tabs::before { bottom: calc(100% + 1px); }
-${R} .${p}-tabs::after { top: calc(100% + 1px); height: 13px; }
-${R} .${p}-tabs.${p}-stuck::after, ${R} .${p}-sticky-zone.${p}-stuck::after { border-bottom: 1px solid var(--${p}-line); }
+${R} .${p}-tabs::before { content: ""; position: absolute; left: -1px; right: -1px; bottom: calc(100% + 1px); height: 12px;
+  background: var(--${p}-page, var(--${p}-bg)); pointer-events: none; }
+/* Below the tabs a narrow band of 6 px in the page color, a copy of their shape: rounded at the bottom like the
+   tabs, no gaps at their corners. While content lies below, a 1 px line follows the same rounding (1.5.1). */
+${R} .${p}-tabs { box-shadow: 0 6px 0 0 var(--${p}-page, var(--${p}-bg)); }
+${R} .${p}-tabs.${p}-stuck { box-shadow: 0 6px 0 0 var(--${p}-page, var(--${p}-bg)), 0 7px 0 0 var(--${p}-line); }
 ${R} .${p}-tab { -moz-appearance: none; appearance: none; flex: 1; margin: 0; min-width: 0; padding: 6px 8px; border: none; border-radius: 4px;
   background: transparent; color: inherit; font: inherit; cursor: pointer; }
 ${R} .${p}-tab-label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

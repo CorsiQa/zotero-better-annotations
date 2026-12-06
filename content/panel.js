@@ -1857,7 +1857,8 @@ BetterAnnotations.PanelView = class {
     }
     this.root.replaceChildren(...parts);
     this.root.classList.add("bac-p-root", "bac-p-" + this.kind);
-    this.root.classList.toggle("bac-p-subcols", !!this.root.querySelector(".bac-p-hassubs"));
+    // With subcategories on, every row keeps a column for the triangles on the left
+    this.root.classList.toggle("bac-p-twisties", SB.Subs.enabled());
     this.bleed();
     if (this.setSummary) {
       try {
@@ -1886,6 +1887,38 @@ BetterAnnotations.PanelView = class {
       }
     });
     el.addEventListener("dragend", () => SB.Reader.endColorDrag());
+  }
+
+  /**
+   * Triangle before a row that folds its children (test.10, as in MAXQDA): labels and level-2 subcategories, only
+   * with subcategories on. One state per element for the item pane, the window and the statistics (subsClosed).
+   * The row keeps → and ← as in trees.
+   */
+  addTwisty(item, row, id, closed, label, key) {
+    const SB = this.SB;
+    const toggle = () => SB.Subs.setOpen([id], closed).catch(err => SB.logError(err));
+    item.classList.add("bac-p-hassubs");
+    item.prepend(this.h("button", {
+      class: "bac-p-twisty",
+      "data-key": "toggle-" + key,
+      "aria-expanded": closed ? "false" : "true",
+      "aria-label": label,
+      title: label,
+      tabindex: "-1",
+      on: { click: (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggle();
+      }, mousedown: e => e.stopPropagation(), dragstart: e => e.preventDefault() },
+    }, SB.Icons.make(this.doc, "chevron", 8)));
+    row.setAttribute("tabindex", "0");
+    row.setAttribute("aria-expanded", closed ? "false" : "true");
+    row.addEventListener("keydown", (e) => {
+      if ((e.key === "ArrowRight" && closed) || (e.key === "ArrowLeft" && !closed)) {
+        e.preventDefault();
+        toggle();
+      }
+    });
   }
 
   /** Can the descriptions of this profile be edited here (own, stored, not a template)? */
@@ -2000,47 +2033,20 @@ BetterAnnotations.PanelView = class {
       return group;
     }
     const closed = !SB.Subs.isOpen(r.entry);
-    const setClosed = (value) => {
-      SB.Subs.setOpen([r.entry.id], !value).catch(err => SB.logError(err));
-    };
-    item.classList.add("bac-p-hassubs");
-    const label = S("subToggle", { label: r.name });
-    item.append(this.h("button", {
-      class: "bac-p-toggle",
-      "data-key": "toggle-" + (own ? "" : (profile.id || "none") + "-") + r.entry.id,
-      "aria-expanded": closed ? "false" : "true",
-      "aria-label": label,
-      title: label,
-      on: { click: (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setClosed(!closed);
-      } },
-    }, SB.Icons.make(this.doc, "chevron", 8)));
-    // Keyboard on the row, as in trees: → opens, ← closes
-    row.setAttribute("tabindex", "0");
-    row.addEventListener("keydown", (e) => {
-      if ((e.key === "ArrowRight" && closed) || (e.key === "ArrowLeft" && !closed)) {
-        e.preventDefault();
-        setClosed(!closed);
-      }
-    });
+    this.addTwisty(item, row, r.entry.id, closed, S("subToggle", { label: r.name }), (own ? "" : (profile.id || "none") + "-") + r.entry.id);
     if (closed) {
       return group;
     }
-    group.classList.add("bac-p-hastree");
-    group.style.setProperty("--bac-trunk", SB.Subs.levelColor(r.entry.color, 2));
-    let wrap = null;
+    // Level-3 rows of a folded level-2 subcategory stay hidden
+    let hide = null;
     for (const node of nodes) {
       if (node.level === 2) {
-        wrap = this.h("div", { class: "bac-p-tree2", role: "none" });
-        wrap.style.setProperty("--bac-trunk", SB.Subs.levelColor(r.entry.color, 3));
-        group.append(wrap);
+        hide = node.children > 0 && !SB.Subs.isOpen(node) ? node.id : null;
       }
-      else if (wrap) {
-        wrap.classList.add("bac-p-hastree");
+      else if (hide && node.parentId === hide) {
+        continue;
       }
-      (wrap || group).append(...this.subItem(ctx, profile, r, node, subCounts, own));
+      group.append(...this.subItem(ctx, profile, r, node, subCounts, own));
     }
     return group;
   }
@@ -2062,7 +2068,11 @@ BetterAnnotations.PanelView = class {
     if (node.description && SB.descriptionsOn() && !ctx.showDesc) {
       tip = SB.tooltipText(tip, node.description);
     }
+    // A dot in the color of its level before the name (test.10, as in MAXQDA)
+    const dot = this.h("span", { class: "bac-p-subdot" });
+    dot.style.background = SB.Subs.levelColor(r.entry.color, node.level);
     const content = [
+      dot,
       this.h("span", { class: "bac-p-name", text: node.label }),
       this.h("span", { class: "bac-p-n" + (n ? "" : " bac-p-zero"), text: String(n) }),
     ];
@@ -2126,7 +2136,10 @@ BetterAnnotations.PanelView = class {
     if (ctx.clickable) {
       this.makeDraggable(row, reader, r.color, path, profile.id, node.id);
     }
-    const item = this.h("div", { role: "listitem", class: "bac-p-item" }, row);
+    const item = this.h("div", { role: "listitem", class: "bac-p-item", "data-level": String(node.level) }, row);
+    if (node.level === 2 && node.children > 0) {
+      this.addTwisty(item, row, node.id, !SB.Subs.isOpen(node), S("subToggle", { label: node.label }), keyBase);
+    }
     const out = [item];
     // With descriptions shown every row has the pencil (test.9, 2.3)
     const canEdit = ctx.showDesc && this.canEditProfile(profile);
@@ -2391,20 +2404,28 @@ ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-click { cursor: default; user-select: none; -moz-user-select: none; }
 .bac-p-ghost { position: fixed; top: -10px; left: -10px; width: 1px; height: 1px; pointer-events: none; }
 .bac-p-row.bac-p-active { background: color-mix(in srgb, var(--bac-hl) 14%, transparent); border-color: color-mix(in srgb, var(--bac-hl) 45%, transparent); }
-/* Subcategories as a tree (test.9, T2 variant A): level 2 flush with the text of the label (7 + 12 + 8 px),
-   level 3 indented by 12 px. A bar of 3 px in the color of level 2 runs from below the middle of the label's
-   square to the last subcategory of the label; level 3 has its own bar below the text of its parent. */
+/* Subcategories (test.10, as in MAXQDA): a triangle before a label or level-2 subcategory folds its children; a dot in
+   the color of the level before each subcategory; each level 18 px further in. Without subcategories no triangles. */
 .bac-p-root { --bac-p-lh: calc(18px * var(--bac-fs, 1)); }
 .bac-p-row { line-height: var(--bac-p-lh); }
-.bac-p-tree, .bac-p-tree2 { position: relative; display: flex; flex-direction: column; gap: 1px; }
-.bac-p-hastree::before { content: ""; position: absolute; z-index: 1; width: 3px; border-radius: 1.5px; pointer-events: none;
-  background: var(--bac-trunk); box-shadow: inset 0 0 0 1px ${UI.swatchLine}; bottom: 4px; }
-.bac-p-tree.bac-p-hastree::before { inset-inline-start: 11.5px; top: calc(4px + var(--bac-p-lh) / 2 + 8px); }
-.bac-p-tree2.bac-p-hastree::before { inset-inline-start: 27px; top: calc(var(--bac-p-lh) + 10px); }
-.bac-p-sub { grid-template-columns: minmax(0, 1fr) auto; padding-inline-start: 26px; font-size: calc(12px * var(--bac-fs, 1)); }
-.bac-p-sub[data-level="3"] { padding-inline-start: 38px; }
-.bac-p-desc.bac-p-desc-sub { width: calc(100% - 27px); margin-inline-start: 27px; }
-.bac-p-desc.bac-p-desc-sub[data-level="3"] { width: calc(100% - 39px); margin-inline-start: 39px; }
+.bac-p-tree { display: flex; flex-direction: column; gap: 1px; }
+.bac-p-twisties .bac-p-row { padding-inline-start: 22px; }
+.bac-p-twisty { appearance: none; position: absolute; z-index: 1; top: calc(4px + (var(--bac-p-lh) - 16px) / 2); inset-inline-start: 3px;
+  display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin: 0; padding: 0; border: 0;
+  border-radius: 4px; background: transparent; color: var(--fill-secondary, GrayText); }
+.bac-p-item[data-level="2"] > .bac-p-twisty { inset-inline-start: 21px; }
+.bac-p-twisty:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
+.bac-p-twisty > svg { transition: transform .12s; }
+.bac-p-twisty[aria-expanded="false"] > svg { transform: rotate(-90deg); }
+.bac-p-root:dir(rtl) .bac-p-twisty[aria-expanded="false"] > svg { transform: rotate(90deg); }
+.bac-p-subdot { width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; justify-self: center; }
+.bac-p-sub { grid-template-columns: 8px minmax(0, 1fr) auto; column-gap: 6px; padding-inline-start: 40px; font-size: calc(12px * var(--bac-fs, 1)); }
+.bac-p-sub[data-level="3"] { padding-inline-start: 58px; }
+.bac-p-twisties .bac-p-sub { padding-inline-start: 40px; }
+.bac-p-twisties .bac-p-sub[data-level="3"] { padding-inline-start: 58px; }
+.bac-p-twisties .bac-p-desc:not(.bac-p-desc-sub) { width: calc(100% - 43px); margin-inline-start: 43px; }
+.bac-p-desc.bac-p-desc-sub { width: calc(100% - 55px); margin-inline-start: 55px; }
+.bac-p-desc.bac-p-desc-sub[data-level="3"] { width: calc(100% - 73px); margin-inline-start: 73px; }
 /* Heading of another profile with a triangle: folds its labels (Enter, Space, ←, →) */
 .bac-p-group-fold { cursor: default; user-select: none; border-radius: 5px; }
 .bac-p-group-fold:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
@@ -2413,16 +2434,6 @@ ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-group-caret > svg { transition: transform .12s; }
 .bac-p-group-fold[aria-expanded="false"] .bac-p-group-caret > svg { transform: rotate(-90deg); }
 .bac-p-root:dir(rtl) .bac-p-group-fold[aria-expanded="false"] .bac-p-group-caret > svg { transform: rotate(90deg); }
-/* A column for the triangles: all numbers stay in line (also the total) */
-.bac-p-subcols .bac-p-row { padding-inline-end: 26px; }
-.bac-p-toggle { appearance: none; position: absolute; top: 1px; right: 1px; display: inline-flex; align-items: center; justify-content: center;
-  width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--fill-secondary, GrayText); }
-.bac-p-toggle:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
-.bac-p-toggle:focus-visible { outline: var(--width-focus-border, 2px) solid ${UI.accent}; outline-offset: -1px; }
-.bac-p-toggle > svg { transition: transform .12s; }
-.bac-p-toggle[aria-expanded="false"] > svg { transform: rotate(-90deg); }
-.bac-p-root:dir(rtl) .bac-p-toggle[aria-expanded="false"] > svg { transform: rotate(90deg); }
-.bac-p-hassubs .bac-p-edit-btn, .bac-p-subcols .bac-p-edit-btn { right: 25px; }
 .bac-p-dot { width: 12px; height: 12px; border-radius: 3px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
 .bac-p-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bac-p-name i { color: var(--fill-secondary, GrayText); }

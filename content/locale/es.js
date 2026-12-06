@@ -518,8 +518,8 @@ BetterAnnotations.STRINGS.es = {
   "subBackupSettings": "Ajustes y perfiles",
   "subBackupColors": "Colores de las anotaciones",
   "profileScopeEachTip": "Cada documento recuerda su perfil mediante una marca como «ZBA: Lectura».",
-  "secLabels": "Etiquetas",
-  "cardLabels": "Información adicional para las etiquetas de tus perfiles.",
+  "secLabels": "Sistema de códigos",
+  "cardLabels": "Amplía Zotero para el análisis cualitativo de datos: descripciones y subcategorías para las etiquetas de tus perfiles.",
   "infoLabels": "Las descripciones explican qué significa una etiqueta y cuándo la usas. Las editas en la lista de colores en Perfiles → Perfil. Aparecen en las descripciones emergentes de los menús y, si lo eliges, en las exportaciones. Si también aparecen en la sección, en la ventana aparte y en las estadísticas lo decides en Apariencia.\n\nSi desactivas las descripciones, las existentes se conservan.",
   "secDocAssign": "Asignación a documentos",
   "cardDocAssign": "Un perfil para todos los documentos o un perfil por documento.",
@@ -628,6 +628,7 @@ BetterAnnotations.STRINGS.es = {
   "ariaMovedTop": "{name}, etiqueta en el nivel 1",
   "ariaMoveNot": "No es posible en este nivel",
   "optSubsShade": "Tonos del color de la etiqueta",
+  "optStatsSubs": "Mostrar subcategorías en las estadísticas de la barra de herramientas",
   "dlgSubsMoveTitle": "Subcategorías movidas",
   "dlgSubsMoveText": "Estas subcategorías pertenecen ahora a otro color:\n{list}\n\n{n} anotación(es) reciben el nuevo color y la nueva marca.\n\nEl cambio se registra en el historial y se puede deshacer allí.",
   "dlgSubsMove": "Aplicar"

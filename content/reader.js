@@ -222,6 +222,24 @@ BetterAnnotations.Reader = {
   },
 
   /** Replace the icon (SVG) of a cloned element and keep its size. */
+  /** A dot of 8 px in a box of the size of the menu icons (subcategories, test.10). */
+  dotIcon(doc, size, color) {
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = doc.createElementNS(NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 16 16");
+    const c = doc.createElementNS(NS, "circle");
+    c.setAttribute("cx", "8");
+    c.setAttribute("cy", "8");
+    c.setAttribute("r", "4");
+    c.setAttribute("fill", color);
+    c.setAttribute("stroke", this.SB.Design.UI.swatchLine);
+    c.setAttribute("stroke-width", "1");
+    svg.append(c);
+    return svg;
+  },
+
   swapIcon(el, makeIcon) {
     const old = el.querySelector("svg");
     let size = 16;
@@ -516,6 +534,10 @@ BetterAnnotations.Reader = {
           own.forEach((r, i) => {
             const meta = g.rows[i];
             const p = this.makeProxy(r, r);
+            // Subcategories: a dot in the color of their level instead of a square (test.10, as in the item pane)
+            if (meta.id) {
+              this.swapIcon(p, (d, size) => this.dotIcon(d, size, meta.color));
+            }
             if (meta.description) {
               this.describeRow(p, { label: meta.label, description: meta.description });
             }
@@ -1505,9 +1527,13 @@ BetterAnnotations.Reader = {
       row.setAttribute("tabindex", "-1");
       row.setAttribute("data-level", String(node.level));
       row.setAttribute("data-id", node.id);
+      // A dot in the color of the level before the name (test.10)
+      const nodeDot = doc.createElement("span");
+      nodeDot.className = "bac-sublist-dot";
+      nodeDot.style.background = Subs.levelColor(entry.color, node.level);
       const text = doc.createElement("span");
       text.textContent = node.label;
-      row.append(text);
+      row.append(nodeDot, text);
       row.setAttribute("title", SB.tooltipText(Subs.pathText(node, entry, true), node.description));
       rows.push(row);
       list.append(row);
@@ -1565,39 +1591,6 @@ BetterAnnotations.Reader = {
     doc.body.append(wrap);
     // Level 2 starts where the text of the heading starts
     list.style.setProperty("--bac-sl-text", Math.round(name.getBoundingClientRect().left - head.getBoundingClientRect().left) + "px");
-    // The tree: bars from below the square (level 2) and below the text of a level-2 row (level 3), measured
-    const trunk = (from, to, x, color) => {
-      const lr0 = list.getBoundingClientRect();
-      const top = from - lr0.top + list.scrollTop;
-      const height = to - from;
-      if (height <= 0) {
-        return;
-      }
-      const t = doc.createElement("span");
-      t.className = "bac-sublist-trunk";
-      t.style.top = Math.round(top) + "px";
-      t.style.height = Math.round(height) + "px";
-      t.style.left = Math.round(x - lr0.left - 1.5 - list.clientLeft) + "px";
-      t.style.background = color;
-      list.append(t);
-    };
-    const level2 = rows.filter(r => r.getAttribute("data-level") === "2");
-    if (level2.length) {
-      const d = dot.getBoundingClientRect();
-      const last = rows[rows.length - 1].getBoundingClientRect();
-      trunk(d.bottom + 2, last.bottom - 3, d.left + d.width / 2, Subs.levelColor(entry.color, 2));
-      for (const r of level2) {
-        const kids = [];
-        for (let n = r.nextElementSibling; n && n.getAttribute("data-level") === "3"; n = n.nextElementSibling) {
-          kids.push(n);
-        }
-        if (kids.length) {
-          const t = r.firstElementChild.getBoundingClientRect();
-          trunk(r.getBoundingClientRect().bottom + 1, kids[kids.length - 1].getBoundingClientRect().bottom - 3, t.left + 1.5,
-            Subs.levelColor(entry.color, 3));
-        }
-      }
-    }
     // Above the popup, at the color (the popup sits below the selected text); below only without room
     const br = current().getBoundingClientRect();
     const pr = popup.getBoundingClientRect();
@@ -1866,10 +1859,10 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 .bac-sublist-head { font-weight: 600; }
 .bac-sublist-swatch { flex: none; }
 .bac-sublist-head > span:last-child, .bac-sublist-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Tree as in the item pane (test.9, 3.2): level 2 flush with the text of the heading, level 3 indented by 12 px */
+/* As in the item pane (test.10): level 2 flush with the text of the heading, level 3 indented by 14 px, dots of the levels */
 .bac-sublist-row { padding-inline-start: var(--bac-sl-text, 34px); }
-.bac-sublist-row[data-level="3"] { padding-inline-start: calc(var(--bac-sl-text, 34px) + 12px); }
-.bac-sublist-trunk { position: absolute; width: 3px; border-radius: 1.5px; pointer-events: none; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
+.bac-sublist-row[data-level="3"] { padding-inline-start: calc(var(--bac-sl-text, 34px) + 14px); }
+.bac-sublist-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
 .bac-sublist-head:hover, .bac-sublist-row:hover, .bac-sublist-head:focus-visible, .bac-sublist-row:focus-visible { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 /* The chosen entry in the accent of the plugin (design system, color rules); hover stays gray */
 .bac-sublist-row[data-active] { background: color-mix(in srgb, var(--bac-hl, ${UI.accent}) 14%, transparent); }
@@ -1889,16 +1882,10 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 [data-bac-panel] .bac-stat-toggle:focus-visible { box-shadow: 0 0 0 2px var(--bac-hl, ${UI.accent}); }
 [data-bac-panel] .bac-stat-sub { padding-top: 1px; padding-bottom: 1px; font-size: calc(12px * var(--bac-fs, 1)); }
 [data-bac-panel] .bac-stat-sub .bac-stat-name { padding-inline-start: 0; color: var(--fill-secondary, GrayText); }
-[data-bac-panel] .bac-stat-sub[data-level="3"] .bac-stat-name { padding-inline-start: 12px; }
-/* Tree of a label (test.9, T2 variant A): level 2 flush with the label's text, level 3 indented by 12 px; a bar of
-   3 px in the color of level 2 from below the middle of the square to the last subcategory, level 3 with its own bar */
-[data-bac-panel] { --bac-s-lh: calc(18px * var(--bac-fs, 1)); }
-[data-bac-panel] .bac-stat { line-height: var(--bac-s-lh); }
-[data-bac-panel] .bac-stat-tree, [data-bac-panel] .bac-stat-tree2 { position: relative; }
-[data-bac-panel] .bac-stat-hastree::before { content: ""; position: absolute; width: 3px; border-radius: 1.5px; pointer-events: none;
-  background: var(--bac-trunk); box-shadow: inset 0 0 0 1px ${UI.swatchLine}; bottom: 3px; }
-[data-bac-panel] .bac-stat-tree.bac-stat-hastree::before { inset-inline-start: 16.5px; top: calc(3px + var(--bac-s-lh) / 2 + 8px); }
-[data-bac-panel] .bac-stat-tree2.bac-stat-hastree::before { inset-inline-start: 32px; top: calc(var(--bac-s-lh) + 3px); }
+[data-bac-panel] .bac-stat-sub[data-level="3"] .bac-stat-name { padding-inline-start: 14px; }
+/* Subcategories (test.10): a dot in the color of the level before the name, level 3 indented by 14 px */
+[data-bac-panel] .bac-stat-subdot { display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%;
+  vertical-align: 0; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
 [data-bac-panel] .bac-group-fold { cursor: default; user-select: none; }
 [data-bac-panel] .bac-group-fold:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 [data-bac-panel] .bac-group-fold:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: -2px; }
@@ -2776,7 +2763,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
     if (SB.Subs.enabled()) {
       const shownIds = filtered ? [activeId] : [activeId, ...others.filter(id => summary.byProfile.get(id))];
       const fold = SB.Subs.foldState(shownIds.flatMap(id => P.profileOrNone(id).colors));
-      if (fold.any) {
+      if (fold.any && SB.setting("statsSubs") === true) {
         headButton(fold.allOpen ? "fold-all" : "unfold-all", SB.S(fold.allOpen ? "subsFoldAll" : "subsUnfoldAll"), false,
           () => SB.Subs.setOpen(fold.ids, !fold.allOpen));
       }
@@ -2793,11 +2780,13 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
     // Subcategories per profile (phase 6): counted from the tags of the annotations;
     // a column for their triangles keeps all numbers in line
     const docId = P.forReader(reader);
-    const annotations = SB.Subs.enabled() ? P.readerAnnotations(reader) : [];
-    body.classList.toggle("bac-subcols", ids.some(id => P.profileOrNone(id).colors.some(c => SB.Subs.has(c))) && SB.Subs.enabled());
+    // Subcategories in the statistics only with their own option (test.10, off by default)
+    const withSubs = SB.Subs.enabled() && SB.setting("statsSubs") === true;
+    const annotations = withSubs ? P.readerAnnotations(reader) : [];
+    body.classList.toggle("bac-subcols", ids.some(id => P.profileOrNone(id).colors.some(c => SB.Subs.has(c))) && withSubs);
     for (const id of ids) {
       const profile = P.profileOrNone(id);
-      const subCounts = SB.Subs.countIn(reader, annotations.filter(a => P.ofReaderAnnotation(a, docId) === id), profile);
+      const subCounts = withSubs ? SB.Subs.countIn(reader, annotations.filter(a => P.ofReaderAnnotation(a, docId) === id), profile) : null;
       if (ids.length > 1) {
         const g = doc.createElement("div");
         g.className = "bac-group";
@@ -2924,7 +2913,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
       const dpr = doc.defaultView.devicePixelRatio || 1;
       bar.style.height = Math.max(2, Math.round(3 * dpr)) / dpr + "px";
       row.append(dot, name, count, bar);
-      // A label and its subcategories form a small tree (test.9, T2): bars run below the squares
+      // A label and its subcategories (test.10: a dot in the color of the level before each subcategory)
       const tree = doc.createElement("div");
       tree.className = "bac-stat-tree";
       tree.append(row);
@@ -2962,32 +2951,47 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
       }
       panel.append(tree);
       if (open) {
-        tree.classList.add("bac-stat-hastree");
-        tree.style.setProperty("--bac-trunk", SB.Subs.levelColor(entry.color, 2));
-        let wrap = null;
+        let hide = null;
         for (const node of nodes) {
+          // Level 3 of a folded level-2 subcategory stays hidden (one state with the item pane)
+          if (node.level === 2) {
+            hide = node.children > 0 && !SB.Subs.isOpen(node) ? node.id : null;
+          }
+          else if (hide && node.parentId === hide) {
+            continue;
+          }
           const n2 = SB.Subs.total(subCounts, node);
           const sub = doc.createElement("div");
           sub.className = "bac-stat bac-stat-sub" + (n2 ? "" : " bac-stat-zero");
           sub.setAttribute("data-level", String(node.level));
           const subName = doc.createElement("span");
           subName.className = "bac-stat-name";
-          subName.textContent = node.label;
+          const subDot = doc.createElement("span");
+          subDot.className = "bac-stat-subdot";
+          subDot.style.background = SB.Subs.levelColor(entry.color, node.level);
+          subName.append(subDot, doc.createTextNode(node.label));
           const subN = doc.createElement("span");
           subN.className = "bac-stat-n";
           subN.textContent = String(n2);
           sub.append(doc.createElement("span"), subName, subN);
+          // Level 2 with children folds on the right, like the labels
+          if (node.level === 2 && node.children > 0) {
+            const nodeOpen = SB.Subs.isOpen(node);
+            const t = doc.createElement("button");
+            t.className = "bac-stat-toggle";
+            t.setAttribute("aria-expanded", nodeOpen ? "true" : "false");
+            t.setAttribute("aria-label", SB.S("subToggle", { label: node.label }));
+            t.setAttribute("title", SB.S("subToggle", { label: node.label }));
+            t.append(SB.Icons.make(doc, "chevron", 8));
+            t.addEventListener("click", (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              SB.Subs.setOpen([node.id], !nodeOpen).then(() => refill?.()).catch(err => SB.logError(err));
+            });
+            sub.append(t);
+          }
           sub.setAttribute("title", SB.tooltipText(SB.Subs.pathText(node, entry, true) + " · " + n2, node.description));
-          if (node.level === 2) {
-            wrap = doc.createElement("div");
-            wrap.className = "bac-stat-tree2";
-            wrap.style.setProperty("--bac-trunk", SB.Subs.levelColor(entry.color, 3));
-            tree.append(wrap);
-          }
-          else if (wrap) {
-            wrap.classList.add("bac-stat-hastree");
-          }
-          (wrap || tree).append(sub);
+          tree.append(sub);
         }
         // Annotations of the label without a subcategory
         const rest = n - nodes.filter(x => x.level === 2).reduce((sum, x) => sum + SB.Subs.total(subCounts, x), 0);

@@ -196,13 +196,16 @@ BetterAnnotations.Subs = {
         set.add(id);
       }
     }
-    return this.SB.Store.setSetting("subsClosed", [...set].slice(-50));
+    return this.SB.Store.setSetting("subsClosed", [...set].slice(-200));
   },
 
   /** Entries with subcategories among entries; all open? */
   foldState(entries) {
     const withSubs = entries.filter(e => this.has(e));
-    return { ids: withSubs.map(e => e.id), allOpen: withSubs.every(e => this.isOpen(e)), any: withSubs.length > 0 };
+    // Labels and level-2 subcategories with children fold one by one (test.10)
+    const nodes = withSubs.flatMap(e => (e.subs || []).filter(s2 => (s2.subs || []).length));
+    const all = [...withSubs, ...nodes];
+    return { ids: all.map(e => e.id), allOpen: all.every(e => this.isOpen(e)), any: withSubs.length > 0 };
   },
 
   // -------------------------------------------------------------------

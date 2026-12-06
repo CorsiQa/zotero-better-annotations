@@ -518,8 +518,8 @@ BetterAnnotations.STRINGS.ja = {
   "subBackupSettings": "設定とプロファイル",
   "subBackupColors": "注釈の色",
   "profileScopeEachTip": "「ZBA: 読書」のようなタグで、文書ごとにプロファイルを記憶します。",
-  "secLabels": "ラベル",
-  "cardLabels": "プロファイルのラベルに追加する情報です。",
+  "secLabels": "コードシステム",
+  "cardLabels": "Zotero を質的データ分析向けに拡張：プロファイルのラベルに説明とサブカテゴリを追加します。",
   "infoLabels": "説明は、ラベルが何を表し、いつ使うかを示します。「プロファイル → プロファイル」の色の一覧で編集します。説明はメニューのツールチップに表示され、選択すればエクスポートにも含まれます。セクション、別ウィンドウ、統計にも表示するかは「表示」で設定します。\n\n説明をオフにしても、既存の説明は保存されたままです。",
   "secDocAssign": "文書への割り当て",
   "cardDocAssign": "すべての文書に 1 つのプロファイル、または文書ごとのプロファイル。",
@@ -628,6 +628,7 @@ BetterAnnotations.STRINGS.ja = {
   "ariaMovedTop": "{name}、階層 1 のラベル",
   "ariaMoveNot": "この階層には移動できません",
   "optSubsShade": "ラベルの色の濃淡",
+  "optStatsSubs": "ツールバーの統計にサブカテゴリを表示",
   "dlgSubsMoveTitle": "移動したサブカテゴリ",
   "dlgSubsMoveText": "次のサブカテゴリは別の色に属するようになりました：\n{list}\n\n{n} 件の注釈に新しい色と新しいタグが付きます。\n\n変更は履歴に記録され、そこで元に戻せます。",
   "dlgSubsMove": "適用"
