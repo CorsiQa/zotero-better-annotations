@@ -3102,7 +3102,7 @@ BetterAnnotations.PaneController = class {
       }
       paint(d, parentRow);
       // The mark takes the place and the size of the element in the list (its transform aside)
-      mark.setAttribute("data-level", String(d));
+      mark.setAttribute("data-mark-level", String(d));
       const lr = list.getBoundingClientRect();
       const er = el.getBoundingClientRect();
       mark.style.top = Math.round(er.top - lr.top - list.clientTop - (wantedTop - slotTop) + list.scrollTop) + "px";

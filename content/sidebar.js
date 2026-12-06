@@ -137,13 +137,12 @@ BetterAnnotations.Sidebar = {
 .sidebar-toolbar .bac-side-tools { display: flex; margin-inline-start: auto; }
 .sidebar-toolbar .bac-side-tools[hidden] { display: none; }
 .sidebar-toolbar .bac-side-tools > [hidden] { display: none !important; }
-/* Colors and tags at the bottom: a strip above them folds them (test.9, 3.4; test.11: 16 px, folded on a gray surface) */
+/* Colors and tags at the bottom: a strip above them folds them (test.9, 3.4; test.12: 16 px, the surface of the area of colors and tags) */
 .bac-selector-strip { -moz-appearance: none; appearance: none; display: flex; align-items: center; justify-content: center;
   width: 100%; height: 16px; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3));
   background: transparent; color: var(--fill-secondary, GrayText); cursor: default; flex: none; }
-.bac-selector-strip:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
-.bac-selector-strip[data-bac-folded] { background: var(--fill-quinary, rgba(127,127,127,.15)); color: var(--fill-primary, CanvasText); }
-.bac-selector-strip[data-bac-folded]:hover { background: var(--fill-quarternary, rgba(127,127,127,.25)); }
+.bac-selector-strip:hover { background-image: linear-gradient(var(--fill-quinary, rgba(127,127,127,.15)), var(--fill-quinary, rgba(127,127,127,.15))); }
+.bac-selector-strip[data-bac-folded] { color: var(--fill-primary, CanvasText); }
 .bac-selector-strip:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: -2px; }
 .bac-selector-strip > svg { transition: transform .12s; }
 .bac-selector-strip[data-bac-folded] > svg { transform: rotate(180deg); }
@@ -289,7 +288,7 @@ BetterAnnotations.Sidebar = {
   /**
    * The area with colors and tags at the bottom of the sidebar (Zotero's
    * .selector) folds to a strip (test.9, 3.4): a button above it folds it;
-   * folded, the strip keeps a gray surface, an arrow and the tooltip
+   * folded, the strip keeps the surface of the area, an arrow and the tooltip
    * “Show Colors and Tags”. The state is
    * kept for all documents.
    */
@@ -315,6 +314,17 @@ BetterAnnotations.Sidebar = {
     if (strip.nextElementSibling !== selector) {
       selector.before(strip);
     }
+    // The same surface as the area of colors and tags (or the first colored surface around it)
+    const win = doc.defaultView;
+    let bg = "";
+    for (let n = selector; n && n.nodeType === 1; n = n.parentElement) {
+      const c = win.getComputedStyle(n).backgroundColor;
+      if (c && c !== "transparent" && !/rgba\(.*,\s*0\)$/.test(c)) {
+        bg = c;
+        break;
+      }
+    }
+    strip.style.backgroundColor = bg;
     const folded = SB.setting("sidebarTagsFolded") === true;
     selector.toggleAttribute("data-bac-folded", folded);
     strip.toggleAttribute("data-bac-folded", folded);

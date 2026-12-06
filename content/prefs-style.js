@@ -54,7 +54,7 @@ BetterAnnotations.PREFS_CSS = `
    its level; an empty opened list shows a dashed row in the accent color; a head that opens on resting gets a
    dashed frame, an opened head a light accent surface */
 #bac-root .bac-list > .bac-drag-spacer { flex: none; margin-bottom: -4px; background: none; border: 0; }
-#bac-root .bac-drop-target { position: absolute; z-index: 4; box-sizing: border-box; pointer-events: none;
+#bac-root .bac-list > .bac-drop-target { position: absolute; z-index: 4; box-sizing: border-box; pointer-events: none; margin: 0;
   border: 2px solid var(--bac-accent); border-radius: 5px; background: color-mix(in srgb, var(--bac-accent) 12%, transparent); }
 #bac-root .bac-drop-slot { height: 28px; margin-inline: -7px; border-radius: 5px; border: 1px dashed var(--bac-accent); box-sizing: border-box;
   background: color-mix(in srgb, var(--bac-accent) 6%, transparent) !important; }

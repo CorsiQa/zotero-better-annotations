@@ -1589,6 +1589,9 @@ BetterAnnotations.Reader = {
     wrap.style.left = "0px";
     wrap.style.top = "0px";
     doc.body.append(wrap);
+    // Dots of level 2 centered below the square of the heading, level 3 at the start of its text
+    const sq = Math.round(dot.getBoundingClientRect().width) || 16;
+    list.style.setProperty("--bac-sl-sq", sq + "px");
     // Above the popup, at the color (the popup sits below the selected text); below only without room
     const br = current().getBoundingClientRect();
     const pr = popup.getBoundingClientRect();
@@ -1857,10 +1860,12 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 .bac-sublist-head { font-weight: 600; font-size: calc(12px * var(--bac-fs, 1)); }
 .bac-sublist-swatch { flex: none; }
 .bac-sublist-head > span:last-child, .bac-sublist-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Level 2 flush with the heading, only level 3 indented by 14 px, dots in the colors of the levels (test.11) */
-.bac-sublist-row { padding-inline-start: 8px; }
-.bac-sublist-row[data-level="3"] { padding-inline-start: 22px; }
-.bac-sublist-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
+/* Dots of level 2 centered below the square of the heading, their text flush with it; level 3 starts at that text (test.12) */
+.bac-sublist-row { padding-inline-start: calc(8px + (var(--bac-sl-sq, 16px) - 8px) / 2); }
+.bac-sublist-row[data-level="3"] { padding-inline-start: calc(8px + var(--bac-sl-sq, 16px) + 6px); }
+.bac-sublist-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1px ${UI.swatchLine};
+  margin-inline-end: calc((var(--bac-sl-sq, 16px) - 8px) / 2); }
+.bac-sublist-row[data-level="3"] > .bac-sublist-dot { margin-inline-end: 0; }
 .bac-sublist-head:hover, .bac-sublist-row:hover, .bac-sublist-head:focus-visible, .bac-sublist-row:focus-visible { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 /* The chosen entry in the accent of the plugin (design system, color rules); hover stays gray */
 .bac-sublist-row[data-active] { background: color-mix(in srgb, var(--bac-hl, ${UI.accent}) 14%, transparent); }

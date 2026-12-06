@@ -1,8 +1,8 @@
 {
   "source": "CorsiQa/better-for-zotero",
-  "commit": "6afaf9f04eea5bd4a11a7aa52a37575d900b0e16",
+  "commit": "d967071448d7ae14302b91c4cefba39890243097",
   "files": {
-    "content/family-ui.js": "c3914b9a40af6fba5265c581622fbe8ae815a37a44c7628abaa80c22c9b1eba0",
+    "content/family-ui.js": "9f756325a05084b97704fbd514ba9e0c330dab7d6740d7e8e44ac5455423bcec",
     "content/family-strings.js": "e579b12fc388994af6de5ac564eef37921fa7617defad94e0158d67a6bf88052",
     "design/family-strings.json": "3bac8d9a7947ea5ad151da77192b9301d2b1434b3badb3637fa7048ed4871c57",
     "design/tokens.json": "9b28ed3c6119a753f5fc27535837ab3cbd70ed72a72a69387e5b29a7bf17b192",
