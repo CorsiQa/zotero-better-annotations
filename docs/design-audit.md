@@ -8,7 +8,7 @@ Status: **open** (to be fixed or decided), **exception** (agreed, with reason),
 **proposal** (the design system has no rule yet; a rule is proposed to the owner),
 **fixed** (kept for the record).
 
-Last check: 2026-12-06, kit 1.5.3 (family commit d967071), design system version 1.7.
+Last check: 2026-12-06, kit 1.6.0 (family commit 25fee49), design system version 1.8.
 
 ## Exceptions
 
@@ -49,3 +49,8 @@ None known.
 | Accent color of the plugin | Annotation Amethyst by default, basic card | Zotero's blue by default, advanced card, Zotero's blue first | Color rules inside Zotero (2026-12-06) |
 | Statistics of the toolbar button | Resize grip in the lower right corner; size fields in the card | Left, right and bottom edges resize, no grip; size fields in the block “Advanced” | Resizable popovers (2026-12-04) |
 | Subcategories in the item pane, the window, the statistics, the popup list and the menus | Bars (test.8, test.9) | Dot in the color of the level; triangles on the left in the item pane and window (statistics: right), subcategories in the statistics only with their option | Lists with levels, outside the settings (2026-12-06) |
+| Size of the settings window | Not sized; the page took the width Zotero gave it | `Kit.fitSettingsWindow` when the page is shown: largest width of the page, 3/4 of the screen height, only grows | Page layout (kit 1.6.0) |
+| Reset of all settings | Only ↺ per card and “Reset Page…” | Card “Reset” last on the page General, with the offer of a full backup; profiles and switches that change the library stay | Reset ↺ (kit 1.6.0) |
+| Duration of animations | 200 ms | 160 ms | Timing and animations (design system 1.8); test versions with 200 ms stored get 160 ms (data version 6) |
+| German word for buttons | “Knopf” | “Button” in all German texts | Writing style (design system 1.8) |
+| Heading of another profile in the section | Line height of the text, hover surface tight at the bottom | As high as a row, text centered | Lists with levels, outside the settings |

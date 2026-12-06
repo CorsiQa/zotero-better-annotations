@@ -28,6 +28,7 @@ Changes for the next release are collected here. The section is renamed to the v
 - **Descriptions everywhere:** with descriptions shown, every row of the section and the separate window has the pencil, also subcategories and labels of other profiles. A draft in the settings takes over the new description
 - **Keyboard for levels:** in the color list, Alt+→ makes a label or subcategory the last child of the one above, Alt+← moves it one level up; a screen reader hears the result
 - **Waiting while dragging** (General → Timing and Animations, advanced): how long the pointer rests on a label before its list opens, 300 ms by default
+- **Reset all settings:** the card “Reset” at the end of the page General returns every setting to its default, after a question and, if you want, after a full backup. Profiles, colors, labels and the switches that change your library stay as they are
 
 ### Changed
 - **Look:** the settings follow the family design system “Better for Zotero”, which Better Annotations shares with Better Tabs and Better Reader. Header, update check, language menu, advanced settings and the reset buttons look and read the same in all three plugins. Colors of buttons, switches, focus rings and selected states follow Zotero's accent color; menus, popovers and the color picker use one shadow; status labels use Zotero's colors in light and dark mode
@@ -64,7 +65,9 @@ Changes for the next release are collected here. The section is renamed to the v
 - The preview of an annotation: the color bar starts below the square of the head, text, comment and tags stand flush with the label
 - The list at the selection popup has the surface and frame of the popup; its heading chooses the color without a subcategory
 - The separate window keeps a size of at least 260 × 320 px
-- Animations last 200 ms by default (family design system)
+- Animations last 160 ms by default (family design system)
+- Zotero's settings window opens wide enough for the whole width of the settings and 3/4 as high as the screen; a larger or maximized window stays as it is (family design system)
+- German texts say “Button” instead of “Knopf”
 - The heading of the list at the selection popup is a little smaller
 
 ### Fixed
@@ -88,6 +91,8 @@ Changes for the next release are collected here. The section is renamed to the v
 - “Subcategories (n)” folds and opens the list again instead of adding the rows once more
 - While dragging a subcategory, the frame of the target has the width and place of its row on levels 2 and 3; it no longer reaches beyond the right edge of the window
 - In the list at the selection popup, the dots of level 2 stand centered below the square of the label
+- After a switch between light and dark mode, the bar of the separate window and of the own area next to the reader takes the new colors, as does the strip above colors and tags
+- The heading of another profile in the section is as high as a row, so its surface on hover has the same room above and below the name
 
 
 ## 1.0.0-beta.2 – 2026-11-18

@@ -44,8 +44,8 @@ Das Plugin ändert vorhandene Annotationen nie von selbst. Deine Annotationen be
 |---|---|
 | Rechtsklick auf eine Annotation | Zeigt deine Farben mit Labels. Die ersten 8 Farben (einstellbar) stehen direkt im Menü, alle weiteren im Untermenü **Weitere Farben**, danach folgt **Annotationen anpassen…**. |
 | Farbmenü der Werkzeugleiste | Dieselbe Liste; legt die Farbe der Werkzeuge für Hervorhebung, Unterstreichung, Notiz, Text, Bild und Freihand fest. |
-| Popup nach dem Markieren | Zeigt alle sichtbaren Farben als Knöpfe, am Ende den Knopf zum Anpassen und das Label als Tooltip. |
-| Werkzeugleiste des Readers | Ein Knopf mit dem Profil und der Zahl seiner Annotationen. Ein Klick öffnet das Profilmenü; beim Überfahren oder bei Tastaturfokus erscheint die Statistik nach Labels. |
+| Popup nach dem Markieren | Zeigt alle sichtbaren Farben als Buttons, am Ende den Button zum Anpassen und das Label als Tooltip. |
+| Werkzeugleiste des Readers | Ein Button mit dem Profil und der Zahl seiner Annotationen. Ein Klick öffnet das Profilmenü; beim Überfahren oder bei Tastaturfokus erscheint die Statistik nach Labels. |
 | Seitenleiste der Annotationen | Der Farbfilter zeigt die Labels als Tooltips. Mit „Profil je Dokument“ zeigt der Kopf jeder Annotation ihr Profil. |
 | Eintragsbereich | Der Abschnitt „Better Annotations“ und das eigene Fenster (siehe nächstes Kapitel). |
 
@@ -55,7 +55,7 @@ Eine Farbe erscheint in den Menüs, wenn ihr Kontrollkästchen aktiviert und ihr
 
 Der Abschnitt **Better Annotations** im Eintragsbereich zeigt die Labels des Profils mit der Zahl der Annotationen, im Reader für das geöffnete Dokument und in der Bibliothek für die Dateien des ausgewählten Eintrags.
 
-- **Profilknopf** („Profil: Name · ✎ n“): öffnet das Profilmenü mit allen Profilen und ihrer Zahl an Annotationen im Dokument sowie **Profile verwalten…**.
+- **Profil-Button** („Profil: Name · ✎ n“): öffnet das Profilmenü mit allen Profilen und ihrer Zahl an Annotationen im Dokument sowie **Profile verwalten…**.
 - **Klick auf ein Label** (Reader): schaltet das Hervorheben in dieser Farbe ein (das Unterstreichen, wenn Zoteros Popup auf Unterstreichen steht). Ein zweiter Klick schaltet zurück auf den Zeiger. Ist Text oder eine Annotation ausgewählt, färbt der Klick sie einmalig ein, das Werkzeug bleibt unverändert.
 - **Farbe beibehalten** (⇄): ausgeschaltet wechselt der Reader nach jeder Annotation zum Zeiger.
 - **Ansicht** (Trichter): dieses Profil; alle Profile (mit einer Überschrift je Profil); nur dieses Profil (Zoteros Tag-Filter, auch im Dokument; mit „Profil je Dokument“).
@@ -63,7 +63,7 @@ Der Abschnitt **Better Annotations** im Eintragsbereich zeigt die Labels des Pro
 - **Ziehen und Ablegen**: Ziehe ein Label auf eine Annotation in der Seitenleiste des Readers, auf eine Markierung im PDF oder auf markierten Text. Gehört das Ziel zu mehreren ausgewählten Annotationen, werden alle umgefärbt.
 - Unter der Liste: alle Annotationen des Dokuments, weitere Profile darin, Annotationen ohne Profil-Tag (**Zuordnen**) und eine Warnung, wenn Profile im Dokument dieselben Farben nutzen.
 
-Die Kopfzeile des Abschnitts hat zwei Knöpfe: **In eigenem Fenster öffnen** und **Oben anzeigen**. Das eigene Fenster zeigt dieselbe Liste, folgt dem aktiven Reader-Tab und klappt den rechten Bereich des Readers ein, solange es offen ist, etwa für einen zweiten Bildschirm. Ein Rechtsklick auf die Kopfzeile oder auf den Knopf in der Seitennavigation verschiebt den Knopf in einen eigenen Bereich oder entfernt den Abschnitt; unter **Darstellung** blendest du ihn wieder ein. Ist der Bereich schmal, wird der Profilname gekürzt, danach entfallen „Profil:“ und die Zahl, damit die Knöpfe sichtbar bleiben.
+Die Kopfzeile des Abschnitts hat zwei Buttons: **In eigenem Fenster öffnen** und **Oben anzeigen**. Das eigene Fenster zeigt dieselbe Liste, folgt dem aktiven Reader-Tab und klappt den rechten Bereich des Readers ein, solange es offen ist, etwa für einen zweiten Bildschirm. Ein Rechtsklick auf die Kopfzeile oder auf den Button in der Seitennavigation verschiebt den Button in einen eigenen Bereich oder entfernt den Abschnitt; unter **Darstellung** blendest du ihn wieder ein. Ist der Bereich schmal, wird der Profilname gekürzt, danach entfallen „Profil:“ und die Zahl, damit die Buttons sichtbar bleiben.
 
 ## Einstellungen: Farben und Profile
 
@@ -133,13 +133,13 @@ Der Farbwähler bietet ein Feld für Sättigung und Helligkeit, einen Farbtonreg
 | Farben direkt im Kontextmenü | Anzahl der Farben vor dem Untermenü **Weitere Farben** (Standard 8). Das Untermenü ist in Spalten zu höchstens 8 Einträgen angeordnet und wächst daher nicht aus dem Fenster. |
 | „Annotationen anpassen…“ im Kontextmenü anzeigen | Abkürzung zu den Einstellungen. |
 | Auswahl-Popup: An die Breite des Popups anpassen | Die Farben füllen die verfügbare Breite. Sinnvoll mit Plugins, die dem Popup Inhalte hinzufügen, etwa Übersetzern. |
-| Auswahl-Popup: Feste Anzahl Farben pro Reihe | Das Popup behält die Breite des Farbrasters; breite Inhalte anderer Plugins brechen um oder werden scrollbar. Der Knopf zum Anpassen ist immer das letzte Element. |
+| Auswahl-Popup: Feste Anzahl Farben pro Reihe | Das Popup behält die Breite des Farbrasters; breite Inhalte anderer Plugins brechen um oder werden scrollbar. Der Button zum Anpassen ist immer das letzte Element. |
 | Mindestanzahl Farben pro Reihe | Nur bei „An die Breite des Popups anpassen“ (Standard 8). |
-| Elemente pro Reihe | Nur bei fester Anzahl (Standard 9). Der Knopf zum Anpassen zählt mit; bei 9 stehen acht Farben und der Knopf in einer Reihe. |
-| Knopf zum Anpassen im Auswahl-Popup anzeigen | Abkürzung zu den Einstellungen am Ende der Farben. |
+| Elemente pro Reihe | Nur bei fester Anzahl (Standard 9). Der Button zum Anpassen zählt mit; bei 9 stehen acht Farben und der Button in einer Reihe. |
+| Button zum Anpassen im Auswahl-Popup anzeigen | Abkürzung zu den Einstellungen am Ende der Farben. |
 | Labels beim Überfahren sofort anzeigen | Sofortiger Tooltip statt des verzögerten System-Tooltips. |
-| Werkzeugleiste des Readers | Knopf mit Profil und Zahl der Annotationen; darüber die Statistik nach Label. Ein Rechtsklick auf den Knopf blendet ihn aus. Optional: Warnung zu gemeinsam genutzten Farben, Beschreibungen in der Statistik. **Werkzeuge von Zotero über der Mitte des Dokuments anordnen** (standardmäßig an) hält sie an ihrem Platz, gleich wie breit der Knopf ist. |
-| Seitenleiste | Abschnitt „Better Annotations“ im Eintragsbereich. Sein Knopf steht bei den Abschnitten von Zotero oder in einem eigenen Bereich zwischen Trennlinien. Ein Rechtsklick auf die Kopfzeile oder den Knopf öffnet das eigene Fenster, verschiebt den Knopf oder entfernt den Abschnitt. |
+| Werkzeugleiste des Readers | Button mit Profil und Zahl der Annotationen; darüber die Statistik nach Label. Ein Rechtsklick auf den Button blendet ihn aus. Optional: Warnung zu gemeinsam genutzten Farben, Beschreibungen in der Statistik. **Werkzeuge von Zotero über der Mitte des Dokuments anordnen** (standardmäßig an) hält sie an ihrem Platz, gleich wie breit der Button ist. |
+| Seitenleiste | Abschnitt „Better Annotations“ im Eintragsbereich. Sein Button steht bei den Abschnitten von Zotero oder in einem eigenen Bereich zwischen Trennlinien. Ein Rechtsklick auf die Kopfzeile oder den Button öffnet das eigene Fenster, verschiebt den Button oder entfernt den Abschnitt. |
 
 Ob eine Farbe hervorhebt oder unterstreicht, legt Zoteros eigener Schalter unter den Farben im Popup fest. Zotero merkt sich die letzte Wahl.
 
@@ -278,6 +278,6 @@ In der Zotero-Datenbank ändert das Plugin nur Farben und Tags von Annotationen,
 
 **Die Menüs sehen aus wie die Originalmenüs von Zotero oder zeigen andere Labels.** Möglicherweise verändert ein anderes Plugin dieselben Menüs (für die bekannten zeigen die Einstellungen einen Hinweis), oder ein Zotero-Update hat den Reader geändert. Deaktiviere andere Farb-Plugins und melde das Problem mit der Debug-Ausgabe (**Hilfe → Debug-Ausgabe protokollieren**, Zeilen mit `[BetterAnnotations]`).
 
-**Die Knöpfe in der Werkzeugleiste fehlen.** Sie erscheinen in Dokumenten, die nach dem Start des Plugins geöffnet werden; bereits geöffnete Dokumente erhalten sie nach wenigen Sekunden.
+**Die Buttons in der Werkzeugleiste fehlen.** Sie erscheinen in Dokumenten, die nach dem Start des Plugins geöffnet werden; bereits geöffnete Dokumente erhalten sie nach wenigen Sekunden.
 
 **Der Abschnitt im Eintragsbereich fehlt.** Schalte ihn unter **Darstellung → Seitenleiste** ein oder blende ihn per Rechtsklick auf die Seitennavigation wieder ein.

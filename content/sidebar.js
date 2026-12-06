@@ -79,6 +79,7 @@ BetterAnnotations.Sidebar = {
           doc.removeEventListener("mousedown", rec.down, true);
           doc.removeEventListener("scroll", rec.scroll, true);
           doc.removeEventListener("keydown", rec.down, true);
+          rec.scheme && rec.scheme.removeEventListener("change", rec.onScheme);
         }
         doc._bacSidebar?.follow?.stop();
         doc._bacSidebar?.selectorObserver?.disconnect();
@@ -114,6 +115,13 @@ BetterAnnotations.Sidebar = {
         observer: null,
       };
       doc._bacSidebar = rec;
+      // Light and dark mode: the strip above colors and tags takes the new surface of that area
+      try {
+        rec.scheme = doc.defaultView.matchMedia("(prefers-color-scheme: dark)");
+        rec.onScheme = () => doc.defaultView.requestAnimationFrame(() => this._safe(() => this.updateSelectorFold(doc)));
+        rec.scheme.addEventListener("change", rec.onScheme);
+      }
+      catch (e) {}
       doc.addEventListener("mouseover", rec.over, true);
       doc.addEventListener("mousedown", rec.down, true);
       doc.addEventListener("keydown", rec.down, true);

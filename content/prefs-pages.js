@@ -668,6 +668,13 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
         this.subsection([S("subBackupColors"), S("infoBackups")], this.hint(S("backupIntro")), this.backupBox),
         this.subsection([S("secHistory"), S("infoHistory")], this.hint(S("historyIntro")), this.historyBox),
       ),
+      // Reset all settings: last card of the page General in every plugin (design system 1.8)
+      this.card(S("secReset"), S("infoResetAll") + " " + S("infoResetAllBackup"), S("cardReset"),
+        this.h("div", { class: "bac-bar" },
+          this.h("span", { class: "bac-spacer" }),
+          this.button(S("btnResetAll"), () => this.resetAll()),
+        ),
+      ),
     );
     this.renderBackups();
     this.renderHistory();

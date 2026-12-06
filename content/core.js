@@ -142,7 +142,7 @@ var BetterAnnotations = {
     statsDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
     hideDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
     animations: { def: true, type: "bool" },
-    animationDuration: { def: 200, type: "int", min: 50, max: 400, advanced: true },
+    animationDuration: { def: 160, type: "int", min: 50, max: 400, advanced: true },
     // Waiting while dragging: a list opens after the pointer rests on its label (design system “Timing”, 2026-12-04)
     dragDelay: { def: 300, type: "int", min: 100, max: 1000, advanced: true },
     // Preview of an annotation in the reader's sidebar: its own delay like the common one (design system 1.2, 2026-12-03)
@@ -1169,7 +1169,7 @@ BetterAnnotations.Store = {
   sanitize(input) {
     const SB = this.SB;
     const out = {
-      version: 5,
+      version: 6,
       activeProfileId: "standard",
       settings: Object.assign({}, SB.DEFAULT_SETTINGS),
       profiles: [],
@@ -1196,6 +1196,10 @@ BetterAnnotations.Store = {
         s.delaysSeparate = true;
         s.tooltipDelay = 500;
       }
+    }
+    // Version 6: the duration of animations is 160 ms in all plugins (design system 1.8); test versions stored 200 ms
+    if (!(input.version >= 6) && s.animationDuration === 200) {
+      delete s.animationDuration;
     }
     // Pages of 1.0.0-beta.3 (only the page shown last, no setting): the tab “Advanced”
     // no longer exists, “Colors and Profiles” is “Profiles”, “Export” is part of “Library”

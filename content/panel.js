@@ -2229,6 +2229,14 @@ BetterAnnotations.PanelView = class {
           }
         }
         root.style.setProperty("--bac-p-bg", bg);
+        // Light and dark mode change that color: measure again (test.13)
+        root.__bacBleed = () => this.bleed();
+        if (!root.__bacScheme) {
+          root.__bacScheme = win.matchMedia("(prefers-color-scheme: dark)");
+          root.__bacScheme.addEventListener("change", () => win.requestAnimationFrame(() => root.__bacBleed && root.__bacBleed()));
+          // In case the change of the mode reaches this window without that event: again when the pointer enters
+          root.addEventListener("pointerenter", () => root.__bacBleed && root.__bacBleed());
+        }
       }
     }
     catch (e) {}
@@ -2458,10 +2466,12 @@ textarea.bac-p-desc-field::placeholder { color: var(--fill-secondary, GrayText);
 /* Below the lists: total (line above), hints 4 px apart, warning (line above) */
 .bac-p-hint { margin-top: 4px; padding-inline: 7px; color: var(--fill-secondary, GrayText); font-size: .92em; line-height: 1.4; }
 .bac-p-total + .bac-p-hint { margin-top: 2px; }
-/* Heading per profile: the size of the rows, bold and muted */
-.bac-p-group { display: flex; align-items: baseline; min-width: 0; margin: 8px 0 2px; padding: 0 7px; font-weight: 600; color: var(--fill-secondary, GrayText); }
+/* Heading per profile: the size of the rows, bold and muted. As high as a row (3 px + 1 px border above and below
+   the line), so that the hover surface of a heading that folds has the same room above and below the text (test.13) */
+.bac-p-group { display: flex; align-items: center; min-width: 0; margin: 4px 0 0; padding: 4px 7px; line-height: var(--bac-p-lh);
+  font-weight: 600; color: var(--fill-secondary, GrayText); }
 .bac-p-group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bac-p-group:first-of-type { margin-top: 2px; }
+.bac-p-group:first-of-type { margin-top: 0; }
 .bac-p-other { color: var(--fill-secondary, GrayText); }
 .bac-p-total { margin-top: 6px; padding-top: 6px; border-radius: 0;
   font-size: .92em; color: var(--fill-secondary, GrayText); }

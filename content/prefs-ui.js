@@ -22,6 +22,8 @@ BetterAnnotations.Prefs = {
           const pane = new BetterAnnotations.PaneController(win, doc, root);
           this.current = pane; // for debugging
           pane.start();
+          // Window size of the family: largest width of the page, 3/4 of the screen height (only grows)
+          win.requestAnimationFrame(() => BetterAnnotations.Kit.fitSettingsWindow(root));
         }
         catch (e) {
           BetterAnnotations.logError(e);
@@ -1068,6 +1070,37 @@ BetterAnnotations.PaneController = class {
     for (const el of this.root.querySelectorAll(".bac-page-reset > button")) {
       this.setDisabled(el, !el.bacKeys.some(k => this.changed(k)));
     }
+  }
+
+  /**
+   * Keys that “Reset All Settings…” returns to their defaults: every setting
+   * of the pages, also the advanced ones. Not: internal values and states of
+   * views outside the settings, and the switches that change the library
+   * (design system 1.8, card “Reset”).
+   */
+  resetAllKeys() {
+    const keep = new Set(["tagsEnabled", "profilesPerDocument", "subsEnabled"]);
+    return Object.entries(this.SB.SCHEMA).filter(([k, r]) => !r.internal && !r.view && !keep.has(k)).map(([k]) => k);
+  }
+
+  /** Reset all settings after a question; with a full backup first if wanted. */
+  async resetAll() {
+    const S = (k, a) => this.S(k, a);
+    const ps = Services.prompt;
+    const flags = ps.BUTTON_POS_0 * ps.BUTTON_TITLE_IS_STRING + ps.BUTTON_POS_1 * ps.BUTTON_TITLE_IS_STRING
+      + ps.BUTTON_POS_2 * ps.BUTTON_TITLE_IS_STRING + ps.BUTTON_POS_1_DEFAULT;
+    const title = S("btnResetAll").replace("…", "");
+    const choice = ps.confirmEx(this.win, title, S("resetAllConfirm"), flags,
+      S("btnResetShort"), S("dlgCancel"), S("resetAllBackup"), null, {});
+    if (choice === 1) {
+      return;
+    }
+    if (choice === 2 && !(await this.saveFullBackup())) {
+      return;
+    }
+    await this.resetSettings(this.resetAllKeys());
+    this.notice = S("resetAllDone");
+    this.render();
   }
 
   /** Footer of a function page: resets all its settings after a question. */
@@ -4039,6 +4072,7 @@ BetterAnnotations.PaneController = class {
       await Zotero.File.putContentsAsync(path, JSON.stringify(data));
       this.notice = this.S("fullBackupDone");
       this.render();
+      return true;
     }
     catch (e) {
       SB.logError(e);
