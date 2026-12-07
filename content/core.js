@@ -89,7 +89,9 @@ var BetterAnnotations = {
     hideProfileTags: { def: true, type: "bool" },
     profileTagColor: { def: true, type: "bool" },
     // Appearance → Annotations: the reader's sidebar (phase 4, decisions E8 and E10: global)
-    // Lines of the text and of the comment of an annotation that is not selected (Zotero: 3 each; separate since beta.4)
+    // Lines of the text and of the comment of an annotation that is not selected (Zotero: 3 each; separate since beta.4).
+    // Only with “Custom” (sidebarLinesCustom, off by default): otherwise Zotero's own 3 lines apply
+    sidebarLinesCustom: { def: false, type: "bool" },
     sidebarLines: { def: 3, type: "int", min: 1, max: 5 },
     sidebarCommentLines: { def: 3, type: "int", min: 1, max: 5 },
     sidebarExpandSelected: { def: true, type: "bool" },
@@ -1231,6 +1233,10 @@ BetterAnnotations.Store = {
       delete s.sidebarFollowButton;
       if (s.sidebarCommentLines === undefined && s.sidebarLines !== undefined) {
         s.sidebarCommentLines = s.sidebarLines;
+      }
+      // A number of lines other than Zotero's 3 chosen in beta.3: keep it as “Custom”
+      if (s.sidebarLinesCustom === undefined && s.sidebarLines !== undefined && Number(s.sidebarLines) !== 3) {
+        s.sidebarLinesCustom = true;
       }
     }
     // Pages of 1.0.0-beta.3 (only the page shown last, no setting): the tab “Advanced”

@@ -366,7 +366,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
 
     this.annotationsBox = this.h("div");
     const annotations = this.card(S("secAnnotationsView"), S("infoAnnotationsCard"), S("cardAnnotationsView"), this.annotationsBox);
-    this.withReset(annotations, ["sidebarLines", "sidebarCommentLines", "sidebarExpandSelected", "sidebarOutlineSelected", "sidebarPreview", "sidebarHideComments", "sidebarHideTags",
+    this.withReset(annotations, ["sidebarLinesCustom", "sidebarLines", "sidebarCommentLines", "sidebarExpandSelected", "sidebarOutlineSelected", "sidebarPreview", "sidebarHideComments", "sidebarHideTags",
       "sidebarButtons", "scrollIfNeeded", "sidebarFollowButton", "hideProfileTags", "profileTagColor"]);
 
     panel.append(popup, menu, toolbar, section, annotations);
@@ -483,8 +483,16 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       return;
     }
     const sidebar = this.subsection([S("subSidebarList"), S("infoSidebarList")],
-      this.number("sidebarLines", "optSidebarLines", { info: S("optSidebarLinesHint") }),
-      this.number("sidebarCommentLines", "optSidebarCommentLines", { info: S("optSidebarLinesHint") }),
+      // Lines: Zotero's 3 or own numbers (beta.4: the steppers only with “Custom”, as Automatic / Custom of the statistics)
+      this.keyed(this.field(S("optSidebarLinesMode"), this.segments([
+        { value: "zotero", label: S("linesAsZotero") },
+        { value: "custom", label: S("linesCustom") },
+      ], this.SB.setting("sidebarLinesCustom") === true ? "custom" : "zotero", async (v) => {
+        await this.setKey("sidebarLinesCustom", v === "custom");
+        this.renderAnnotationsCard();
+      }, S("optSidebarLinesMode").replace(/:\s*$/, ""))), "sidebarLinesCustom"),
+      this.SB.setting("sidebarLinesCustom") === true ? this.number("sidebarLines", "optSidebarLines", { info: S("optSidebarLinesHint") }) : this.hint(S("hintLinesAsZotero")),
+      this.SB.setting("sidebarLinesCustom") === true ? this.number("sidebarCommentLines", "optSidebarCommentLines", { info: S("optSidebarLinesHint") }) : null,
       this.h("div", { class: "bac-checks" },
         this.check("sidebarExpandSelected", "optSidebarExpandSelected"),
         this.check("sidebarOutlineSelected", "optSidebarOutlineSelected"),

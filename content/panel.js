@@ -615,8 +615,10 @@ BetterAnnotations.Panel = {
     pane = doc.createXULElement("vbox");
     pane.className = "bac-context-pane";
     pane.setAttribute("flex", "1");
-    // Not taller than the deck (beta.4): without this the area grew with its list and Zotero cut it off at the bottom
-    pane.setAttribute("style", "min-height:0;min-width:0;overflow:hidden;");
+    // Placed like Zotero's own panes in this deck (scss/components/_contextPane.scss: the item deck and the notes
+    // deck are absolute with the full height and width). Without that the area grew with its list and the
+    // context pane cut it off at the bottom, so nothing could scroll (beta.3, beta.4-test.1).
+    pane.setAttribute("style", "position:absolute;height:100%;width:100%;min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;");
     pane.setAttribute("role", "tabpanel");
     pane.setAttribute("aria-label", this.SB.S("pluginName"));
     const root = doc.createElementNS(HTML, "div");

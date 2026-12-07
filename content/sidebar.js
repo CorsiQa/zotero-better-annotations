@@ -161,10 +161,13 @@ BetterAnnotations.Sidebar = {
     const lines = clampOf("sidebarLines");
     const commentLines = clampOf("sidebarCommentLines");
     const UI = SB.Design.UI;
-    let css = `
+    // Own numbers of lines only with “Custom”; otherwise Zotero's 3 lines stay untouched
+    const custom = SB.setting("sidebarLinesCustom") === true;
+    let css = custom ? `
 /* Lines of the text and of the comment of an annotation that is not expanded (Zotero: 3 each) */
 #annotationsView .annotation .preview > .text .expandable-editor:not(.expanded) .content { -webkit-line-clamp: ${lines}; }
-#annotationsView .annotation .preview > .comment .expandable-editor:not(.expanded) .content { -webkit-line-clamp: ${commentLines}; }
+#annotationsView .annotation .preview > .comment .expandable-editor:not(.expanded) .content { -webkit-line-clamp: ${commentLines}; }` : "";
+    css += `
 /* Buttons before Zotero's search: Zotero's own .toolbar-button (size, colors, hover, pressed, focus ring);
    no gap, as between the view buttons on the left, and none before the search (it has its own padding) */
 .sidebar-toolbar .bac-side-tools { display: flex; margin-inline-start: auto; }
@@ -182,14 +185,18 @@ BetterAnnotations.Sidebar = {
 .selector[data-bac-folded] { display: none !important; }
 #sidebarContainer .sidebar-toolbar > .bac-side-tools + .end { margin-left: 0; margin-right: 0; }
 /* Preview of a whole annotation (dwell on an annotation in the sidebar) */
-.bac-preview { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; width: max-content; max-width: 360px;
+.bac-preview { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; width: max-content; max-width: min(440px, calc(100vw - 16px));
   padding: 6px 10px 8px; border-radius: 6px; font: calc(12px * var(--bac-fs, 1))/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
   background-color: Canvas; background-image: linear-gradient(var(--material-menu, Canvas), var(--material-menu, Canvas));
   color: var(--fill-primary, CanvasText); border: var(--material-border-quarternary, 1px solid rgba(127,127,127,.35)); box-shadow: ${UI.tip}; }
-.bac-preview-head { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 4px; }
-.bac-preview-dot { flex: none; width: 10px; height: 10px; border-radius: 3.5px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
-.bac-preview-path { min-width: 0; font-weight: 400; overflow-wrap: anywhere; }
-.bac-preview-page { margin-inline-start: auto; font-weight: 400; color: var(--fill-secondary, GrayText); }
+/* Head (beta.4): square, label with path, page. The path wraps only between levels, the page never wraps */
+.bac-preview-head { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 4px; }
+.bac-preview-dot { flex: none; width: 10px; height: 10px; margin-top: calc((1.4em - 10px) / 2); border-radius: 3.5px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
+.bac-preview-title { flex: 1 1 auto; min-width: 0; }
+.bac-preview-name, .bac-preview-seg { white-space: nowrap; }
+.bac-preview-name { font-weight: 600; }
+.bac-preview-long { white-space: normal; overflow-wrap: anywhere; }
+.bac-preview-page { flex: none; margin-inline-start: auto; padding-inline-start: 8px; white-space: nowrap; color: var(--fill-secondary, GrayText); }
 /* Text, comment and tags flush with the text of the head (10 px square + 6 px); the color bar starts below the
    middle of the square and runs down along the text (test.9, 3.1) */
 .bac-preview-text { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 14; overflow: hidden;
@@ -213,10 +220,17 @@ BetterAnnotations.Sidebar = {
 `;
     }
     if (SB.setting("sidebarExpandSelected") !== false) {
-      css += `/* The selected annotation shows its whole text */
-#annotationsView .annotation.selected .expandable-editor .content { display: block; -webkit-line-clamp: unset; -webkit-box-orient: unset; }
+      // Stronger than the own numbers of lines above (beta.4): those rules are more specific, and a clamp on a block
+      // left a gap of the hidden lines in the selected annotation
+      css += `/* The selected annotation shows its whole text and comment */
+#annotationsView .annotation.selected .preview > .text .expandable-editor .content,
+#annotationsView .annotation.selected .preview > .comment .expandable-editor .content,
+#annotationsView .annotation.selected .expandable-editor .content { display: block !important; -webkit-line-clamp: unset !important; -webkit-box-orient: unset !important; max-height: none !important; }
 `;
     }
+    // A text or comment that Zotero opens (editing, a comment of the selected annotation) is never clamped by the plugin
+    css += `#annotationsView .annotation .expandable-editor.expanded .content { -webkit-line-clamp: unset !important; }
+`;
     if (SB.setting("sidebarHideComments") === true) {
       css += "#annotationsView .annotation:not(.selected) .preview > .comment { display: none; }\n";
     }
@@ -639,17 +653,26 @@ BetterAnnotations.Sidebar = {
     const dot = doc.createElement("span");
     dot.className = "bac-preview-dot";
     dot.style.background = color || "transparent";
-    const name = doc.createElement("span");
-    name.textContent = color ? SB.listName(color, profile) : "";
-    head.append(dot, name);
-    // Subcategory after the label: “Method › Interview › Guide” (its tag is not repeated below)
+    // Label and path in one block that wraps only between levels (beta.4): “Method › Interview › Guide”,
+    // each “› level” kept together; a very long name may still break inside
+    const title = doc.createElement("span");
+    title.className = "bac-preview-title";
+    const unit = (text, cls) => {
+      const el = doc.createElement("span");
+      el.className = cls + (text.length > 32 ? " bac-preview-long" : "");
+      el.textContent = text;
+      return el;
+    };
+    const name = unit(color ? SB.listName(color, profile) : "", "bac-preview-name");
+    title.append(name);
+    // Subcategory after the label (its tag is not repeated below)
     const sub = SB.Subs.ofAnnotation(reader, a);
     if (sub) {
-      const path = doc.createElement("span");
-      path.className = "bac-preview-path";
-      path.textContent = "\u203a " + SB.Subs.pathText(sub.node);
-      head.append(path);
+      for (const part of sub.node.path) {
+        title.append(" ", unit("\u203a " + part, "bac-preview-seg"));
+      }
     }
+    head.append(dot, title);
     if (a.pageLabel) {
       const page = doc.createElement("span");
       page.className = "bac-preview-page";

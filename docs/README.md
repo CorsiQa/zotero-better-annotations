@@ -85,7 +85,7 @@ The header of the section also has two buttons: **Open in Separate Window** and 
 
 Better Annotations adjusts the list of annotations on the left of the reader. The options are under **Appearance → Annotations**.
 
-- **Lines**: 1 to 5 lines of text and, separately, 1 to 5 lines of comment per annotation (Zotero shows 3 each). The selected annotation shows its whole text.
+- **Lines**: Zotero shows 3 lines of text and 3 lines of comment. With **Custom**, you set 1 to 5 lines for the text and, separately, for the comment. The selected annotation shows its whole text.
 - **Frame**: the selected annotation is marked by a frame in the accent color, without Zotero's blue background.
 - **Preview**: when the pointer rests on an annotation and something of it is cut off or hidden, a preview shows the whole annotation. Comment and tags appear below a line with their icons; the label is not repeated as a tag. The wait is set under **General → Timing and Animations** (advanced setting, 250 ms by default).
 - **Hide comments and tags**: two buttons next to Zotero's search hide them in the list. The selected annotation still shows them; its context menu offers **Add Comment** and **Add Tags…**.
@@ -210,7 +210,7 @@ Only the profile tag puts an annotation into a profile. Annotations without a ta
 | Context Menu | Number of colors shown directly before the **More Colors** submenu (default 8). The submenu is arranged in columns of up to 8 entries, so it does not grow out of the window. |
 | Reader toolbar | **Show the profile and the annotations in the reader toolbar**: the button with the statistics. Options: warning about colors used by several profiles (with a profile per document), descriptions in the statistics. **Place Zotero's tools above the middle of the document** (on by default) keeps them in place however wide the button is. Advanced: **Size of the statistics**, automatic or width and height in px; dragging the left, right or bottom edge of the statistics sets the same values. |
 | Section in the Item Pane | Switch for the section. **Button in the sidebar**: with Zotero's sections or in an area of its own. **Spacing** (Small, Normal) and **Text size** (Small, Normal, Large) of the list in the section, its own area and the separate window. Warning about shared colors (with a profile per document); descriptions in the section and in the separate window. |
-| Annotations | **Reader Sidebar**: lines of text and of the comment, whole text of the selected annotation, frame instead of background, preview, hide comments, hide tags, buttons next to the search. **Scrolling**: scroll only when needed, button “List follows the document”. **Profile Tags** (with a profile per document): show the profile in the head of each annotation instead of the profile tag; color profile tags in Zotero. |
+| Annotations | **Reader Sidebar**: lines of text and of the comment (as in Zotero or custom), whole text of the selected annotation, frame instead of background, preview, hide comments, hide tags, buttons next to the search. **Scrolling**: scroll only when needed, button “List follows the document”. **Profile Tags** (with a profile per document): show the profile in the head of each annotation instead of the profile tag; color profile tags in Zotero. |
 
 Whether a color creates a highlight or an underline is decided by Zotero's own toggle below the colors in the popup. Zotero remembers the last choice.
 
