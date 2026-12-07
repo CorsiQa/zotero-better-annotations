@@ -13,7 +13,7 @@
  * What it contains (design system “Better for Zotero”, settings-ui.md):
  *  - css(): the frame of the settings page: header, tabs, notices, cards,
  *    rows, block “Advanced”, ↺, controls (fields, segments, stepper, slider,
- *    switch, “i”, close and icon buttons), “More plugins”.
+ *    switch, “i”, close and icon buttons), “Related plugins”.
  *  - menuCSS(), menuIcon(): Zotero's context menu for the plugins' own menus
  *    (values of Zotero 10 on Windows 11, measured 24.11.2026).
  *  - fontScale(): factor for the font sizes (1.1.0).
@@ -32,7 +32,7 @@
 /* global DESIGN_SHARED */
 
 FamilyHost.Kit = {
-  VERSION: "1.6.0",
+  VERSION: "1.7.0",
 
   /**
    * Developer of all plugins of the family. The card “Credits” of every
@@ -550,9 +550,9 @@ ${R} .${p}-row-btn:focus-visible { outline: 2px solid var(--${p}-accent); outlin
 ${R} .${p}-row-btn:disabled { opacity: .3; }
 
 
-/* ---- About: “More plugins” ------------------------------------------------------- */
+/* ---- About: “Related plugins” ---------------------------------------------------- */
 /* One tile per plugin of the family: logo, name, one line, three points and a button; a plugin that is not published
-   yet is grayed out (design system “Better for Zotero”, “More plugins”) */
+   yet is grayed out (design system “Better for Zotero”, “Related plugins”) */
 ${R} .${p}-fam { display: flex; flex-direction: column; gap: 8px; padding-block: 10px; }
 ${R} .${p}-fam-item { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 4px 14px;
   padding: 10px 12px; border-radius: 6px; border: 1px solid var(--${p}-line); background: var(--${p}-head); }

@@ -48,19 +48,38 @@ BetterAnnotations.Sidebar = {
         const doc = reader._iframeWindow && reader._iframeWindow.document;
         if (doc && doc.body) {
           this.prepare(reader, doc);
+          // Also here (only writes when the style differs): a change that reached no reader shows within a second
+          this.updateStyle(doc);
         }
         this.patchNavigate(reader);
       });
     }
   },
 
-  /** A setting changed: style and buttons of all readers. */
+  /**
+   * A setting changed: style and buttons of all readers, at once.
+   * Fixed in beta.4: the documents of closed reader tabs are “dead objects”
+   * that throw on every access; the old test threw outside the try, so after
+   * one closed tab no reader got the new style until a document was opened
+   * again. Dead documents are now dropped first, and the open readers are
+   * asked anew, so that none is missed.
+   */
   refresh() {
     for (const doc of [...this._docs]) {
-      if (!doc.defaultView || !doc.documentElement || !doc.documentElement.isConnected) {
+      if (!this.SB.alive(doc)) {
         this._docs.delete(doc);
-        continue;
       }
+    }
+    for (const reader of this.SB.Profiles.openReaders()) {
+      this._safe(() => {
+        const doc = reader._iframeWindow && reader._iframeWindow.document;
+        if (doc && doc.body) {
+          this.prepare(reader, doc);
+          this.updateStyle(doc);
+        }
+      });
+    }
+    for (const doc of [...this._docs]) {
       this._safe(() => {
         this.updateStyle(doc);
         this.updateButtons(doc);
@@ -71,6 +90,9 @@ BetterAnnotations.Sidebar = {
   shutdown() {
     this.hidePreview();
     for (const doc of this._docs) {
+      if (!this.SB.alive(doc)) {
+        continue;
+      }
       this._safe(() => {
         const rec = doc._bacSidebar;
         if (rec) {
@@ -135,11 +157,14 @@ BetterAnnotations.Sidebar = {
 
   updateStyle(doc) {
     const SB = this.SB;
-    const lines = Math.max(1, Math.min(5, parseInt(SB.setting("sidebarLines"), 10) || 3));
+    const clampOf = key => Math.max(1, Math.min(5, parseInt(SB.setting(key), 10) || 3));
+    const lines = clampOf("sidebarLines");
+    const commentLines = clampOf("sidebarCommentLines");
     const UI = SB.Design.UI;
     let css = `
-/* Lines of text and comment of an annotation that is not expanded (Zotero: 3) */
-#annotationsView .annotation .expandable-editor:not(.expanded) .content { -webkit-line-clamp: ${lines}; }
+/* Lines of the text and of the comment of an annotation that is not expanded (Zotero: 3 each) */
+#annotationsView .annotation .preview > .text .expandable-editor:not(.expanded) .content { -webkit-line-clamp: ${lines}; }
+#annotationsView .annotation .preview > .comment .expandable-editor:not(.expanded) .content { -webkit-line-clamp: ${commentLines}; }
 /* Buttons before Zotero's search: Zotero's own .toolbar-button (size, colors, hover, pressed, focus ring);
    no gap, as between the view buttons on the left, and none before the search (it has its own padding) */
 .sidebar-toolbar .bac-side-tools { display: flex; margin-inline-start: auto; }
@@ -240,7 +265,10 @@ BetterAnnotations.Sidebar = {
         btn.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          SB.Store.setSetting(key, SB.setting(key) !== true).catch(err => SB.logError(err));
+          const done = SB.Store.setSetting(key, SB.setting(key) !== true).catch(err => SB.logError(err));
+          // The value is in memory at once; the file is written afterwards. Show the change now, not after saving.
+          this.refresh();
+          done.then(() => this.refresh());
         });
         return btn;
       };
@@ -707,9 +735,12 @@ BetterAnnotations.Sidebar = {
       p.el.removeEventListener("mouseleave", p.leave);
     }
     catch (e) {}
-    if (p.tip) {
-      p.tip.remove();
+    try {
+      if (p.tip) {
+        p.tip.remove();
+      }
     }
+    catch (e) {}
   },
 
   // -------------------------------------------------------------------

@@ -38,11 +38,11 @@ BetterAnnotations.FAMILY = Object.freeze({
       "key": "tabs",
       "name": "Better Tabs",
       "id": "better-tabs@corsiqa.github.io",
-      "url": null,
+      "url": "https://github.com/CorsiQa/zotero-better-tabs",
       "logo": "content/icons/family/tabs.svg",
       "tagline": {
-        "en": "Groups, pinned tabs and a better tab bar for Zotero.",
-        "de": "Gruppen, angepinnte Tabs und eine bessere Tableiste für Zotero."
+        "en": "Tab groups, pinned tabs, previews and a searchable tab overview for Zotero.",
+        "de": "Tab-Gruppen, angepinnte Tabs, Vorschauen und eine durchsuchbare Tab-Übersicht für Zotero."
       },
       "features": {
         "en": [

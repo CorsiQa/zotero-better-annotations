@@ -1,7 +1,7 @@
 /* Better Annotations – styles of the settings page that only this plugin has
  *
  * The frame of the page (header, tabs, cards, rows, controls, “Advanced”,
- * ↺, swatches, “More plugins”) and the menus come from the family UI kit
+ * ↺, swatches, “Related plugins”) and the menus come from the family UI kit
  * (content/family-ui.js, CorsiQa/better-for-zotero). Injected by
  * PaneController.injectStyle() after the kit's styles. Colors use Zotero's
  * theme variables; the only color values written here are those of the

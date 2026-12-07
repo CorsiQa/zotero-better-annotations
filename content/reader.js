@@ -41,12 +41,13 @@ BetterAnnotations.Reader = {
       renderSidebarAnnotationHeader: e => this._safe(() => this.onSidebarHeader(e)),
       renderToolbar: e => this._safe(() => this.onToolbar(e)),
     };
-    this._unlisten = this.SB.Store.onChange(() => this._safe(() => {
-      this.refreshAccent();
-      this.SB.Sidebar.refresh();
-      this.refreshToolbars();
-      this.refreshTagMarks();
-    }));
+    // Each part on its own: an error in one must not keep the others from updating (beta.4)
+    this._unlisten = this.SB.Store.onChange(() => {
+      this._safe(() => this.refreshAccent());
+      this._safe(() => this.SB.Sidebar.refresh());
+      this._safe(() => this.refreshToolbars());
+      this._safe(() => this.refreshTagMarks());
+    });
     this.startScan();
     // Zotero's font size (View → Font Size): factor of the plugin's text in the reader and the item pane
     try {
@@ -2278,7 +2279,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
   /** Update the number of annotations next to the statistics icon. */
   refreshCounts() {
     for (const rec of [...this._toolbars]) {
-      if (!rec.wrap.isConnected) {
+      if (!this.SB.alive(rec.wrap)) {
         this._toolbars.delete(rec);
         continue;
       }
@@ -2360,7 +2361,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
         return;
       }
       const obs = new RO(() => {
-        if (!rec.wrap.isConnected) {
+        if (!this.SB.alive(rec.wrap)) {
           obs.disconnect();
           return;
         }
@@ -2415,7 +2416,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 
   refreshToolbars() {
     for (const rec of [...this._toolbars]) {
-      if (!rec.wrap.isConnected) {
+      if (!this.SB.alive(rec.wrap)) {
         this._toolbars.delete(rec);
         continue;
       }
@@ -2433,9 +2434,12 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
           rec.cleanup();
         }
         catch (e) {}
-        rec.panel.remove();
+        try {
+          rec.panel.remove();
+        }
+        catch (e) {}
       }
-      else if (rec.panel.isConnected) {
+      else if (this.SB.alive(rec.panel)) {
         keep.push(rec);
       }
     }

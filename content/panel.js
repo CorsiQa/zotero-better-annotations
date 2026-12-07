@@ -615,11 +615,14 @@ BetterAnnotations.Panel = {
     pane = doc.createXULElement("vbox");
     pane.className = "bac-context-pane";
     pane.setAttribute("flex", "1");
+    // Not taller than the deck (beta.4): without this the area grew with its list and Zotero cut it off at the bottom
+    pane.setAttribute("style", "min-height:0;min-width:0;overflow:hidden;");
     pane.setAttribute("role", "tabpanel");
     pane.setAttribute("aria-label", this.SB.S("pluginName"));
     const root = doc.createElementNS(HTML, "div");
     root.className = "bac-context-pane-root";
-    root.setAttribute("style", "flex:1;min-width:0;min-height:0;overflow:auto;padding:8px 8px 12px;box-sizing:border-box;");
+    // The bar stays at the top, only the list below it scrolls (.bac-p-scroll, see PanelView._build)
+    root.setAttribute("style", "flex:1;min-width:0;min-height:0;height:100%;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;");
     pane.append(root);
     deck.append(pane);
     const view = new BetterAnnotations.PanelView(root, "pane");
@@ -1855,8 +1858,23 @@ BetterAnnotations.PanelView = class {
     if (target && target.mode === "library" && target.attachmentIDs.length > 1) {
       parts.push(this.h("div", { class: "bac-p-hint", text: S("panelLibraryHint", { n: target.attachmentIDs.length }) }));
     }
-    this.root.replaceChildren(...parts);
+    // Separate window and own area: the bar stands fixed above a box that scrolls
+    // (beta.4: the scroll bar runs beside the list only, not beside the bar)
+    if (this.kind === "popout" || this.kind === "pane") {
+      const at = parts.indexOf(bar);
+      const scroll = this.h("div", { class: "bac-p-scroll" }, ...parts.slice(at + 1));
+      const keepTop = this.scrollBox ? this.scrollBox.scrollTop : 0;
+      parts.splice(at + 1, parts.length, scroll);
+      this.scrollBox = scroll;
+      this.root.replaceChildren(...parts);
+      scroll.scrollTop = keepTop;
+    }
+    else {
+      this.root.replaceChildren(...parts);
+    }
     this.root.classList.add("bac-p-root", "bac-p-" + this.kind);
+    // Spacing and text size of the list (Appearance → Section in the Item Pane)
+    this.root.setAttribute("data-bac-spacing", SB.setting("panelSpacing") === "small" ? "small" : "normal");
     // With subcategories on, every row keeps a column for the triangles on the left
     this.root.classList.toggle("bac-p-twisties", SB.Subs.enabled());
     this.bleed();
@@ -2193,7 +2211,9 @@ BetterAnnotations.PanelView = class {
   bleed() {
     try {
       const root = this.root;
-      const r = root.getBoundingClientRect();
+      // Separate window and own area: the rows stand in the box that scrolls; the lines reach its edges
+      const box = (this.kind === "popout" || this.kind === "pane") && this.scrollBox && this.scrollBox.isConnected ? this.scrollBox : root;
+      const r = box.getBoundingClientRect();
       if (!r.width) {
         // Not laid out yet (section closed or just added): try again a few frames later
         if ((this._bleedTries = (this._bleedTries || 0) + 1) <= 10) {
@@ -2202,25 +2222,24 @@ BetterAnnotations.PanelView = class {
         return;
       }
       this._bleedTries = 0;
-      const cs = root.ownerDocument.defaultView.getComputedStyle(root);
-      const left = r.left + parseFloat(cs.paddingLeft || 0) + parseFloat(cs.borderLeftWidth || 0);
-      const right = r.right - parseFloat(cs.paddingRight || 0) - parseFloat(cs.borderRightWidth || 0);
+      const win = root.ownerDocument.defaultView;
+      const cs = win.getComputedStyle(box);
+      const left = r.left + box.clientLeft + parseFloat(cs.paddingLeft || 0);
+      const right = r.left + box.clientLeft + (box.clientWidth || r.width) - parseFloat(cs.paddingRight || 0);
       // Zotero pads the scrolling item pane (.zotero-view-item, 8 px), not
-      // the section; the window pads our own root. Measured inside the
-      // border and without the scrollbar (clientLeft, clientWidth).
-      const pane = root.closest(".zotero-view-item") || root;
+      // the section; the window and the own area pad the scrolling box.
+      // Measured inside the border and without the scrollbar (clientLeft, clientWidth).
+      const pane = root.closest(".zotero-view-item") || box;
       const p = pane.getBoundingClientRect();
       const paneLeft = p.left + pane.clientLeft;
       const paneRight = paneLeft + (pane.clientWidth || p.width);
       const clamp = v => Math.max(0, Math.min(32, Math.round(v)));
       root.style.setProperty("--bac-bleed-l", clamp(left - paneLeft) + "px");
       root.style.setProperty("--bac-bleed-r", clamp(paneRight - right) + "px");
-      if (this.kind === "popout" || this.kind === "pane") {
-        // The bar with the buttons stays at the top while the list scrolls:
-        // it covers the padding above it and needs the color of what is behind
-        root.style.setProperty("--bac-pad-top", Math.round(parseFloat(cs.paddingTop || 0)) + "px");
-        const win = root.ownerDocument.defaultView;
-        let bg = "Canvas";
+      if (this.kind === "section") {
+        // The bar sticks at the top of the item pane while the list scrolls below it:
+        // it needs the color of what is behind it
+        let bg = "";
         for (let el = root; el && el.nodeType === 1; el = el.parentElement) {
           const c = win.getComputedStyle(el).backgroundColor;
           if (c && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c)) {
@@ -2228,7 +2247,9 @@ BetterAnnotations.PanelView = class {
             break;
           }
         }
-        root.style.setProperty("--bac-p-bg", bg);
+        if (bg) {
+          root.style.setProperty("--bac-p-bg", bg);
+        }
         // Light and dark mode change that color: measure again (test.13)
         root.__bacBleed = () => this.bleed();
         if (!root.__bacScheme) {
@@ -2369,10 +2390,18 @@ BetterAnnotations.PanelView = class {
     // Accent color and swatch line: values of the design system (content/design-tokens.js)
     const UI = this.SB.Design.UI;
     // Font sizes follow the font of the pane (A32): Zotero's font size scales the item pane
-    const fs = this.SB.Kit.fontScale(this.root.parentElement || this.root);
+    const base = this.SB.Kit.fontScale(this.root.parentElement || this.root);
+    // Text size of the list (beta.4, design system “Density and text size of lists”): 12, 13 or 15 px at Zotero's default size
+    const size = this.SB.setting("panelTextSize");
+    const k = size === "small" ? 12 / 13 : size === "large" ? 15 / 13 : 1;
+    const fs = Math.round(base * k * 1000) / 1000;
     st.textContent = `${this.SB.COUNT_CSS}
 ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-root { --bac-fs: ${fs}; }
+${k === 1 ? "" : "/* After “font: inherit” below: twice the class */ .bac-p-root.bac-p-root { font-size: calc(13px * var(--bac-fs)); }"}
+/* Spacing of the rows: Normal 3 px above and below the text, Small none (row 20 instead of 26 px at the default size) */
+.bac-p-root { --bac-p-pad: 3px; --bac-p-gap: 1px; }
+.bac-p-root[data-bac-spacing="small"] { --bac-p-pad: 0px; --bac-p-gap: 0px; }
 .bac-p-root { font: inherit; color: var(--fill-primary, CanvasText); }
 /* The section takes the width Zotero gives it and adds nothing to the least
    width of the pane: otherwise a long profile name keeps the pane from getting
@@ -2380,10 +2409,17 @@ ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-root { contain: inline-size; min-width: 0; }
 /* Bar with profile and buttons, a line below it (as in the statistics) */
 .bac-p-bar { display: flex; align-items: center; gap: 2px; margin: 0 0 6px; padding-bottom: 5px; }
-/* Separate window and own area: the bar stays at the top, only the list scrolls below it */
-.bac-p-popout > .bac-p-bar, .bac-p-pane > .bac-p-bar { position: sticky; top: 0; z-index: 3;
-  margin-top: calc(-1 * var(--bac-pad-top, 0px)); padding-top: var(--bac-pad-top, 0px); background: var(--bac-p-bg, Canvas);
-  box-shadow: calc(-1 * var(--bac-bleed-l, 0px)) 0 0 var(--bac-p-bg, Canvas), var(--bac-bleed-r, 0px) 0 0 var(--bac-p-bg, Canvas); }
+/* Separate window and own area (beta.4): the bar stands fixed, only the box below it scrolls,
+   with its scroll bar beside the list */
+.bac-p-popout, .bac-p-pane { display: flex; flex-direction: column; overflow: hidden; }
+.bac-p-popout > .bac-p-bar, .bac-p-pane > .bac-p-bar { flex: none; margin: 0; padding: 8px 8px 5px; }
+.bac-p-popout > .bac-p-bar::after, .bac-p-pane > .bac-p-bar::after { left: 0; right: 0; }
+.bac-p-popout > .bac-p-nodoc, .bac-p-pane > .bac-p-nodoc { flex: none; margin: 8px 8px 0; }
+.bac-p-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px 8px 12px; box-sizing: border-box; }
+/* Section in Zotero's item pane, which scrolls as a whole: the bar sticks to the top while the section is in view */
+.bac-p-section > .bac-p-bar { position: sticky; top: 0; z-index: 3; background: var(--bac-p-bg, var(--material-sidepane, Canvas));
+  box-shadow: calc(-1 * var(--bac-bleed-l, 0px)) 0 0 var(--bac-p-bg, var(--material-sidepane, Canvas)),
+    var(--bac-bleed-r, 0px) 0 0 var(--bac-p-bg, var(--material-sidepane, Canvas)); }
 .bac-p-bar > .bac-p-icon { flex: none; }
 .bac-p-bar { min-width: 0; }
 /* The name is shortened with “…” down to about 3 em; the buttons always stay */
@@ -2401,10 +2437,10 @@ ${this.SB.accentCSS(".bac-p-root")}
   outline: var(--width-focus-border, 2px) solid ${UI.accent}; outline-offset: -1px; }
 .bac-p-fallback { display: flex; flex-direction: column; margin: 0 0 6px; padding: 4px 0; border: 1px solid var(--fill-quinary, #ccc); border-radius: 6px; }
 .bac-p-fallback button { appearance: none; border: 0; background: none; text-align: start; padding: 3px 10px; font: inherit; color: inherit; }
-.bac-p-list { display: flex; flex-direction: column; gap: 1px; }
+.bac-p-list { display: flex; flex-direction: column; gap: var(--bac-p-gap, 1px); }
 .bac-p-item { position: relative; }
 .bac-p-row { appearance: none; display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 8px; align-items: center;
-  width: 100%; box-sizing: border-box; margin: 0; padding: 3px 6px; border: 1px solid transparent; border-radius: 5px;
+  width: 100%; box-sizing: border-box; margin: 0; padding: var(--bac-p-pad, 3px) 6px; border: 1px solid transparent; border-radius: 5px;
   background: transparent; color: inherit; font: inherit; text-align: start; }
 .bac-p-click:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
 .bac-p-click { cursor: default; user-select: none; -moz-user-select: none; }
@@ -2415,9 +2451,9 @@ ${this.SB.accentCSS(".bac-p-root")}
    Without subcategories no triangles. */
 .bac-p-root { --bac-p-lh: calc(18px * var(--bac-fs, 1)); }
 .bac-p-row { line-height: var(--bac-p-lh); }
-.bac-p-tree { display: flex; flex-direction: column; gap: 1px; }
+.bac-p-tree { display: flex; flex-direction: column; gap: var(--bac-p-gap, 1px); }
 .bac-p-twisties .bac-p-row { padding-inline-start: 22px; }
-.bac-p-twisty { appearance: none; position: absolute; z-index: 1; top: calc(4px + (var(--bac-p-lh) - 16px) / 2); inset-inline-start: 3px;
+.bac-p-twisty { appearance: none; position: absolute; z-index: 1; top: calc(var(--bac-p-pad, 3px) + 1px + (var(--bac-p-lh) - 16px) / 2); inset-inline-start: 3px;
   display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin: 0; padding: 0; border: 0;
   border-radius: 4px; background: transparent; color: var(--fill-secondary, GrayText); }
 .bac-p-twisty:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
@@ -2445,7 +2481,7 @@ ${this.SB.accentCSS(".bac-p-root")}
 .bac-p-zero { opacity: .55; }
 /* The pencil sits where the number is and covers it on hover or keyboard focus */
 .bac-p-edit-btn { appearance: none; position: absolute; top: 1px; right: 1px; display: inline-flex; align-items: center; justify-content: center;
-  width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent;
+  width: 24px; height: calc(var(--bac-p-lh) + 2 * var(--bac-p-pad, 3px)); margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent;
   color: var(--fill-secondary, GrayText); opacity: 0; }
 /* Only on hover or keyboard focus: a click on the row keeps the focus there,
    and the pencil must not stay after the pointer has left */
@@ -2468,7 +2504,7 @@ textarea.bac-p-desc-field::placeholder { color: var(--fill-secondary, GrayText);
 .bac-p-total + .bac-p-hint { margin-top: 2px; }
 /* Heading per profile: the size of the rows, bold and muted. As high as a row (3 px + 1 px border above and below
    the line), so that the hover surface of a heading that folds has the same room above and below the text (test.13) */
-.bac-p-group { display: flex; align-items: center; min-width: 0; margin: 4px 0 0; padding: 4px 7px; line-height: var(--bac-p-lh);
+.bac-p-group { display: flex; align-items: center; min-width: 0; margin: 4px 0 0; padding: calc(var(--bac-p-pad, 3px) + 1px) 7px; line-height: var(--bac-p-lh);
   font-weight: 600; color: var(--fill-secondary, GrayText); }
 .bac-p-group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bac-p-group:first-of-type { margin-top: 0; }

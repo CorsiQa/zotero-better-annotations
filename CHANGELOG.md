@@ -7,6 +7,18 @@ The project uses [Semantic Versioning](https://semver.org/).
 
 Changes for the next release are collected here. The section is renamed to the version number when the release is published.
 
+### New
+- **Spacing and text size** of the list in the section, its own area and the separate window (Appearance → Section in the Item Pane): Spacing Small or Normal, Text size Small, Normal or Large
+
+### Changed
+- **Reader sidebar:** the number of lines is set separately for the text and for the comment (1 to 5 each). The button “List follows the document” shows by default next to “Hide comments” and “Hide tags”; following starts when you press it
+- **Own area and separate window:** the bar with the buttons stands fixed and only the list below it scrolls, with its scroll bar beside the list. In the section among Zotero's sections the bar stays at the top while you scroll through the section
+- **About:** the card “More Plugins” is called “Related Plugins” and links Better Tabs, which is now published. The card “Credits” (German now also “Credits”) names the projects the plugin builds on first and the developer second
+
+### Fixed
+- **Reader sidebar:** after a reader tab had been closed, “Hide comments”, “Hide tags”, the number of lines and the other options of Appearance → Annotations only took effect in documents opened afterwards. They now apply at once in every open document, and the buttons act on the first click. The preview of a whole annotation appears again where comments or tags are hidden
+- **Own area:** with more labels than fit on the screen, the list was cut off at the bottom and could not be scrolled
+
 ## 1.0.0-beta.3 – 2026-12-07
 
 The main additions are subcategories, which turn labels into a code system with three levels, settings on five pages with advanced settings and reset, an own pane next to the reader and more control over the reader's annotation sidebar.

@@ -85,11 +85,11 @@ Der Kopf des Abschnitts hat außerdem zwei Buttons: **In eigenem Fenster öffnen
 
 Better Annotations passt die Liste der Annotationen links im Reader an. Die Optionen stehen unter **Darstellung → Annotationen**.
 
-- **Zeilen**: 1 bis 5 Zeilen Text und Kommentar je Annotation (Zotero zeigt 3). Die ausgewählte Annotation zeigt ihren vollständigen Text.
+- **Zeilen**: 1 bis 5 Zeilen Text und, davon getrennt, 1 bis 5 Zeilen Kommentar je Annotation (Zotero zeigt je 3). Die ausgewählte Annotation zeigt ihren vollständigen Text.
 - **Rahmen**: Die ausgewählte Annotation ist mit einem Rahmen in der Akzentfarbe markiert, ohne Zoteros blauen Hintergrund.
 - **Vorschau**: Verweilt der Mauszeiger auf einer Annotation, von der etwas abgeschnitten oder ausgeblendet ist, zeigt eine Vorschau die ganze Annotation. Kommentar und Tags stehen unter einer Linie mit ihren Symbolen; das Label erscheint nicht noch einmal als Tag. Die Wartezeit stellst du unter **Allgemein → Zeiten und Animationen** ein (erweiterte Einstellung, standardmäßig 250 ms).
 - **Kommentare und Tags ausblenden**: Zwei Buttons neben Zoteros Suche blenden sie in der Liste aus. Die ausgewählte Annotation zeigt sie weiter; ihr Kontextmenü bietet **Kommentar hinzufügen** und **Tags hinzufügen…**.
-- **Liste folgt dem Dokument**: Ein dritter Button lässt die Liste mit dem PDF mitscrollen. Die Annotation im oberen Drittel der Seite steht dann auf gleicher Höhe in der Liste. Solange der Mauszeiger über der Liste ist, pausiert das. Standardmäßig aus, nur bei PDF-Dateien.
+- **Liste folgt dem Dokument**: Ein dritter Button lässt die Liste mit dem PDF mitscrollen. Die Annotation im oberen Drittel der Seite steht dann auf gleicher Höhe in der Liste. Solange der Mauszeiger über der Liste ist, pausiert das. Der Button ist standardmäßig sichtbar, das Mitscrollen beginnt mit einem Klick darauf. Nur bei PDF-Dateien.
 - **Nur bei Bedarf scrollen**: Ein Klick auf eine Annotation lässt die Seite stehen, solange die Annotation sichtbar ist. Sonst scrollt die Seite nur in Leserichtung.
 - **Farben und Tags** unten in der Seitenleiste klappen zu einem Streifen mit Pfeil zu.
 - **Kopf einer Annotation**: Mit einem Profil je Dokument nennt er das Profil der Annotation statt den Profil-Tag zu zeigen. Mit Unterkategorien zeigt er den Pfad wie „Crowdfunding › Success“ statt des Tags.
@@ -209,8 +209,8 @@ Nur der Profil-Tag ordnet eine Annotation einem Profil zu. Annotationen ohne Tag
 | Auswahl-Popup | **Anpassen** an die Breite des Popups oder eine **Feste** Zahl von Farben je Reihe. Anpassen: Mindestanzahl Farben pro Reihe (Standard 8), nützlich mit Plugins, die dem Popup Inhalte hinzufügen, etwa Übersetzern. Fest: Elemente pro Reihe (Standard 9; der Button zum Anpassen zählt mit, bei 9 passen acht Farben und der Button in eine Reihe). **Button zum Anpassen im Auswahl-Popup anzeigen**. |
 | Kontextmenü | Zahl der Farben direkt im Menü vor dem Untermenü **Weitere Farben** (Standard 8). Das Untermenü ist in Spalten zu höchstens 8 Einträgen angeordnet, damit es nicht aus dem Fenster wächst. |
 | Werkzeugleiste des Readers | **Profil und Annotationen in der Werkzeugleiste des Readers anzeigen**: der Button mit der Statistik. Optionen: Warnung zu Farben, die mehrere Profile nutzen (mit einem Profil je Dokument), Beschreibungen in der Statistik. **Werkzeuge von Zotero über der Mitte des Dokuments anordnen** (standardmäßig an) hält sie an ihrem Platz, egal wie breit der Button ist. Erweitert: **Größe der Statistik**, automatisch oder Breite und Höhe in px. Ziehen am linken, rechten oder unteren Rand der Statistik setzt dieselben Werte. |
-| Abschnitt im Eintragsbereich | Schalter für den Abschnitt. **Button in der Seitenleiste**: bei den Abschnitten von Zotero oder in einem eigenen Bereich. Warnung zu gemeinsam genutzten Farben (mit einem Profil je Dokument), Beschreibungen im Abschnitt und im eigenen Fenster. |
-| Annotationen | **Seitenleiste des Readers**: Zeilen für Text und Kommentar, vollständiger Text der ausgewählten Annotation, Rahmen statt Hintergrund, Vorschau, Kommentare ausblenden, Tags ausblenden, Buttons neben der Suche. **Scrollen**: nur bei Bedarf scrollen, Button „Liste folgt dem Dokument“. **Profil-Tags** (mit einem Profil je Dokument): das Profil im Kopf der Annotation statt des Profil-Tags anzeigen, Profil-Tags in Zotero farbig markieren. |
+| Abschnitt im Eintragsbereich | Schalter für den Abschnitt. **Button in der Seitenleiste**: bei den Abschnitten von Zotero oder in einem eigenen Bereich. **Abstand** (Klein, Normal) und **Textgröße** (Klein, Normal, Groß) der Liste im Abschnitt, im eigenen Bereich und im eigenen Fenster. Warnung zu gemeinsam genutzten Farben (mit einem Profil je Dokument), Beschreibungen im Abschnitt und im eigenen Fenster. |
+| Annotationen | **Seitenleiste des Readers**: Zeilen für den Text und für den Kommentar (je 1 bis 5), vollständiger Text der ausgewählten Annotation, Rahmen statt Hintergrund, Vorschau, Kommentare ausblenden, Tags ausblenden, Buttons neben der Suche. **Scrollen**: nur bei Bedarf scrollen, Button „Liste folgt dem Dokument“. **Profil-Tags** (mit einem Profil je Dokument): das Profil im Kopf der Annotation statt des Profil-Tags anzeigen, Profil-Tags in Zotero farbig markieren. |
 
 Ob eine Farbe hervorhebt oder unterstreicht, entscheidet Zoteros eigener Umschalter unter den Farben im Popup. Zotero merkt sich die letzte Wahl.
 
@@ -295,7 +295,7 @@ Listet jede Änderung, die das Plugin an Annotationen vorgenommen hat (bis zu 50
 
 ## Einstellungen: Über
 
-Zeigt Version, Kompatibilität und Lizenz, die anderen Plugins der Familie „Better for Zotero“ (**Weitere Plugins**), Links zu dieser Dokumentation, den Versionshinweisen, **Problem melden**, **Funktion vorschlagen** (Formulare im Issue-Tracker auf GitHub) und dem Quellcode, die Danksagung und den Datenordner (**Ordner anzeigen**).
+Zeigt Version, Kompatibilität und Lizenz, die anderen Plugins der Familie „Better for Zotero“ (**Verwandte Plugins**), Links zu dieser Dokumentation, den Versionshinweisen, **Problem melden**, **Funktion vorschlagen** (Formulare im Issue-Tracker auf GitHub) und dem Quellcode, die Credits und den Datenordner (**Ordner anzeigen**).
 
 ## Updates
 

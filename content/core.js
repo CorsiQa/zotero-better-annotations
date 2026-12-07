@@ -4,7 +4,7 @@
  * themselves to the object `BetterAnnotations`.
  */
 
-/* global Zotero, ChromeUtils */
+/* global Zotero, ChromeUtils, Components */
 
 var BetterAnnotations = {
   id: null,
@@ -78,6 +78,9 @@ var BetterAnnotations = {
     descriptionsEnabled: { def: false, type: "bool" },
     sectionDescriptions: { def: true, type: "bool" },
     popoutDescriptions: { def: true, type: "bool" },
+    // Spacing and text size of the list in the section, the own area and the window (beta.4)
+    panelSpacing: { def: "normal", type: "enum", values: ["small", "normal"] },
+    panelTextSize: { def: "normal", type: "enum", values: ["small", "normal", "large"] },
     statsDescriptions: { def: false, type: "bool" },
     // Profiles → Assignment to Documents (applies to: all documents, each document)
     profilesPerDocument: { def: false, type: "bool" },
@@ -86,14 +89,16 @@ var BetterAnnotations = {
     hideProfileTags: { def: true, type: "bool" },
     profileTagColor: { def: true, type: "bool" },
     // Appearance → Annotations: the reader's sidebar (phase 4, decisions E8 and E10: global)
+    // Lines of the text and of the comment of an annotation that is not selected (Zotero: 3 each; separate since beta.4)
     sidebarLines: { def: 3, type: "int", min: 1, max: 5 },
+    sidebarCommentLines: { def: 3, type: "int", min: 1, max: 5 },
     sidebarExpandSelected: { def: true, type: "bool" },
     sidebarOutlineSelected: { def: true, type: "bool" },
     sidebarPreview: { def: true, type: "bool" },
     sidebarHideComments: { def: false, type: "bool" },
     sidebarHideTags: { def: false, type: "bool" },
-    // The list of annotations follows the scrolling of the PDF (test.9, T7): the button and its state, both off at first
-    sidebarFollowButton: { def: false, type: "bool" },
+    // The list of annotations follows the scrolling of the PDF (test.9, T7): the button shows by default (beta.4), the state is off
+    sidebarFollowButton: { def: true, type: "bool" },
     sidebarFollow: { def: false, type: "bool", view: true },
     // The area with colors and tags at the bottom of the reader's sidebar folded to a strip (test.9, 3.4)
     sidebarTagsFolded: { def: false, type: "bool", view: true },
@@ -552,6 +557,25 @@ var BetterAnnotations = {
   // ---------------------------------------------------------------------
   log(msg) {
     Zotero.debug("[BetterAnnotations] " + msg);
+  },
+
+  /**
+   * Is a node of a reader document still usable? When a reader tab closes,
+   * Firefox cuts the plugin's references into its document (“dead object”):
+   * every access then throws. Loops over stored documents and elements test
+   * them with this first, so that one closed tab does not stop the others.
+   */
+  alive(node) {
+    try {
+      const Cu = typeof Components !== "undefined" ? Components.utils : null;
+      if (!node || (Cu && typeof Cu.isDeadWrapper === "function" && Cu.isDeadWrapper(node))) {
+        return false;
+      }
+      return node.nodeType === 9 ? !!node.defaultView && !!node.documentElement : node.isConnected;
+    }
+    catch (e) {
+      return false;
+    }
   },
 
   logError(e) {
@@ -1136,7 +1160,8 @@ BetterAnnotations.Store = {
         }
       }
       this.data = this.sanitize(data);
-      if (!(data.version >= 5)) {
+      // Store a migrated file at once, so that a migration runs only once
+      if (!(data.version >= 7)) {
         await this.persist();
       }
       return;
@@ -1169,7 +1194,7 @@ BetterAnnotations.Store = {
   sanitize(input) {
     const SB = this.SB;
     const out = {
-      version: 6,
+      version: 7,
       activeProfileId: "standard",
       settings: Object.assign({}, SB.DEFAULT_SETTINGS),
       profiles: [],
@@ -1200,6 +1225,13 @@ BetterAnnotations.Store = {
     // Version 6: the duration of animations is 160 ms in all plugins (design system 1.8); test versions stored 200 ms
     if (!(input.version >= 6) && s.animationDuration === 200) {
       delete s.animationDuration;
+    }
+    // Version 7 (beta.4): the three buttons of the reader's sidebar show by default; the comment gets its own number of lines
+    if (!(input.version >= 7)) {
+      delete s.sidebarFollowButton;
+      if (s.sidebarCommentLines === undefined && s.sidebarLines !== undefined) {
+        s.sidebarCommentLines = s.sidebarLines;
+      }
     }
     // Pages of 1.0.0-beta.3 (only the page shown last, no setting): the tab “Advanced”
     // no longer exists, “Colors and Profiles” is “Profiles”, “Export” is part of “Library”

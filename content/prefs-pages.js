@@ -361,12 +361,12 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
 
     this.sectionBox = this.h("div");
     const section = this.card(S("secSidebar"), S("infoItemPane"), S("cardSidebar"), this.sectionBox);
-    this.withReset(section, ["showItemPaneSection", "sidenavPlacement", "panelSharedHint", "sectionDescriptions", "popoutDescriptions"],
+    this.withReset(section, ["showItemPaneSection", "sidenavPlacement", "panelSpacing", "panelTextSize", "panelSharedHint", "sectionDescriptions", "popoutDescriptions"],
       { switchKey: "showItemPaneSection" });
 
     this.annotationsBox = this.h("div");
     const annotations = this.card(S("secAnnotationsView"), S("infoAnnotationsCard"), S("cardAnnotationsView"), this.annotationsBox);
-    this.withReset(annotations, ["sidebarLines", "sidebarExpandSelected", "sidebarOutlineSelected", "sidebarPreview", "sidebarHideComments", "sidebarHideTags",
+    this.withReset(annotations, ["sidebarLines", "sidebarCommentLines", "sidebarExpandSelected", "sidebarOutlineSelected", "sidebarPreview", "sidebarHideComments", "sidebarHideTags",
       "sidebarButtons", "scrollIfNeeded", "sidebarFollowButton", "hideProfileTags", "profileTagColor"]);
 
     panel.append(popup, menu, toolbar, section, annotations);
@@ -398,6 +398,17 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
         { value: "separate", label: S("sidenavSeparateShort"), tooltip: S("sidenavSeparate") },
       ], { label: S("optSidenavPlacement").replace(/:\s*$/, "") })) : null,
       on ? this.hint(S("hintSidenavPlacement")) : null,
+      // Spacing and text size of the list (rule “Density and text size of lists”, design system 1.13): scales, Normal by default
+      on ? this.field(S("optPanelSpacing"), this.seg("panelSpacing", [
+        { value: "small", label: S("spacingSmall") },
+        { value: "normal", label: S("spacingNormal") },
+      ], { label: S("optPanelSpacing").replace(/:\s*$/, "") })) : null,
+      on ? this.field(S("optPanelTextSize"), this.seg("panelTextSize", [
+        { value: "small", label: S("textSizeSmall") },
+        { value: "normal", label: S("textSizeNormal") },
+        { value: "large", label: S("textSizeLarge") },
+      ], { label: S("optPanelTextSize").replace(/:\s*$/, "") })) : null,
+      on ? this.hint(S("hintPanelSize")) : null,
       on && checks.length ? this.h("div", { class: "bac-checks" }, ...checks) : null,
     );
   },
@@ -473,6 +484,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     }
     const sidebar = this.subsection([S("subSidebarList"), S("infoSidebarList")],
       this.number("sidebarLines", "optSidebarLines", { info: S("optSidebarLinesHint") }),
+      this.number("sidebarCommentLines", "optSidebarCommentLines", { info: S("optSidebarLinesHint") }),
       this.h("div", { class: "bac-checks" },
         this.check("sidebarExpandSelected", "optSidebarExpandSelected"),
         this.check("sidebarOutlineSelected", "optSidebarOutlineSelected"),
@@ -825,9 +837,8 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
           link(S("btnSourceCode"), P.repo),
         ),
       ),
-      // Credits (design system, kit 1.2.0): first the developer, then only projects of others
+      // Credits (design system 1.13): first the projects of others the plugin builds on, then the developer
       this.card(S("secCredits"), null, S("aboutCredits"),
-        this.developerLine(),
         this.h("ul", { class: "bac-credits" }, P.credits.map(([name, author, url, key]) => this.h("li", {},
           this.h("a", {
             href: url,
@@ -839,6 +850,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
             },
           }, name),
           " (" + author + "): " + S(key)))),
+        this.developerLine(),
       ),
       // One sentence is enough here: no “i”
       this.card(S("secData"), null, S("infoData"),
@@ -850,7 +862,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
   },
 
   /**
-   * “More Plugins”: the other plugins of the family as tiles with logo, name,
+   * “Related Plugins” (until beta.3 “More Plugins”): the other plugins of the family as tiles with logo, name,
    * one line, three short points and a button to their page. A plugin that
    * is not published yet is grayed out with “Coming soon”; an installed one
    * shows “Installed” and its logo in color, also before it is published
