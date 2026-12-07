@@ -170,6 +170,8 @@ var BetterAnnotations = {
     panelShowOthers: { def: false, type: "enum", values: [false, true, "every"], view: true },
     panelCollapsedProfiles: { def: [], type: "list", view: true }, // item pane, window, statistics: folded profiles (IDs, "none")
     subsClosed: { def: [], type: "list", view: true }, // item pane: labels whose subcategories are folded
+    // Hidden labels and subcategories per profile (beta.4): "<profile ID>|<ID>", see content/visibility.js
+    hiddenCodes: { def: [], type: "list", max: 400, view: true },
     paletteOrder: { def: "rainbow", type: "enum", values: ["rainbow", "zotero"], view: true },
     // Internal
     uiTab: { def: "profiles", type: "enum", values: ["profiles", "display", "library", "general", "about"], internal: true },
@@ -216,7 +218,7 @@ var BetterAnnotations = {
       case "date":
         return typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : undefined;
       case "list":
-        return Array.isArray(v) ? v.filter(x => typeof x === "string").slice(0, 50) : undefined;
+        return Array.isArray(v) ? v.filter(x => typeof x === "string").slice(0, rule.max || 50) : undefined;
       case "color":
         return this.normalize(v) || undefined;
       case "colors":

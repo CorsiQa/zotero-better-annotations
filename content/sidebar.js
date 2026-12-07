@@ -202,10 +202,11 @@ BetterAnnotations.Sidebar = {
 .bac-preview-text { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 14; overflow: hidden;
   margin-inline-start: 16px; }
 .bac-preview-bar { position: absolute; inset-inline-start: 14px; width: 2px; border-radius: 1px; background: var(--bac-preview-color, GrayText); }
-.bac-preview-row { margin-inline-start: 16px; }
 /* Comment and tags: each below a line, with the icon of the sidebar buttons in front (as in Zotero's card: text, line, comment) */
-.bac-preview-row { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); }
-.bac-preview-row > svg { flex: none; margin-top: 1px; color: var(--fill-secondary, GrayText); }
+/* beta.4: the icon stands flush left like the square of the head; comment and tags start where the text starts
+   (12 px icon + 4 px = the 10 px square + 6 px of the head) */
+.bac-preview-row { display: flex; align-items: flex-start; gap: 4px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); }
+.bac-preview-row > svg { flex: none; width: 12px; height: 12px; margin-top: calc((1.4em - 12px) / 2); color: var(--fill-secondary, GrayText); }
 .bac-preview-row > div { min-width: 0; }
 .bac-preview-comment { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
 .bac-preview-tags { color: var(--fill-secondary, GrayText); overflow-wrap: anywhere; }
@@ -323,6 +324,14 @@ BetterAnnotations.Sidebar = {
       }
       if (pdf && !follow.hidden) {
         this.attachFollow(doc);
+        const on = SB.setting("sidebarFollow") === true;
+        const rec = doc._bacSidebar;
+        if (rec && on && !rec.followOn && rec.follow) {
+          rec.follow.kick();
+        }
+        if (rec) {
+          rec.followOn = on;
+        }
       }
     }
     for (const btn of box.querySelectorAll("button[data-bac-key]")) {
@@ -416,12 +425,18 @@ BetterAnnotations.Sidebar = {
   },
 
   /**
-   * The list of annotations follows the PDF (test.9, T7): while the document
-   * scrolls, the annotation nearest to a line in the upper third of the
-   * visible part is found, and the list scrolls so that its card stands at
-   * the same height (as far as the list can scroll). Paused while the
-   * pointer is over the list; the next scroll of the PDF goes on. A click on
-   * an annotation therefore never makes the list jump back.
+   * The list of annotations follows the PDF (test.9, T7; new in beta.4).
+   * Target: the first annotation in reading order (Zotero's sortIndex: page,
+   * then position in the text) that is in view in both directions. In two
+   * columns the left column comes first, and with horizontal scrolling the
+   * horizontal position counts as well, so the target does not alternate.
+   * The list moves only when the target changes: its card then glides to
+   * the top of the list. Nothing in view: the list stays where it is.
+   * Paused while the pointer is over the list; a click on an annotation
+   * therefore never makes the list jump.
+   * Before beta.4 the list followed the annotation nearest to a line in
+   * the upper third on every scroll frame, which jumped in two columns and
+   * with horizontal scrolling.
    */
   attachFollow(doc) {
     const rec = doc._bacSidebar;
@@ -439,6 +454,7 @@ BetterAnnotations.Sidebar = {
     const win = doc.defaultView;
     let frame = 0;
     let hovering = false;
+    let lastId = null;
     const list = () => doc.getElementById("annotationsView");
     const scrollerOf = (el) => {
       for (let n = el && el.parentElement; n; n = n.parentElement) {
@@ -449,20 +465,12 @@ BetterAnnotations.Sidebar = {
       }
       return null;
     };
-    const update = () => {
-      frame = 0;
-      if (SB.setting("sidebarFollow") !== true || SB.setting("sidebarFollowButton") !== true || hovering) {
-        return;
-      }
-      const v = list();
-      if (!v || v.classList.contains("hidden")) {
-        return;
-      }
+    const target = () => {
       const T = container.scrollTop;
+      const L = container.scrollLeft;
       const H = container.clientHeight;
-      const line = T + H / 3;
+      const W = container.clientWidth;
       let best = null;
-      let bestD = Infinity;
       for (const a of Array.from(view._annotations || [])) {
         if (!a || !a.position) {
           continue;
@@ -474,16 +482,27 @@ BetterAnnotations.Sidebar = {
         catch (e) {
           continue;
         }
-        if (!r || !(r[3] > T && r[1] < T + H)) {
+        if (!r || !(r[3] > T && r[1] < T + H && r[2] > L && r[0] < L + W)) {
           continue;
         }
-        const d = Math.abs(r[1] - line);
-        if (d < bestD) {
-          bestD = d;
-          best = { id: a.id, top: r[1] };
+        const key = String(a.sortIndex || "");
+        if (!best || key < best.key) {
+          best = { id: a.id, key };
         }
       }
-      if (!best) {
+      return best;
+    };
+    const update = () => {
+      frame = 0;
+      if (SB.setting("sidebarFollow") !== true || SB.setting("sidebarFollowButton") !== true || hovering) {
+        return;
+      }
+      const v = list();
+      if (!v || v.classList.contains("hidden")) {
+        return;
+      }
+      const best = target();
+      if (!best || best.id === lastId) {
         return;
       }
       const card = doc.querySelector(`[data-sidebar-annotation-id="${win.CSS.escape(best.id)}"]`);
@@ -491,12 +510,12 @@ BetterAnnotations.Sidebar = {
       if (!card || !scroller) {
         return;
       }
-      // Height of the annotation in the reader's window: the frame of the PDF, the container, its place in it
-      const frameEl = pwin.frameElement;
-      const y = (frameEl ? frameEl.getBoundingClientRect().top : 0) + container.getBoundingClientRect().top + (best.top - T);
-      const delta = card.getBoundingClientRect().top - y;
+      lastId = best.id;
+      // The card at the top of the list, 8 px below its edge (as far as the list can scroll)
+      const delta = card.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
       if (Math.abs(delta) > 1) {
-        scroller.scrollTop += delta;
+        const top = Math.max(0, Math.min(scroller.scrollHeight - scroller.clientHeight, scroller.scrollTop + delta));
+        scroller.scrollTo({ top, behavior: SB.motionAllowed(win) ? "smooth" : "instant" });
       }
     };
     const onScroll = () => {
@@ -516,6 +535,11 @@ BetterAnnotations.Sidebar = {
     sidebar.addEventListener("mouseleave", leave);
     rec.follow = {
       container,
+      // Turned on: go to the current target once
+      kick: () => {
+        lastId = null;
+        onScroll();
+      },
       stop: () => {
         try {
           container.removeEventListener("scroll", onScroll);

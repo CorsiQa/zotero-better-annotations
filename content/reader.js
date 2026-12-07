@@ -45,6 +45,7 @@ BetterAnnotations.Reader = {
     this._unlisten = this.SB.Store.onChange(() => {
       this._safe(() => this.refreshAccent());
       this._safe(() => this.SB.Sidebar.refresh());
+      this._safe(() => this.SB.Visibility.refresh());
       this._safe(() => this.refreshToolbars());
       this._safe(() => this.refreshTagMarks());
     });
@@ -97,6 +98,7 @@ BetterAnnotations.Reader = {
     this.hideTip();
     this.stopScan();
     this._safe(() => this.SB.Sidebar.shutdown());
+    this._safe(() => this.SB.Visibility.shutdown());
     if (this._unlisten) {
       this._unlisten();
       this._unlisten = null;
@@ -2076,6 +2078,8 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
         this._safe(() => this.refreshCounts());
         // Annotations in the sidebar: style, buttons, scrolling (phase 4)
         this._safe(() => this.SB.Sidebar.scan());
+        // Hidden labels and subcategories (beta.4)
+        this._safe(() => this.SB.Visibility.scan());
       }, 1000);
     }
   },

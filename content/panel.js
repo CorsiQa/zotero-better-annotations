@@ -1755,6 +1755,19 @@ BetterAnnotations.PanelView = class {
       catch (e) {}
     }
     parts.push(bar);
+    // Hidden labels and subcategories: a hint with “Show All” at the top of the list (beta.4)
+    const shownProfiles = [profile.id].concat(view === "All" || view === "Every"
+      ? [...summary.byProfile.keys()].filter(id => id && id !== profile.id && summary.byProfile.get(id)) : []).filter(Boolean);
+    const hiddenCount = shownProfiles.reduce((n, id) => n + SB.Visibility.hiddenIn(id).length, 0);
+    if (hiddenCount) {
+      parts.push(this.h("div", { class: "bac-p-hint bac-p-vis-hint", title: S("visTip") },
+        this.h("span", { text: S("visHint", { n: hiddenCount }) + " · " }),
+        this.h("button", {
+          class: "bac-p-link",
+          "data-key": "vis-show-all",
+          on: { click: () => SB.Visibility.showAll(shownProfiles).catch(err => SB.logError(err)) },
+        }, S("visShowAll"))));
+    }
 
     // Rows: visible labels of the profile. Annotations of this profile in
     // other colors (hidden labels, colors changed in Zotero) follow; colors of
@@ -1914,6 +1927,48 @@ BetterAnnotations.PanelView = class {
    * with subcategories on. One state per element for the item pane, the window and the statistics (subsClosed).
    * The row keeps → and ← as in trees.
    */
+  /**
+   * The square or dot of a row as a button that hides or shows the label or
+   * subcategory in every document of the profile (beta.4, design system
+   * “Hiding entries of a list”). A transparent area of 20 px over the square
+   * or dot, as high as the row; hidden, the square or dot is an outline.
+   * A row hidden by its label or level above shows that one again.
+   */
+  visButton(item, profile, chain, label, entry) {
+    const SB = this.SB;
+    const S = (k, a) => this.S(k, a);
+    const Vis = SB.Visibility;
+    const own = Vis.isHidden(profile.id, chain[chain.length - 1]);
+    const by = Vis.hiddenBy(profile.id, chain);
+    if (by) {
+      item.classList.add("bac-p-off");
+    }
+    let text;
+    if (own || !by) {
+      text = S(own ? "visShow" : "visHide", { label });
+    }
+    else {
+      const parent = by === entry.id ? SB.listName(entry.color, profile) : ((SB.Subs.node(entry, by) || {}).label || "");
+      text = S("visHiddenBy", { parent });
+    }
+    item.prepend(this.h("button", {
+      class: "bac-p-vis",
+      "data-key": "vis-" + (profile.id || "none") + "-" + chain[chain.length - 1],
+      "aria-pressed": by ? "true" : "false",
+      "aria-label": text,
+      title: text + "\n" + S("visTip"),
+      on: {
+        click: (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          Vis.toggle(profile.id, chain).catch(err => SB.logError(err));
+        },
+        mousedown: e => e.stopPropagation(),
+        dragstart: e => e.preventDefault(),
+      },
+    }));
+  }
+
   addTwisty(item, row, id, closed, label, key) {
     const SB = this.SB;
     const toggle = () => SB.Subs.setOpen([id], closed).catch(err => SB.logError(err));
@@ -1965,7 +2020,7 @@ BetterAnnotations.PanelView = class {
       name.append(this.h("i", { text: " (" + S("statsHidden") + ")" }));
     }
     const content = [
-      this.h("span", { class: "bac-p-dot", style: "background:" + r.color }),
+      this.h("span", { class: "bac-p-dot", style: "background:" + r.color + ";--bac-dot:" + r.color }),
       name,
       this.h("span", { class: "bac-p-n" + (r.n ? "" : " bac-p-zero"), text: String(r.n) }),
     ];
@@ -2035,6 +2090,10 @@ BetterAnnotations.PanelView = class {
     }
     const item = this.h("div", { role: "listitem", class: "bac-p-item" }, row);
     group.append(item);
+    // Square: hide or show the label with its subcategories (beta.4)
+    if (r.entry && !r.foreign && profile.id) {
+      this.visButton(item, profile, [r.entry.id], r.name, r.entry);
+    }
     const canEdit = ctx.showDesc && this.canEditProfile(profile) && !!r.entry && profile.colors.some(c => c.id === r.entry.id);
     if (canEdit) {
       item.classList.add("bac-p-editable");
@@ -2091,6 +2150,7 @@ BetterAnnotations.PanelView = class {
     // A dot in the color of its level before the name (test.10, as in MAXQDA)
     const dot = this.h("span", { class: "bac-p-subdot" });
     dot.style.background = SB.Subs.levelColor(r.entry.color, node.level);
+    dot.style.setProperty("--bac-dot", dot.style.background);
     const content = [
       dot,
       this.h("span", { class: "bac-p-name", text: node.label }),
@@ -2157,6 +2217,10 @@ BetterAnnotations.PanelView = class {
       this.makeDraggable(row, reader, r.color, path, profile.id, node.id);
     }
     const item = this.h("div", { role: "listitem", class: "bac-p-item", "data-level": String(node.level) }, row);
+    // Dot: hide or show the subcategory (with its level-3 subcategories) (beta.4)
+    if (profile.id) {
+      this.visButton(item, profile, SB.Visibility.chain(r.entry, node), node.label, r.entry);
+    }
     if (node.level === 2 && node.children > 0) {
       this.addTwisty(item, row, node.id, !SB.Subs.isOpen(node), S("subToggle", { label: node.label }), keyBase);
     }
@@ -2462,6 +2526,17 @@ ${k === 1 ? "" : "/* After “font: inherit” below: twice the class */ .bac-p-
 .bac-p-twisty > svg { transition: transform .12s; }
 .bac-p-twisty[aria-expanded="false"] > svg { transform: rotate(-90deg); }
 .bac-p-root:dir(rtl) .bac-p-twisty[aria-expanded="false"] > svg { transform: rotate(90deg); }
+/* Square and dot as a button (beta.4): 20 px wide over the square or dot, as high as the row (also with Small spacing
+   and text), in front of the row; hidden: an outline in the color, with the swatch line inside */
+.bac-p-vis { appearance: none; position: absolute; z-index: 1; top: 1px; inset-inline-start: 3px; width: 20px;
+  height: calc(var(--bac-p-lh) + 2 * var(--bac-p-pad, 3px)); margin: 0; padding: 0; border: 0; border-radius: 4px; background: transparent; }
+.bac-p-twisties .bac-p-vis { inset-inline-start: 19px; }
+.bac-p-item[data-level="3"] > .bac-p-vis { inset-inline-start: 37px; }
+.bac-p-vis:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
+.bac-p-vis:focus-visible { outline: var(--width-focus-border, 2px) solid ${UI.accent}; outline-offset: -1px; }
+.bac-p-off > .bac-p-row .bac-p-dot, .bac-p-off > .bac-p-row .bac-p-subdot { background: transparent !important;
+  box-shadow: inset 0 0 0 1.5px var(--bac-dot, GrayText), inset 0 0 0 2px ${UI.swatchLine}; }
+.bac-p-vis-hint { margin: 0 0 4px; }
 .bac-p-subdot { width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; justify-self: center; }
 .bac-p-sub { grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 8px; padding-inline-start: 22px; font-size: calc(12px * var(--bac-fs, 1)); }
 .bac-p-sub[data-level="3"] { padding-inline-start: 40px; }

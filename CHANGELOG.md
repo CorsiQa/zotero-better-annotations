@@ -8,6 +8,7 @@ The project uses [Semantic Versioning](https://semver.org/).
 Changes for the next release are collected here. The section is renamed to the version number when the release is published.
 
 ### New
+- **Hide labels and subcategories:** a click on the square of a label or the dot of a subcategory in the section, its own area or the separate window hides its annotations in the document and in the reader's sidebar; the square or dot then shows its outline. A label hides its subcategories as well. Hidden entries belong to the profile and are kept across restarts; “Show All” at the top of the list shows everything, and a new annotation in a hidden entry shows it again
 - **Spacing and text size** of the list in the section, its own area and the separate window (Appearance → Section in the Item Pane): Spacing Small or Normal, Text size Small, Normal or Large
 
 ### Changed
@@ -19,7 +20,8 @@ Changes for the next release are collected here. The section is renamed to the v
 - **Reader sidebar:** after a reader tab had been closed, “Hide comments”, “Hide tags”, the number of lines and the other options of Appearance → Annotations only took effect in documents opened afterwards. They now apply at once in every open document, and the buttons act on the first click. The preview of a whole annotation appears again where comments or tags are hidden
 - **Own area:** with more labels than fit on the screen, the list was cut off at the bottom and could not be scrolled
 - **Reader sidebar:** with your own number of lines, the selected annotation did not show its whole text, and a click could leave an empty gap or show an opened comment cut to one line
-- **Preview of an annotation:** a long path of subcategories wraps only between its levels, the page number stays on one line, and the preview may be wider (up to 440 px)
+- **List follows the document:** the list no longer jumps back and forth. It follows the first annotation in view in reading order and moves only when that annotation changes, also with two columns and horizontal scrolling
+- **Preview of an annotation:** the comment icon stands below the colored square, and comment and text start at the same place. A long path of subcategories wraps only between its levels, the page number stays on one line, and the preview may be wider (up to 440 px)
 
 ## 1.0.0-beta.3 – 2026-12-07
 
