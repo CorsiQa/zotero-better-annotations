@@ -178,8 +178,21 @@ BetterAnnotations.Conflicts = {
 
   /** Zotero's plugin manager (Tools → Plugins). */
   openPluginManager() {
+    // ZoteroStandalone is declared with const in Zotero's window, so it is no
+    // property of the window: open the plugin list the way Zotero does
+    // (standalone.js, openAddonsWindow)
     try {
-      Zotero.getMainWindow().ZoteroStandalone.openAddonsWindow();
+      Services.prefs.clearUserPref("extensions.ui.lastCategory");
+      Zotero.openInViewer("chrome://mozapps/content/extensions/aboutaddons.html");
+      return;
+    }
+    catch (e) {
+      this.SB.logError(e);
+    }
+    try {
+      const doc = Zotero.getMainWindow().document;
+      const item = doc.getElementById("menu_addons") || doc.querySelector("[command='cmd_zotero_addons']");
+      item?.doCommand();
     }
     catch (e) {
       this.SB.logError(e);

@@ -45,7 +45,10 @@ BetterAnnotations.Profiles = {
   PREFIX: "ZBA: ",
 
   /** Color of profile tags in Zotero (brand color). */
-  TAG_COLOR: "#6B5BD6",
+  // Brand violet (design token annotations-brand): the documented exception for the profile tag (decision F2)
+  get TAG_COLOR() {
+    return BetterAnnotations.Design.color("brand").toUpperCase();
+  },
 
   async init() {
     const Store = this.Store;
@@ -98,7 +101,10 @@ BetterAnnotations.Profiles = {
     }
     for (const reader of [...this._wrapped.keys()]) {
       this.setFilter(reader, false);
-      this.unwrap(reader);
+      // Subcategories still need the wrapper (tool, new colors)
+      if (!this.SB.Subs.enabled()) {
+        this.unwrap(reader);
+      }
     }
     this._readers = new WeakMap();
     this._files.clear();
@@ -565,6 +571,13 @@ BetterAnnotations.Profiles = {
     if (!this.enabled()) {
       return this.defaultId();
     }
+    // An open document has one profile: the reader's. Otherwise the section
+    // (library view of the same file) could choose another one, e.g. after the
+    // annotations of the document changed (majority of their tags)
+    const reader = this.openReaders().find(r => r.itemID === attachmentID);
+    if (reader) {
+      return this.forReader(reader);
+    }
     let entry = this._files.get(attachmentID);
     if (!entry || entry.stale) {
       const item = Zotero.Items.get(attachmentID);
@@ -738,6 +751,24 @@ BetterAnnotations.Profiles = {
       return this.profile(id);
     }
     return { id: null, name: this.SB.S("noProfile"), colors: [], none: true };
+  },
+
+  /** Is a profile folded in the lists of the item pane, the window and the statistics (key: ID or "none"; test.9, T11)? */
+  isCollapsed(key) {
+    return (this.SB.setting("panelCollapsedProfiles") || []).includes(key === null ? "none" : key);
+  },
+
+  /** Fold or open a profile in all lists at once (one state per profile). */
+  setCollapsed(key, closed) {
+    const k = key === null ? "none" : key;
+    const set = new Set(this.SB.setting("panelCollapsedProfiles") || []);
+    if (closed) {
+      set.add(k);
+    }
+    else {
+      set.delete(k);
+    }
+    return this.SB.Store.setSetting("panelCollapsedProfiles", [...set].slice(-50));
   },
 
   /** Name for an ID from attribute(), also for null. */
@@ -923,6 +954,8 @@ BetterAnnotations.Profiles = {
       const self = this;
       const wrapped = Components.utils.exportFunction(function (annotation) {
         self.tagIncoming(reader, annotation);
+        // Subcategory of the tool (phase 6)
+        self.SB.Subs.incoming(reader, Components.utils.waiveXrays(annotation));
         return original.call(manager, annotation);
       }, win);
       const token = "w" + (++this._token);
@@ -988,22 +1021,24 @@ BetterAnnotations.Profiles = {
   },
 
   /**
-   * Profile an annotation moves to when its color changes (“Profile per
-   * Document”). It stays in the profile of its tag if that contains the new color;
-   * otherwise it goes to the preferred profile (a color dragged from the
-   * list of another profile), the document's profile, “Standard” for
-   * Zotero's colors, or another profile with the color. If no profile has
-   * the color, it stays where it is. Returns a profile ID or null.
+   * Profile an annotation moves to when its color changes (profile per
+   * document). The color was chosen from a list: the preferred profile's (a
+   * color dragged from the list of another profile) or else the document's
+   * profile, whose colors all menus show. The annotation moves there, also
+   * from another profile, so it gets the label of the color in that profile.
+   * Otherwise it stays in the profile of its tag if that has the color, goes
+   * to “Standard” for Zotero's colors or to another profile with the color.
+   * If no profile has the color, it stays where it is. Returns a profile ID or null.
    */
   retagTarget(currentId, color, docId, preferred) {
-    if (currentId && this.hasColor(currentId, color)) {
-      return currentId;
-    }
     if (preferred && this.hasColor(preferred, color)) {
       return preferred;
     }
     if (this.hasColor(docId, color)) {
       return docId;
+    }
+    if (currentId && this.hasColor(currentId, color)) {
+      return currentId;
     }
     if (this.SB.STOCK_COLORS.includes(color)) {
       return "standard";
@@ -1062,7 +1097,8 @@ BetterAnnotations.Profiles = {
 
   /** Called by the wrapper when the reader changes annotations (its own color menus). */
   retagIncoming(reader, annotations) {
-    if (this._tagging || !this.tagsEnabled()) {
+    const subs = this.SB.Subs.enabled();
+    if (this._tagging || (!this.tagsEnabled() && !subs)) {
       return;
     }
     this._tagging = true;
@@ -1078,9 +1114,23 @@ BetterAnnotations.Profiles = {
         if (!a || !a.color || a.tags) {
           continue;
         }
+        // Only a change of the color (the reader's color menus) moves the
+        // annotation into the document's profile, not an edit that also
+        // carries the color
+        if (["text", "comment", "position", "pageLabel", "sortIndex"].some(k => a[k] !== undefined)) {
+          continue;
+        }
+        const u = { id: a.id, color: a.color };
         const tags = this.tagsForRecolor(reader, byId.get(a.id), a.color);
         if (tags) {
-          a.tags = Components.utils.cloneInto(tags, reader._iframeWindow);
+          u.tags = tags;
+        }
+        // Subcategory with the same name under the new color (U4)
+        if (subs) {
+          this.SB.Subs.forRecolor(reader, byId.get(a.id), u);
+        }
+        if (u.tags) {
+          a.tags = Components.utils.cloneInto(u.tags, reader._iframeWindow);
         }
       }
     }
@@ -1097,7 +1147,7 @@ BetterAnnotations.Profiles = {
    * pane): color and, if needed, the profile tag in one update, through the
    * reader's own function (not the wrapper).
    */
-  recolor(reader, ids, color, preferred) {
+  recolor(reader, ids, color, preferred, subId) {
     const target = this.originalUpdate(reader);
     if (!target) {
       throw new Error("_internalReader._annotationManager missing");
@@ -1109,9 +1159,62 @@ BetterAnnotations.Profiles = {
       if (tags) {
         u.tags = tags;
       }
+      this.labelTagsForRecolor(reader, byId.get(id), u);
+      // Subcategory: the chosen one (subId; null: none), else the one with the same name (U4)
+      this.SB.Subs.forRecolor(reader, byId.get(id), u, subId);
       return u;
     });
     return target.fn.call(target.manager, Components.utils.cloneInto(updates, reader._iframeWindow));
+  },
+
+  /**
+   * “Labels as Tags”: the label tag changes in the same update as the color.
+   * Without this, the tag followed only after Zotero had saved the color and
+   * the plugin had saved the annotation a second time (visible delay).
+   * The library's cache learns the new color, so its observer skips the item.
+   */
+  labelTagsForRecolor(reader, existing, u) {
+    const SB = this.SB;
+    const Lib = SB.Library;
+    if (!existing || !SB.setting("tagsEnabled") || !Lib) {
+      return;
+    }
+    try {
+      const libraryID = this.readerItem(reader)?.libraryID;
+      if (!libraryID) {
+        return;
+      }
+      const source = u.tags || Array.from(existing.tags || []);
+      let list = source.map((t) => {
+        const o = { name: String(t.name ?? t.tag ?? t) };
+        if (t && t.color) {
+          o.color = String(t.color);
+        }
+        return o;
+      });
+      const color = SB.normalize(u.color);
+      const profile = this.profileOrNone(this.attribute(color, this.idForTags(list), this.cachedId(reader)));
+      const desired = Lib.tagForColor(color, profile);
+      const current = Lib.registry.get(Lib.regKey(libraryID, existing.id)) || null;
+      if (current === desired && (!desired || list.some(t => t.name === desired))) {
+        return;
+      }
+      if (current && current !== desired) {
+        list = list.filter(t => t.name !== current);
+      }
+      if (desired && !list.some(t => t.name === desired)) {
+        list.push({ name: desired });
+      }
+      u.tags = list;
+      Lib.setRegistry(libraryID, existing.id, desired);
+      const item = Zotero.Items.getByLibraryAndKey(libraryID, existing.id);
+      if (item && Lib.colorCache) {
+        Lib.colorCache.set(item.id, color);
+      }
+    }
+    catch (e) {
+      SB.logError(e);
+    }
   },
 
   /** Profile of a reader from the cache, without starting anything (safe inside the reader's calls). */
@@ -1202,7 +1305,7 @@ BetterAnnotations.Profiles = {
    * the tag is added here and the reader's own function is called directly,
    * not through the wrapper.
    */
-  addAnnotation(reader, payload, preferred) {
+  addAnnotation(reader, payload, preferred, subId) {
     const target = this.originalAdd(reader);
     if (!target) {
       throw new Error("_internalReader._annotationManager missing");
@@ -1210,6 +1313,12 @@ BetterAnnotations.Profiles = {
     const data = Object.assign({}, payload);
     if (this.tagsEnabled()) {
       data.tags = this.tagsForNew(reader, data.tags, preferred, data.color);
+    }
+    if (subId && this.SB.Subs.enabled()) {
+      const color = this.SB.normalize(data.color);
+      const profile = this.profileOrNone(this.attribute(color, this.idForTags(this.SB.Subs.plain(data.tags)),
+        preferred && this.hasColor(preferred, color) ? preferred : this.cachedId(reader)));
+      data.tags = this.SB.Subs.tagsForNew(data.tags, profile, color, subId);
     }
     return target.fn.call(target.manager, Components.utils.cloneInto(data, reader._iframeWindow));
   },

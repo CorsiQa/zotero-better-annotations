@@ -24,16 +24,20 @@ To add a language, copy `en.js`, translate it, add the language code to the list
 |---|---|
 | `bootstrap.js` | Entry point called by Zotero; loads the other files |
 | `content/core.js` | Constants, strings, shared icons, profile store (`profiles.json`), update check |
-| `content/reader.js` | Menus, selection popup, toolbar buttons and sidebar tooltips in the reader |
+| `content/reader.js` | Menus, selection popup, toolbar button and statistics in the reader |
+| `content/sidebar.js` | Annotations in the reader's sidebar: lines, preview, hiding comments and tags, scrolling, profile and subcategory in the head |
+| `content/subs.js` | Subcategories: levels below a label, shades of the label color, their tags and their lists in menus and the popup |
 | `content/profiles.js` | Profile per document: choice per document, rules for collections, profile tags, the profile of an annotation |
-| `content/panel.js`, `content/popout.xhtml` | Item pane section and separate window |
+| `content/panel.js`, `content/popout.xhtml` | Section in the item pane, in its own pane and in a separate window |
 | `content/conflicts.js` | Notice and dialog about other plugins for annotation colors |
 | `content/feedback.js` | One-time request for feedback |
 | `content/library.js` | Changes to annotations: tags, recoloring, backups, history, full backup, areas |
 | `content/export.js` | Export to XLSX, CSV and HTML (including a small ZIP writer) |
-| `content/prefs-ui.js` | Settings page |
+| `content/preferences.xhtml`, `content/prefs-ui.js` | Settings page: frame, header, tabs, profile card and color list |
+| `content/prefs-pages.js` | Content of the pages Profiles, Appearance, Library, General and About |
 | `content/color-picker.js`, `content/prefs-style.js` | Color picker and styles of the settings page |
 | `content/templates.js` | Template library |
+| `content/family.js`, `content/family-ui.js`, `content/family-strings.js`, `content/design-tokens.js` | Parts shared with Better Tabs and Better Reader. Scripts generate them; do not edit them by hand. |
 | `content/locale/*.js`, `locale/*/better-annotations.ftl` | Translations (the Fluent files hold the texts Zotero shows itself, such as the section title) |
 
 The code runs directly in Zotero without a build step. Parts of it use internal Zotero interfaces (for example `reader._internalReader`); check them after every Zotero update.

@@ -1,0 +1,27 @@
+# Checks on every push and pull request: translations, design rules, the copy
+# of the family kit (CorsiQa/better-for-zotero) and undeclared names (eslint).
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check translations
+        run: node scripts/check-locales.mjs
+      - name: Check design rules
+        run: node scripts/check-design.mjs
+      - name: Check the family kit
+        run: node scripts/check-family-kit.mjs
+      - name: Check code (undeclared names)
+        run: npx --yes eslint@9 .

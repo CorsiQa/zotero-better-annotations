@@ -60,51 +60,249 @@ var BetterAnnotations = {
     return [...this.rainbowSort(pal.colors.filter((c, i) => i !== this.GRAY_SLOT)), gray].filter(Boolean);
   },
 
-  DEFAULT_SETTINGS: {
-    language: "auto",
-    instantTooltip: true,
-    menuLimit: 8,
-    popupLayout: "flow",
-    popupColumns: 8,
-    popupFixedColumns: 9,
-    showMenuEntry: true,
-    showPopupButton: true,
-    hideProfileTags: true,
-    showToolbarButton: true,
-    // Zotero's tools in the reader toolbar above the middle of the document
-    centerReaderTools: true,
-    statsDescriptions: false,
-    keepToolColor: true,
-    showItemPaneSection: true,
-    sidenavPlacement: "group", // "group": with Zotero's sections; "separate": own group with dividers
-    statsSharedHint: true,
-    panelSharedHint: true,
-    panelShowOthers: false, // item pane: also list the other profiles of the document
-    sectionDescriptions: true,
-    popoutDescriptions: true,
-    tagsEnabled: false,
-    tagPrefix: "",
-    paletteOrder: "rainbow",
-    recentColors: [],
-    scopeSubcollections: true,
-    exportFormat: "xlsx",
-    exportSort: "doc",
-    exportImages: true,
-    exportLabeledOnly: false,
-    exportDescriptions: true,
-    // Advanced functions, off by default (tab “Advanced”)
-    descriptionsEnabled: false,
-    profilesPerDocument: false,
-    profileTagColor: true,
-    profileFilterDefault: false,
-    tipProfilesShown: false,
+  /**
+   * Every setting with its default, type and level (design system “Better
+   * for Zotero”, “Basic and advanced settings”). advanced: shown only while
+   * “Show advanced settings” is on. view: a state switched at the element
+   * itself (item pane, color picker); it is not shown on the settings page
+   * and does not count for ↺. internal: never shown.
+   */
+  SCHEMA: {
+    language: { def: "auto", type: "lang" },
+    // General → Accent Color (as in Better Tabs): the plugin's own highlights
+    // Zotero's blue first and default, an advanced setting (design system 1.6, decision of 2026-12-06 for all plugins);
+    // “violet” = Annotation Amethyst. Saved choices stay.
+    accentMode: { def: "zotero", type: "enum", values: ["zotero", "violet", "gray", "custom"], advanced: true },
+    accentColor: { def: "#6b5bd6", type: "color", advanced: true },
+    // Profiles → Labels (descriptions; where they appear: Appearance → toolbar and section)
+    descriptionsEnabled: { def: false, type: "bool" },
+    sectionDescriptions: { def: true, type: "bool" },
+    popoutDescriptions: { def: true, type: "bool" },
+    statsDescriptions: { def: false, type: "bool" },
+    // Profiles → Assignment to Documents (applies to: all documents, each document)
+    profilesPerDocument: { def: false, type: "bool" },
+    profileFilterDefault: { def: false, type: "bool" },
+    // Appearance → Annotations (page without advanced settings, decision of 2026-12-02)
+    hideProfileTags: { def: true, type: "bool" },
+    profileTagColor: { def: true, type: "bool" },
+    // Appearance → Annotations: the reader's sidebar (phase 4, decisions E8 and E10: global)
+    sidebarLines: { def: 3, type: "int", min: 1, max: 5 },
+    sidebarExpandSelected: { def: true, type: "bool" },
+    sidebarOutlineSelected: { def: true, type: "bool" },
+    sidebarPreview: { def: true, type: "bool" },
+    sidebarHideComments: { def: false, type: "bool" },
+    sidebarHideTags: { def: false, type: "bool" },
+    // The list of annotations follows the scrolling of the PDF (test.9, T7): the button and its state, both off at first
+    sidebarFollowButton: { def: false, type: "bool" },
+    sidebarFollow: { def: false, type: "bool", view: true },
+    // The area with colors and tags at the bottom of the reader's sidebar folded to a strip (test.9, 3.4)
+    sidebarTagsFolded: { def: false, type: "bool", view: true },
+    // Subcategories in the statistics of the toolbar button (test.10, off by default)
+    statsSubs: { def: false, type: "bool" },
+    sidebarButtons: { def: true, type: "bool" },
+    // A click on an annotation scrolls only when it is out of view, along the reading direction
+    scrollIfNeeded: { def: true, type: "bool" },
+    // Appearance → Selection Popup
+    popupLayout: { def: "flow", type: "enum", values: ["flow", "fixed"] },
+    popupFixedColumns: { def: 9, type: "int", min: 4, max: 17 },
+    popupColumns: { def: 8, type: "int", min: 4, max: 16 },
+    showPopupButton: { def: true, type: "bool" },
+    // Appearance → Context Menu and Color Menu
+    menuLimit: { def: 8, type: "int", min: 1, max: 20 },
+    // Appearance → Section in the Item Pane (A31: Zotero's name of the pane)
+    showItemPaneSection: { def: true, type: "bool" },
+    sidenavPlacement: { def: "group", type: "enum", values: ["group", "separate"] },
+    panelSharedHint: { def: true, type: "bool" },
+    // Appearance → Reader Toolbar (button with the statistics, Zotero's tools above the middle)
+    showToolbarButton: { def: true, type: "bool" },
+    statsSharedHint: { def: true, type: "bool" },
+    // Size of the statistics after dragging its corner (0: automatic)
+    statsWidth: { def: 0, type: "int", min: 0, max: 2000 },
+    statsHeight: { def: 0, type: "int", min: 0, max: 2000 },
+    centerReaderTools: { def: true, type: "bool" },
+    // Profiles → Labels: subcategories below each label, stored as tags (phase 6, off: writes to the library)
+    subsEnabled: { def: false, type: "bool" },
+    // Prefixes of “Labels as Tags” used for tags of subcategories so far (they are still recognized)
+    subsPrefixes: { def: [], type: "list", internal: true },
+    // Library → Labels as Tags
+    tagsEnabled: { def: false, type: "bool" },
+    tagPrefix: { def: "", type: "string", max: 40, advanced: true },
+    // Area of recoloring, export and assignment (input of the actions, not reset by ↺)
+    scopeSubcollections: { def: true, type: "bool", internal: true },
+    // Library → Export
+    exportFormat: { def: "xlsx", type: "enum", values: ["xlsx", "csv", "html"] },
+    exportSort: { def: "doc", type: "enum", values: ["doc", "label"] },
+    exportImages: { def: true, type: "bool" },
+    exportDescriptions: { def: true, type: "bool" },
+    exportLabeledOnly: { def: false, type: "bool" },
+    // General → Timing and Animations: one delay for everything that appears on hover (advanced, decision E6)
+    hoverDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
+    delaysSeparate: { def: false, type: "bool", advanced: true },
+    tooltipDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
+    statsDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
+    hideDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
+    animations: { def: true, type: "bool" },
+    animationDuration: { def: 160, type: "int", min: 50, max: 400, advanced: true },
+    // Waiting while dragging: a list opens after the pointer rests on its label (design system “Timing”, 2026-12-04)
+    dragDelay: { def: 300, type: "int", min: 100, max: 1000, advanced: true },
+    // Preview of an annotation in the reader's sidebar: its own delay like the common one (design system 1.2, 2026-12-03)
+    previewDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
+    // Profiles → Labels: shades of the label color for subcategories (only in the interface)
+    subsShade: { def: true, type: "bool" },
+    // Animate even if the system asks for reduced motion (a notice says so once)
+    ignoreReducedMotion: { def: true, type: "bool" },
+    // General → Menus (advanced card): every entry the plugin adds to Zotero's menus
+    menuAnnotationCustomize: { def: true, type: "bool", advanced: true },
+    menuColorCustomize: { def: true, type: "bool", advanced: true },
+    menuSectionPopout: { def: true, type: "bool", advanced: true },
+    menuSectionPlacement: { def: true, type: "bool", advanced: true },
+    menuSectionRemove: { def: true, type: "bool", advanced: true },
+    // States switched at the element itself
+    keepToolColor: { def: true, type: "bool", view: true },
+    // item pane: also list the other profiles of the document (true: their codes in use, "every": all their codes; test.9, T3)
+    panelShowOthers: { def: false, type: "enum", values: [false, true, "every"], view: true },
+    panelCollapsedProfiles: { def: [], type: "list", view: true }, // item pane, window, statistics: folded profiles (IDs, "none")
+    subsClosed: { def: [], type: "list", view: true }, // item pane: labels whose subcategories are folded
+    paletteOrder: { def: "rainbow", type: "enum", values: ["rainbow", "zotero"], view: true },
+    // Internal
+    uiTab: { def: "profiles", type: "enum", values: ["profiles", "display", "library", "general", "about"], internal: true },
+    uiAdvanced: { def: false, type: "bool", internal: true },
+    recentColors: { def: [], type: "colors", internal: true },
+    tipProfilesShown: { def: false, type: "bool", internal: true },
     // Request for feedback (see Feedback): first start, next date, done
-    firstUse: "",
-    feedbackDue: "",
-    feedbackDone: false,
+    firstUse: { def: "", type: "date", internal: true },
+    feedbackDue: { def: "", type: "date", internal: true },
+    feedbackDone: { def: false, type: "bool", internal: true },
     // Other plugins for annotation colors (see Conflicts): warning closed for, dialog shown for
-    conflictDismissed: [],
-    conflictWarned: [],
+    conflictDismissed: { def: [], type: "list", internal: true },
+    conflictWarned: { def: [], type: "list", internal: true },
+    motionNoticeShown: { def: false, type: "bool", internal: true },
+  },
+
+  get DEFAULT_SETTINGS() {
+    const out = {};
+    for (const [key, rule] of Object.entries(this.SCHEMA)) {
+      out[key] = Array.isArray(rule.def) ? rule.def.slice() : rule.def;
+    }
+    return out;
+  },
+
+  /** A value checked against its rule; undefined if it does not fit. */
+  cleanSetting(key, v) {
+    const rule = this.SCHEMA[key];
+    if (!rule) {
+      return undefined;
+    }
+    switch (rule.type) {
+      case "bool":
+        return typeof v === "boolean" ? v : undefined;
+      case "int": {
+        const n = parseInt(v, 10);
+        return Number.isFinite(n) ? Math.max(rule.min, Math.min(rule.max, n)) : undefined;
+      }
+      case "enum":
+        return rule.values.includes(v) ? v : undefined;
+      case "lang":
+        return v === "auto" || this.LANGUAGES.some(([code]) => code === v) ? v : undefined;
+      case "string":
+        return typeof v === "string" ? v.slice(0, rule.max || 200) : undefined;
+      case "date":
+        return typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : undefined;
+      case "list":
+        return Array.isArray(v) ? v.filter(x => typeof x === "string").slice(0, 50) : undefined;
+      case "color":
+        return this.normalize(v) || undefined;
+      case "colors":
+        return Array.isArray(v) ? v.map(c => this.normalize(c)).filter(Boolean).filter((c, i, a) => a.indexOf(c) === i).slice(0, 12) : undefined;
+      default:
+        return undefined;
+    }
+  },
+
+  /**
+   * Accent color of the plugin's own highlights (profile label in the reader,
+   * frame of the selected annotation, chosen row in the item pane):
+   * Zotero's blue (default), Annotation Amethyst, gray or a chosen color. Buttons and focus rings keep
+   * Zotero's accent color, as in Better Tabs.
+   */
+  accentValue(theme = "light") {
+    switch (this.setting("accentMode")) {
+      case "violet":
+        return this.Design.color("brand", theme === "dark" ? "dark" : "light");
+      case "gray":
+        return "var(--fill-secondary, #8c8c8c)"; // design-allow: Zotero's gray (fallback)
+      case "custom":
+        return this.normalize(this.setting("accentColor")) || this.Design.color("brand");
+      default:
+        return "var(--color-accent, var(--accent-blue, #4072e5))"; // design-allow: Zotero's accent (fallback)
+    }
+  },
+
+  /** CSS that sets the variable --bac-hl (accent of the plugin) for a selector, in light and dark mode. */
+  accentCSS(selector) {
+    const light = this.accentValue("light");
+    const dark = this.accentValue("dark");
+    return `${selector} { --bac-hl: ${light}; }` + (dark !== light
+      ? `\n@media (prefers-color-scheme: dark) { ${selector} { --bac-hl: ${dark}; } }` : "");
+  },
+
+  /** Accent of the plugin for the current mode of a window (elements without the variable). */
+  accentFor(win) {
+    let dark = false;
+    try {
+      dark = !!win && win.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+    catch (e) {}
+    return this.accentValue(dark ? "dark" : "light");
+  },
+
+  /** Delay before an element appears on hover, in ms: the common delay or the element's own. kind: tooltip | stats. */
+  delay(kind) {
+    const key = { tooltip: "tooltipDelay", stats: "statsDelay" }[kind];
+    return this.setting("delaysSeparate") && key ? this.setting(key) : this.setting("hoverDelay");
+  },
+
+  /** Whether animations may run in a window: setting “Animations” and the system's “reduced motion”. */
+  motionAllowed(win) {
+    if (!this.setting("animations")) {
+      return false;
+    }
+    return !this.systemReducesMotion(win) || this.setting("ignoreReducedMotion");
+  },
+
+  /** Duration of an animation in ms, 0 when animations are off. */
+  animationMs(win) {
+    return this.motionAllowed(win) ? this.setting("animationDuration") : 0;
+  },
+
+  systemReducesMotion(win) {
+    try {
+      return !!(win || Zotero.getMainWindow()).matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+    catch (e) {
+      return false;
+    }
+  },
+
+  /**
+   * Once after the installation or the update: the plugin animates although
+   * the system asks for reduced motion. Say so and where to change it.
+   */
+  motionNotice(win) {
+    try {
+      if (this.setting("motionNoticeShown")) {
+        return;
+      }
+      // Only once the situation arises: a system that asks for reduced motion later still gets the notice
+      if (!(this.setting("animations") && this.setting("ignoreReducedMotion") && this.systemReducesMotion(win))) {
+        return;
+      }
+      this.Store.setSetting("motionNoticeShown", true).catch(e => this.logError(e));
+      this.setTimeout(() => this.notify(this.S("motionNotice")), 2500);
+    }
+    catch (e) {
+      this.logError(e);
+    }
   },
 
   // ---------------------------------------------------------------------
@@ -198,10 +396,17 @@ var BetterAnnotations = {
     return entry && entry[2] ? entry[2] : "en-US";
   },
 
-  /** Get a translated string; {placeholders} are replaced. */
+  /**
+   * Get a translated string; {placeholders} are replaced. Texts shared by the
+   * family (content/family-strings.js) come from the family UI kit.
+   */
   S(key, args) {
     const table = this.STRINGS[this.lang] || this.STRINGS.en;
-    let text = key in table ? table[key] : (this.STRINGS.en[key] ?? key);
+    let text = key in table ? table[key] : this.STRINGS.en[key];
+    if (text === undefined) {
+      text = this.Kit ? this.Kit.text(this.lang, key, table.pluginName || this.STRINGS.en.pluginName) : undefined;
+    }
+    text ??= key;
     if (args && typeof text === "string") {
       for (const [k, v] of Object.entries(args)) {
         text = text.split("{" + k + "}").join(String(v));
@@ -225,7 +430,7 @@ var BetterAnnotations = {
     return (reader && reader._state) || null;
   },
 
-  /** Are descriptions of labels used (tab “Advanced”)? */
+  /** Are descriptions of labels used (card “Descriptions” on the page “Profiles”)? */
   descriptionsOn() {
     return this.setting("descriptionsEnabled") === true;
   },
@@ -283,7 +488,8 @@ var BetterAnnotations = {
         id: this.PANE_ID,
         src: rootURI + "content/preferences.xhtml",
         label: this.S("pluginName"),
-        image: rootURI + "content/icons/icon.svg",
+        // Small version of the logo for 16 to 24 px (design system “Better for Zotero”)
+        image: rootURI + "content/icons/icon-16.svg",
       });
     }
     catch (e) {
@@ -297,6 +503,8 @@ var BetterAnnotations = {
       this.logError(e);
     }
     this.Conflicts.init().catch(e => this.logError(e));
+    // Once: the plugin animates although the system asks for reduced motion (design system, “Timing”)
+    Promise.resolve(Zotero.uiReadyPromise).then(() => this.motionNotice(Zotero.getMainWindow())).catch(e => this.logError(e));
 
     this.log("started, version " + version);
   },
@@ -429,6 +637,22 @@ var BetterAnnotations = {
       return s < 0.15 ? 1000 + (1 - this.hexToHsv(c).v) : h;
     };
     return colors.slice().sort((a, b) => key(a) - key(b));
+  },
+
+  /** Light colors get ink, dark colors white on top of them (check marks, text on a fill). */
+  isLightColor(color) {
+    const hex = this.normalize(color);
+    if (!hex) {
+      return true;
+    }
+    const n = parseInt(hex.slice(1), 16);
+    const lin = (v) => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+    // Contrast with white below about 3:1 means the color is light
+    return L > 0.3;
   },
 
   uid(prefix) {
@@ -612,9 +836,15 @@ var BetterAnnotations = {
     return cleaned || "Profile";
   },
 
-  notify(text) {
+  /**
+   * Zotero's notification. win: the window it belongs to (default: the main
+   * window). Zotero opens it as a dependent window of that window, which
+   * brings that window to the front on Windows, so messages of the settings
+   * pass the settings window.
+   */
+  notify(text, win) {
     try {
-      const pw = new Zotero.ProgressWindow();
+      const pw = new Zotero.ProgressWindow(win && !win.closed ? { window: win } : {});
       pw.changeHeadline(this.S("pluginName"));
       pw.addDescription(text);
       pw.show();
@@ -626,6 +856,10 @@ var BetterAnnotations = {
     }
   },
 };
+
+// Namespace of the family UI kit (content/family-ui.js, shared by all plugins of “Better for Zotero”)
+var FamilyHost = BetterAnnotations;
+BetterAnnotations.KIT_PREFIX = "bac";
 
 // -------------------------------------------------------------------------
 // Icons: one set of line icons for the whole plugin (UI guidelines 7.6)
@@ -640,14 +874,23 @@ BetterAnnotations.Icons = {
   FUNNEL: "M1.5 2.5h13l-5 5.5v5.5l-3 1.5v-7z",
 
   /**
-   * Line icon in the current text color. kind: funnel, funnel-plus,
-   * funnel-one, keep, describe, tune, edit, marker, profiles, globe, close, chevron,
-   * bars. size: displayed size in px (the grid is 16 units, chevron 8, bars 20).
+   * Icons for the toolbars of Zotero's reader, drawn like its 20 px icons
+   * (zotero/reader res/icons/20): lines 1.25 px wide in a grid of 20 units.
    */
-  make(doc, kind, size) {
+  GRID20: new Set(["bars", "comment-off", "tag-off", "follow"]),
+  _maskId: 0,
+
+  /**
+   * Line icon in the current text color. kind: funnel, funnel-plus, funnel-all,
+   * funnel-one, keep, describe, comment, tag, tune, edit, marker, profiles, globe, close, plus, chevron,
+   * bars, up, down, comment-off, tag-off, unfold-all, fold-all. size: displayed size in px (the grid is 16 units, chevron 8,
+   * bars 20). weight: line width on screen in px (1 as Zotero's icons; the
+   * close cross of the design system uses 1.5).
+   */
+  make(doc, kind, size, weight = 1) {
     const NS = "http://www.w3.org/2000/svg";
     const svg = doc.createElementNS(NS, "svg");
-    const grid = kind === "chevron" ? 8 : kind === "bars" ? 20 : 16;
+    const grid = kind === "chevron" ? 8 : this.GRID20.has(kind) ? 20 : 16;
     const px = size || grid;
     svg.setAttribute("width", String(px));
     svg.setAttribute("height", String(px));
@@ -655,7 +898,7 @@ BetterAnnotations.Icons = {
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("data-bac-icon", kind);
     // One pixel on screen at every size, as in Zotero's icons
-    const stroke = Math.round((grid / px) * 1000) / 1000;
+    const stroke = Math.round((grid / px) * weight * 1000) / 1000;
     const line = (d) => {
       const el = doc.createElementNS(NS, "path");
       el.setAttribute("d", d);
@@ -679,6 +922,11 @@ BetterAnnotations.Icons = {
         line(this.FUNNEL);
         line("M13 10v5M10.5 12.5h5");
         break;
+      case "funnel-all":
+        // All profiles with all their codes: the funnel with a small list
+        line(this.FUNNEL);
+        line("M10.5 10.5h5M10.5 13h5M10.5 15.5h5");
+        break;
       case "funnel-one":
         // Only this profile: the funnel with a small “1”
         line(this.FUNNEL);
@@ -690,6 +938,15 @@ BetterAnnotations.Icons = {
         break;
       case "describe":
         line("M1.5 3.5h13M1.5 6.5h13M1.5 9.5h9M1.5 12.5h6");
+        break;
+      case "comment":
+        // Comments of annotations: a speech bubble
+        line("M2.5 2.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-6l-3 3v-3h-2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z");
+        break;
+      case "tag":
+        // Tags: a label with a hole
+        line("M1.5 2.5v5l7 7 6-6-7-7h-5a1 1 0 0 0-1 1z");
+        shape("circle", { cx: 5, cy: 6, r: 1.2 });
         break;
       case "tune":
         // Settings: three sliders
@@ -717,9 +974,76 @@ BetterAnnotations.Icons = {
       case "close":
         line("M4.5 4.5l7 7M11.5 4.5l-7 7");
         break;
+      case "plus":
+        // Add (subcategories)
+        line("M8 2.5v11M2.5 8h11");
+        break;
+      case "unfold-all":
+        // Open all subcategories: two chevrons pointing apart
+        line("M2.5 8h11M5 5l3-3 3 3M5 11l3 3 3-3");
+        break;
+      case "fold-all":
+        // Fold all subcategories: two chevrons pointing together
+        line("M2.5 8h11M5 2l3 3 3-3M5 14l3-3 3 3");
+        break;
+      case "up":
+        line("M8 13.5v-11M3.5 7 8 2.5 12.5 7");
+        break;
+      case "down":
+        line("M8 2.5v11M3.5 9 8 13.5 12.5 9");
+        break;
       case "chevron":
         line("M1 2.75 4 5.75 7 2.75");
         break;
+      case "follow":
+        // Follow the document (sidebar of the reader): two scroll tracks that move down together, linked
+        line("M6 3.5v12M14 3.5v12M3.75 13.25 6 15.5l2.25-2.25M11.75 13.25 14 15.5l2.25-2.25M8.5 8.5h3");
+        break;
+      case "comment-off":
+      case "tag-off": {
+        // Hide comments / hide tags (sidebar of the reader): the icon with a
+        // slash from top left to bottom right and a gap on both sides of it,
+        // as in Zotero's “hide” icon (16/universal/hide.svg). The tag is
+        // turned by 90° so that the slash crosses it instead of running along it.
+        // Drawn inside 2–18 px like Zotero's 20 px icons (16 px of ink)
+        const SLASH = "M3.25 3.25l13.5 13.5";
+        const id = "bac-off-" + (++this._maskId);
+        const mask = doc.createElementNS(NS, "mask");
+        mask.setAttribute("id", id);
+        mask.setAttribute("maskUnits", "userSpaceOnUse");
+        const keep = doc.createElementNS(NS, "rect");
+        for (const [k, v] of [["x", 0], ["y", 0], ["width", 20], ["height", 20], ["fill", "#fff"]]) {
+          keep.setAttribute(k, String(v));
+        }
+        const cut = doc.createElementNS(NS, "path");
+        cut.setAttribute("d", SLASH);
+        cut.setAttribute("style", "fill:none;stroke:#000;stroke-width:" + (stroke * 3) + ";stroke-linecap:round");
+        mask.append(keep, cut);
+        svg.append(mask);
+        const g = doc.createElementNS(NS, "g");
+        g.setAttribute("mask", "url(#" + id + ")");
+        svg.append(g);
+        const part = (d) => {
+          const el = doc.createElementNS(NS, "path");
+          el.setAttribute("d", d);
+          el.setAttribute("style", "fill:none;stroke:currentColor;stroke-width:" + stroke + ";stroke-linecap:round;stroke-linejoin:round");
+          g.append(el);
+        };
+        if (kind === "comment-off") {
+          part("M3.875 3.625h12.25a1.25 1.25 0 0 1 1.25 1.25v7.5a1.25 1.25 0 0 1-1.25 1.25H9.5l-3.5 3.125v-3.125H3.875a1.25 1.25 0 0 1-1.25-1.25v-7.5a1.25 1.25 0 0 1 1.25-1.25z");
+        }
+        else {
+          part("M17.3125 3.8125v5.625l-7.875 7.875-6.75-6.75 7.875-7.875h5.625a1.125 1.125 0 0 1 1.125 1.125z");
+          const hole = doc.createElementNS(NS, "circle");
+          for (const [k, v] of [["cx", 13.9375], ["cy", 6.0625], ["r", 1.35]]) {
+            hole.setAttribute(k, String(v));
+          }
+          hole.setAttribute("style", "fill:currentColor");
+          g.append(hole);
+        }
+        line(SLASH);
+        break;
+      }
       case "bars":
         // The four bars of the logo without the card (widths 60/44/52/34 of
         // the logo). Steps of 0.8 px: whole device pixels at 125 % and 250 %.
@@ -802,7 +1126,19 @@ BetterAnnotations.Store = {
     const { raw, data } = await this.readJSON(this.path);
     if (data) {
       this._lastRaw = raw;
+      // Before the settings move to a new structure: keep the old file once
+      if (!(data.version >= 5)) {
+        try {
+          await Zotero.File.putContentsAsync(this.path.replace(/\.json$/, "") + ".before-v5.json", raw);
+        }
+        catch (e) {
+          this.SB.logError(e);
+        }
+      }
       this.data = this.sanitize(data);
+      if (!(data.version >= 5)) {
+        await this.persist();
+      }
       return;
     }
     // First start: create new data. Existing annotations are not changed.
@@ -833,7 +1169,7 @@ BetterAnnotations.Store = {
   sanitize(input) {
     const SB = this.SB;
     const out = {
-      version: 4,
+      version: 6,
       activeProfileId: "standard",
       settings: Object.assign({}, SB.DEFAULT_SETTINGS),
       profiles: [],
@@ -847,58 +1183,41 @@ BetterAnnotations.Store = {
       out.activeProfileId = "standard";
       return out;
     }
-    const s = input.settings && typeof input.settings === "object" ? input.settings : {};
-    if (s.language === "auto" || SB.LANGUAGES.some(([code]) => code === s.language)) {
-      out.settings.language = s.language;
-    }
-    if (typeof s.uiTab === "string") {
-      out.settings.uiTab = s.uiTab;
-    }
-    out.settings.recentColors = (Array.isArray(s.recentColors) ? s.recentColors : [])
-      .map(c => SB.normalize(c)).filter(Boolean).filter((c, i, a) => a.indexOf(c) === i).slice(0, 12);
-    for (const key of ["instantTooltip", "showMenuEntry", "showPopupButton", "hideProfileTags",
-      "showToolbarButton", "showItemPaneSection", "statsSharedHint", "panelSharedHint", "panelShowOthers",
-      "statsDescriptions", "keepToolColor", "sectionDescriptions", "popoutDescriptions", "tagsEnabled",
-      "descriptionsEnabled", "profilesPerDocument", "profileTagColor", "profileFilterDefault",
-      "tipProfilesShown", "feedbackDone"]) {
-      if (typeof s[key] === "boolean") {
-        out.settings[key] = s[key];
+    const s = Object.assign({}, input.settings && typeof input.settings === "object" ? input.settings : {});
+    // Version 5 (design system “Better for Zotero”): settings in the new structure
+    if (!(input.version >= 5)) {
+      // One entry “Customize Annotations…” per menu (General → Menus)
+      if (typeof s.showMenuEntry === "boolean") {
+        s.menuAnnotationCustomize = s.showMenuEntry;
+        s.menuColorCustomize = s.showMenuEntry;
+      }
+      // Labels in the selection popup: Zotero's own tooltip chosen → an own, slower delay
+      if (s.instantTooltip === false) {
+        s.delaysSeparate = true;
+        s.tooltipDelay = 500;
       }
     }
-    for (const key of ["firstUse", "feedbackDue"]) {
-      if (typeof s[key] === "string" && /^\d{4}-\d{2}-\d{2}/.test(s[key])) {
-        out.settings[key] = s[key].slice(0, 10);
+    // Version 6: the duration of animations is 160 ms in all plugins (design system 1.8); test versions stored 200 ms
+    if (!(input.version >= 6) && s.animationDuration === 200) {
+      delete s.animationDuration;
+    }
+    // Pages of 1.0.0-beta.3 (only the page shown last, no setting): the tab “Advanced”
+    // no longer exists, “Colors and Profiles” is “Profiles”, “Export” is part of “Library”
+    if (s.uiTab === "colors" || s.uiTab === "advanced") {
+      s.uiTab = "profiles";
+    }
+    else if (s.uiTab === "export") {
+      s.uiTab = "library";
+    }
+    for (const key of Object.keys(SB.SCHEMA)) {
+      const v = SB.cleanSetting(key, s[key]);
+      if (v !== undefined) {
+        out.settings[key] = v;
       }
     }
     // 1.0.0-beta.2: one toolbar button instead of two; hidden only if both were hidden
     if (typeof s.showToolbarButton !== "boolean" && s.showToolbarProfile === false && s.showToolbarStats === false) {
       out.settings.showToolbarButton = false;
-    }
-    if (s.sidenavPlacement === "group" || s.sidenavPlacement === "separate") {
-      out.settings.sidenavPlacement = s.sidenavPlacement;
-    }
-    if (s.popupLayout === "flow" || s.popupLayout === "fixed") {
-      out.settings.popupLayout = s.popupLayout;
-    }
-    if (s.paletteOrder === "rainbow" || s.paletteOrder === "zotero") {
-      out.settings.paletteOrder = s.paletteOrder;
-    }
-    if (typeof s.tagPrefix === "string") {
-      out.settings.tagPrefix = s.tagPrefix.slice(0, 40);
-    }
-    out.settings.menuLimit = this.clampInt(s.menuLimit, 1, 20, SB.DEFAULT_SETTINGS.menuLimit);
-    out.settings.popupColumns = this.clampInt(s.popupColumns, 4, 16, SB.DEFAULT_SETTINGS.popupColumns);
-    out.settings.popupFixedColumns = this.clampInt(s.popupFixedColumns, 4, 17, SB.DEFAULT_SETTINGS.popupFixedColumns);
-    for (const key of ["scopeSubcollections", "exportImages", "exportLabeledOnly", "exportDescriptions"]) {
-      if (typeof s[key] === "boolean") {
-        out.settings[key] = s[key];
-      }
-    }
-    if (["xlsx", "csv", "html"].includes(s.exportFormat)) {
-      out.settings.exportFormat = s.exportFormat;
-    }
-    if (s.exportSort === "doc" || s.exportSort === "label") {
-      out.settings.exportSort = s.exportSort;
     }
 
     const names = new Set();
@@ -998,6 +1317,10 @@ BetterAnnotations.Store = {
       if (description) {
         entry.description = description;
       }
+      const subs = this.sanitizeSubs(c.subs, 2);
+      if (subs.length) {
+        entry.subs = subs;
+      }
       colors.push(entry);
       if (colors.length >= SB.MAX_COLORS) {
         break;
@@ -1013,6 +1336,43 @@ BetterAnnotations.Store = {
       colors,
       modified: typeof p.modified === "string" ? p.modified : new Date().toISOString(),
     };
+  },
+
+  /**
+   * Subcategories of a color (phase 6): two levels, names unique per level
+   * (case ignored), empty names dropped. level: 2 below the color, 3 below that.
+   */
+  sanitizeSubs(list, level) {
+    const SB = this.SB;
+    const out = [];
+    const seen = new Set();
+    for (const s of Array.isArray(list) ? list : []) {
+      if (!s || typeof s !== "object") {
+        continue;
+      }
+      const label = typeof s.label === "string" ? s.label.replace(/\s+/g, " ").trim().slice(0, SB.Subs.MAX_LABEL) : "";
+      const key = label.toLocaleLowerCase();
+      if (!label || seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      const node = { id: typeof s.id === "string" && s.id ? s.id : SB.uid("s"), label };
+      const description = SB.cleanDescription(s.description);
+      if (description) {
+        node.description = description;
+      }
+      if (level < 3) {
+        const kids = this.sanitizeSubs(s.subs, level + 1);
+        if (kids.length) {
+          node.subs = kids;
+        }
+      }
+      out.push(node);
+      if (out.length >= SB.Subs.MAX_PER_LEVEL) {
+        break;
+      }
+    }
+    return out;
   },
 
   async persist() {
@@ -1168,7 +1528,24 @@ BetterAnnotations.Store = {
   },
 
   async setSetting(key, value) {
-    this.data.settings[key] = value;
+    const SB = this.SB;
+    if (!SB.SCHEMA[key]) {
+      throw new Error("unknown setting " + key);
+    }
+    const v = SB.cleanSetting(key, value);
+    this.data.settings[key] = v === undefined ? SB.DEFAULT_SETTINGS[key] : v;
+    await this.persist();
+    this.emit("settings");
+  },
+
+  /** Reset some settings to their defaults (a card or a page of the settings). */
+  async resetKeys(keys) {
+    const defs = this.SB.DEFAULT_SETTINGS;
+    for (const key of keys) {
+      if (key in defs) {
+        this.data.settings[key] = defs[key];
+      }
+    }
     await this.persist();
     this.emit("settings");
   },
@@ -1185,6 +1562,9 @@ BetterAnnotations.Store = {
         const out = { color: c.color, label: c.label, enabled: c.enabled !== false };
         if (c.description) {
           out.description = c.description;
+        }
+        if (Array.isArray(c.subs) && c.subs.length) {
+          out.subs = JSON.parse(JSON.stringify(c.subs));
         }
         return out;
       }),

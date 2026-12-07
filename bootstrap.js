@@ -4,7 +4,7 @@
  * or uninstalled. The actual logic lives in content/*.js.
  */
 
-/* global Zotero, Services, Components, APP_SHUTDOWN, BetterAnnotations */
+/* global Zotero, Services, Components, APP_SHUTDOWN, BetterAnnotations, FamilyHost */
 
 var chromeHandle = null;
 
@@ -24,6 +24,10 @@ async function startup({ id, version, rootURI }, reason) {
   }
   try {
     Services.scriptloader.loadSubScript(rootURI + "content/core.js");
+    Services.scriptloader.loadSubScript(rootURI + "content/design-tokens.js");
+    Services.scriptloader.loadSubScript(rootURI + "content/family.js");
+    Services.scriptloader.loadSubScript(rootURI + "content/family-ui.js");
+    Services.scriptloader.loadSubScript(rootURI + "content/family-strings.js");
     for (const lang of ["en", "de", "es", "fr", "it", "ja", "pl", "pt", "ru", "zh", "zh-TW"]) {
       try {
         Services.scriptloader.loadSubScript(rootURI + "content/locale/" + lang + ".js");
@@ -35,14 +39,17 @@ async function startup({ id, version, rootURI }, reason) {
     Services.scriptloader.loadSubScript(rootURI + "content/templates.js");
     Services.scriptloader.loadSubScript(rootURI + "content/library.js");
     Services.scriptloader.loadSubScript(rootURI + "content/profiles.js");
+    Services.scriptloader.loadSubScript(rootURI + "content/subs.js");
     Services.scriptloader.loadSubScript(rootURI + "content/feedback.js");
     Services.scriptloader.loadSubScript(rootURI + "content/conflicts.js");
     Services.scriptloader.loadSubScript(rootURI + "content/export.js");
     Services.scriptloader.loadSubScript(rootURI + "content/reader.js");
+    Services.scriptloader.loadSubScript(rootURI + "content/sidebar.js");
     Services.scriptloader.loadSubScript(rootURI + "content/panel.js");
     Services.scriptloader.loadSubScript(rootURI + "content/prefs-style.js");
     Services.scriptloader.loadSubScript(rootURI + "content/color-picker.js");
     Services.scriptloader.loadSubScript(rootURI + "content/prefs-ui.js");
+    Services.scriptloader.loadSubScript(rootURI + "content/prefs-pages.js");
     await BetterAnnotations.startup({ id, version, rootURI });
   }
   catch (e) {
@@ -85,6 +92,7 @@ function shutdown(data, reason) {
     chromeHandle = null;
   }
   BetterAnnotations = undefined;
+  FamilyHost = undefined;
 }
 
 function uninstall(data, reason) {
