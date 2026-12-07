@@ -7,7 +7,7 @@
 <a href="https://github.com/CorsiQa/zotero-better-annotations/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/CorsiQa/zotero-better-annotations/total?style=flat&label=downloads&color=2EA8E5"></a>
 <a href="#compatibility"><img alt="Zotero 7 to 10" src="https://img.shields.io/badge/Zotero-7%E2%80%9310-CC2936?style=flat"></a>
 <a href="#compatibility"><img alt="Tested on Zotero 10" src="https://img.shields.io/badge/tested%20on-Zotero%2010-5FB236?style=flat"></a>
-<a href="#everything-in-the-box"><img alt="11 languages" src="https://img.shields.io/badge/languages-11-F19837?style=flat"></a>
+<a href="#more-features"><img alt="11 languages" src="https://img.shields.io/badge/languages-11-F19837?style=flat"></a>
 <a href="#license-and-credits"><img alt="License AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-A28AE5?style=flat"></a>
 </p>
 
@@ -145,6 +145,8 @@ Decide how much of your annotations the sidebar in the reader shows.
 
 **Codes in view.** With subcategories turned on, each annotation shows its code in its head.
 
+**Follows the document.** If you like, the list scrolls along with the PDF, so the annotations of the page you are reading stay in view.
+
 </td>
 <td width="46%" valign="middle"><img src="docs/images/feature-sidebar.png" width="380" alt="Annotation sidebar of Zotero's reader. Each annotation shows two lines of text, the profile Literature Review: TCCM and its subcategory in its head. The buttons for hiding comments and tags are active next to the search. The pointer rests on one annotation, and a preview shows its whole text and its comment, which the list hides."><br>
 <sub>Short annotations with their codes in the head, and a preview of the whole annotation.</sub></td>
@@ -195,140 +197,37 @@ Take your annotations out of Zotero, for writing, analysis or sharing.
 </tr>
 </table>
 
-<a name="everything-in-the-box"></a>
+<a name="more-features"></a>
 
-## <img src="docs/images/icons/box.svg" width="26" height="26" align="top" alt="">&nbsp;Everything in the box
+## <img src="docs/images/icons/box.svg" width="26" height="26" align="top" alt="">&nbsp;More features
 
-<table>
-<tr>
-<td width="33%" valign="top">
+Smaller functions for everyday work. The [documentation](docs/README.md) describes all of them in detail.
 
-#### 🏷️ Labels everywhere
+### 🎨 Your colors
 
-- Context menu and toolbar
-- Selection popup
-- Color filter of the sidebar
-- Descriptions as tooltips
+- **More colors.** Up to 40 colors per profile instead of Zotero's eight, in any order.
+- **Any color you like.** Choose freely or from palettes such as Pastel, Neon or Earth. One click moves a whole profile to another palette, and the labels stay.
+- **Only what you need.** Hide colors you rarely use. They stay in the profile.
 
-</td>
-<td width="33%" valign="top">
+### 🖌️ Tidy up existing annotations
 
-#### 🎨 Your colors
+- **Recolor in one step.** Give all annotations of one color a new color, in a document, a collection or your whole library.
+- **Merge categories.** If two labels turn out to mean the same, recolor one into the other. Their tags can follow the new color.
+- **Rename without loose ends.** When you rename a label, the tags the plugin added are renamed as well. Tags you added yourself stay untouched.
 
-- Add colors and pick them freely
-- Palettes for a quick start
-- Your own order
-- Hide what you do not need
+### 💾 Safe to try
 
-</td>
-<td width="33%" valign="top">
+- **A backup before the first change.** At its first start, the plugin saves the color of every annotation, so you can always return to the state before installation.
+- **Nothing happens without asking.** Before the plugin changes annotations, it explains what will happen. Every change can be undone in the history.
+- **Reset without loss.** The settings return to their defaults, while your profiles and labels stay.
+- **Take it to a new computer.** One file holds all your profiles and settings.
 
-#### 🌳 Code system
+### ⚙️ Fits your Zotero
 
-- Subcategories on two levels
-- A description for every code
-- Labels as tags
-- Reorganize by drag and drop
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-#### 🗂️ Profiles and templates
-
-- Templates for different tasks
-- Your own schemes as profiles
-- Share them as files
-- A scheme per document
-
-</td>
-<td valign="top">
-
-#### 📌 Section next to the reader
-
-- Annotate by click or drag
-- Counts per label
-- In its own pane or window
-- Descriptions at hand
-
-</td>
-<td valign="top">
-
-#### 📊 Statistics
-
-- Per label and subcategory
-- Grouped by profile
-- Opens when you point at it
-- Size to your liking
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-#### 📑 Annotation sidebar
-
-- Compact or detailed annotations
-- Preview of the whole annotation
-- Hide comments and tags
-- List follows the document
-
-</td>
-<td valign="top">
-
-#### 📤 Export
-
-- Excel, CSV and HTML
-- Labels, comments, images, sources
-- Ordered by source or by label
-- Links back to Zotero
-
-</td>
-<td valign="top">
-
-#### 🖌️ Recolor and merge
-
-- Recolor existing annotations
-- Merge two categories into one
-- Tags follow the new color
-- In a document or a whole library
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-#### 💾 Safe to try
-
-- Colors saved before first use
-- Asks before it changes anything
-- Every change can be undone
-- Full backup for a new computer
-
-</td>
-<td valign="top">
-
-#### ⚙️ Fine-tuning
-
-- Accent color, delays, animations
-- Advanced settings when you need them
-- Back to the defaults in one step
-- Updates through Zotero
-
-</td>
-<td valign="top">
-
-#### 🌍 11 languages
-
-- Follows Zotero or your choice
-- English, German, Spanish, French
-- Italian, Japanese, Polish, Portuguese
-- Russian, Chinese (simplified, traditional)
-
-</td>
-</tr>
-</table>
+- **In your language.** English, German, Spanish, French, Italian, Japanese, Polish, Portuguese, Russian and Chinese (simplified and traditional). The plugin follows Zotero's language or the one you choose.
+- **Simple settings.** Fine values and rare options stay hidden until you turn on the advanced settings.
+- **Alongside other plugins.** The selection popup makes room for plugins such as translators, and you can remove every menu entry the plugin adds.
+- **At your pace.** Set how quickly labels and statistics appear when you point at them, or turn animations off.
 
 <a name="installation"></a>
 
