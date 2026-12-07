@@ -21,7 +21,7 @@
 </p>
 
 <p><img src="docs/images/overview.png" width="100%" alt="Zotero's reader with the paper New players in entrepreneurial finance. Passages are highlighted in several colors. The annotation sidebar on the left shows the profile Literature Review: TCCM and a subcategory such as Finding › Crowdfunding › Success in the head of each annotation. The statistics of the profile button in the toolbar list the annotations per label and subcategory. On the right, the section Better Annotations in its own pane lists the labels of the profile with their subcategories on two levels and the number of annotations for each."><br>
-<sub>One document, one code system: highlights in the label colors, the profile and subcategory in the head of each annotation, the counts per level in the section and the statistics of the toolbar button.</sub></p>
+<sub>Highlights in the colors of their labels, the code of each annotation in the sidebar, the counts in the section and the statistics in the toolbar.</sub></p>
 
 </div>
 
@@ -29,17 +29,17 @@
 
 ## <img src="docs/images/icons/glance.svg" width="26" height="26" align="top" alt="">&nbsp;At a glance
 
-- 🏷️ **A label for every annotation color**, right where you pick a color in Zotero's reader.
-- 🎨 **Up to 40 colors**, in your order, saved as **profiles** you can switch.
-- 📌 **A section next to the reader** to pick colors, count annotations and drag colors onto highlights.
-- 🧪 **Optional advanced functions** (descriptions, subcategories on two levels, labels as tags, a profile per document) that make coding, qualitative analysis and structured literature reviews possible.
-- 📤 **Export** to Excel, CSV and HTML, with labels and subcategories. Every change to annotations can be undone.
+- 🏷️ **A label for every annotation color**, wherever you pick a color in Zotero's reader.
+- 🎨 **More colors in your own order**, saved as **profiles** you switch with one click.
+- 📌 **A section next to the reader** to annotate by click or drag and drop and to see how often each label is used.
+- 🧪 **Optional functions for coding and qualitative analysis:** subcategories, descriptions, labels as tags and a scheme per document.
+- 📤 **Export** to Excel, CSV and HTML. Every change to your annotations can be undone.
 - 🆓 Free and open source, Zotero 7 to 10, 11 languages. ⏱️ [Install in a minute](#installation).
 
 > [!NOTE]
 > **Beta.** Better Annotations works in daily use, but has not yet been tested widely. Please back up your Zotero data directory before you try it and [report problems](https://github.com/CorsiQa/zotero-better-annotations/issues/new?template=bug_report.yml).
 
-Zotero offers eight annotation colors without names, so it is easy to forget which color stands for what. Better Annotations gives every color a label that appears wherever you choose a color, lets you add more colors and keeps several color sets as profiles. Use it to mark findings, methods or open questions while you read. With the advanced functions turned on, it goes further: a label can stand for any category, including a code, subcategories divide it into two further levels, a document can keep its own scheme, and the export lists every annotation with its label and subcategory.
+Zotero offers eight annotation colors without names, so it is easy to forget which color stands for what. Better Annotations gives every color a label that appears wherever you pick a color. Add the colors you need, keep a color scheme for each kind of work and see at a glance how you have annotated a document. If you code texts or work on a structured literature review, subcategories, descriptions and tags turn your colors into a code system.
 
 <a name="features"></a>
 
@@ -51,19 +51,17 @@ Zotero offers eight annotation colors without names, so it is easy to forget whi
 
 ### 🏷️ Labels where you choose a color
 
-The label of a color appears wherever Zotero lets you pick one, so you always see what a color means.
+Every color carries its label wherever Zotero lets you pick one, so you always know what a color means.
 
-**Context menu and toolbar.** Every color shows its label. Colors beyond the first eight move into a submenu.
+**Menus and toolbar.** The context menu and the color menu of the toolbar show each color with its label.
 
-**Selection popup.** Hover a color to see its label and its description.
+**Selection popup.** Point at a color to see its label and what it stands for.
 
-**Subcategories at hand.** Point at a color to open the list of its subcategories, in the popup, in the context menu and in the color menu of the toolbar.
-
-**Sidebar filter.** The color filter of the annotation sidebar names the colors as well.
+**Subcategories at hand.** If a label has subcategories, they open right next to its color.
 
 </td>
 <td width="46%" valign="middle"><img src="docs/images/feature-popup.png" width="380" alt="Selection popup in Zotero's PDF reader after text was selected. The pointer rests on the color of the label Finding, and a list opens beside it: the heading Finding and its subcategories Crowdfunding with Success and Investor Behavior below it, Corporate Venture Capital and Performance, each with a dot in a lighter shade of the label color."><br>
-<sub>Pointing at Finding in the selection popup opens its subcategories, each with a dot in a lighter shade of the label color.</sub></td>
+<sub>Pointing at Finding in the selection popup opens its subcategories.</sub></td>
 </tr>
 </table>
 
@@ -75,15 +73,15 @@ The label of a color appears wherever Zotero lets you pick one, so you always se
 
 ### 📌 A section next to the reader
 
-Next to the reader, a section lists the labels of the document's profile with the number of annotations.
+Your labels stand next to the document, together with how often you have used each of them.
 
-**Click to annotate.** A click on a label or subcategory starts highlighting in its color, or colors the selected text once.
+**Annotate with one click.** Click a label and select text, or click it to color what you have already selected.
 
-**Drag and drop.** Drag a label onto a highlight, onto selected text or onto annotations in the sidebar. Sorting passages into categories becomes as quick as sorting cards. Ctrl+Z reverts the change.
+**Drag and drop.** Drag a label onto a passage or an annotation. Sorting passages into categories becomes as quick as sorting cards.
 
-**Counts.** See how often each label and subcategory is used in the document, or in all files of an item in the library.
+**Counts at a glance.** See how often each label and subcategory occurs in the document or in all files of an item.
 
-**Where you want it.** In the item pane, in a pane of its own with a button in the side navigation, or in a separate window, for example on a second screen.
+**Where it suits you.** In the item pane, in a pane of its own or in a separate window, for example on a second screen.
 
 </td>
 </tr>
@@ -93,41 +91,39 @@ Next to the reader, a section lists the labels of the document's profile with th
 <tr>
 <td width="54%" valign="middle">
 
-### 🌳 A code system with three levels
+### 🌳 A code system for qualitative analysis
 
-Three functions turn your labels into a code system for qualitative analysis and structured reviews. They are off by default; you turn them on under **Profiles → Code System** and **Library → Labels as Tags**.
+For coding texts and structured literature reviews, your labels can grow into a code system. These functions stay hidden until you turn them on.
 
-**Subcategories.** Each label can have two further levels, for example Finding › Crowdfunding › Success. An annotation keeps its label color and stores its subcategory as one tag, such as “Finding/Crowdfunding/Success”.
+**Subcategories.** Divide a label into two further levels, for example Finding › Crowdfunding › Success.
 
-**Reorganize by drag and drop.** Drag labels and subcategories in the color list to another place or level; a frame shows where they will land. By keyboard, Alt+↑ and Alt+↓ move a row, Alt+← and Alt+→ change its level. Annotations follow with their tags.
+**Easy to reorganize.** Drag labels and subcategories to another place or level. Your annotations follow.
 
-**Descriptions.** Define what each label and subcategory means and when to use it, like the definition of a code.
+**Descriptions.** Write down what each code means and when to use it.
 
-**Labels as tags.** Annotations receive the label of their color as a tag, so coded passages can be searched and filtered across the library.
+**Labels as tags.** Coded passages carry their label as a tag, so you can search and filter them across your library.
 
 </td>
-<td width="46%" valign="middle"><img src="docs/images/feature-codesystem.png" width="380" alt="Settings of Better Annotations, page Profiles: the color list of the profile Literature Review: TCCM. Below the labels Theory, Context and Finding stand their subcategories on two levels, indented and with swatches in lighter shades of the label color, each row with a handle, a text field, a plus button and a remove button."><br>
-<sub>The color list of Literature Review: TCCM with subcategories on two levels, in lighter shades of their label color.</sub></td>
+<td width="46%" valign="middle"><img src="docs/images/feature-codesystem.png" width="380" alt="Settings of Better Annotations, page Profiles: the color list of the profile Literature Review: TCCM. Below the labels Theory, Context and Finding stand their subcategories on two levels, indented and with swatches in lighter shades of the label color."><br>
+<sub>The labels of Literature Review: TCCM with their subcategories on two levels.</sub></td>
 </tr>
 </table>
 
 <table>
 <tr>
 <td width="46%" valign="middle"><img src="docs/images/feature-toolbar.png" width="380" alt="Profile button in the reader toolbar with the statistics opened below it: the annotations per label of Literature Review: TCCM with colored bars, the subcategories of each label with their own counts, and a second group for the profile Reading Workflow."><br>
-<sub>Hovering the profile button shows the statistics per label and subcategory; dragging an edge resizes them.</sub></td>
+<sub>Pointing at the profile button shows how often each label and subcategory is used.</sub></td>
 <td width="54%" valign="middle">
 
-### 📊 Reader toolbar and statistics
+### 📊 Statistics in the toolbar
 
-One button in the reader toolbar shows the profile of the document and how many annotations it has.
+A button in the reader toolbar shows the document's profile and how many annotations it has.
 
-**Switch profiles.** A click opens the profile menu.
+**Statistics.** Point at the button to see how often each label and subcategory is used. Make the statistics larger if you need more room.
 
-**Statistics.** Hover the button to see the annotations per label and subcategory, grouped by profile. Drag an edge of the statistics to make them larger.
+**Switch profiles.** A click on the button opens the profile menu.
 
-**One profile at a time.** A filter shows only the annotations of the document's profile, in the list and in the document.
-
-**Tools in the middle.** Zotero's tools stay above the middle of the document, however long the profile name is.
+**Focus on one scheme.** With a scheme per document, show only the annotations of the current profile.
 
 </td>
 </tr>
@@ -137,43 +133,41 @@ One button in the reader toolbar shows the profile of the document and how many 
 <tr>
 <td width="54%" valign="middle">
 
-### 📑 A clearer annotation sidebar
+### 📑 An annotation sidebar to your liking
 
-The list of annotations in the reader shows what you need and hides the rest.
+Decide how much of your annotations the sidebar in the reader shows.
 
-**Lines.** 1 to 5 lines of text and comment per annotation (Zotero shows 3), and the whole text of the selected one.
+**Compact or detailed.** Show more or less of each annotation's text and comment. The selected annotation opens completely.
 
-**Preview.** Rest the pointer on an annotation to see all of it, with its comment and tags.
+**Preview.** Point at an annotation to read all of it, including its comment.
 
-**Hide comments and tags.** Two buttons next to the search hide them in the list.
+**Less clutter.** Hide comments and tags with one click when you only need the passages.
 
-**Profile and subcategory in the head.** With the advanced functions, the head of each annotation names its profile and its subcategory.
-
-**List follows the document.** The list can scroll along with the PDF, and a click on an annotation scrolls the page only when needed.
+**Codes in view.** With subcategories turned on, each annotation shows its code in its head.
 
 </td>
 <td width="46%" valign="middle"><img src="docs/images/feature-sidebar.png" width="380" alt="Annotation sidebar of Zotero's reader. Each annotation shows two lines of text, the profile Literature Review: TCCM and its subcategory in its head. The buttons for hiding comments and tags are active next to the search. The pointer rests on one annotation, and a preview shows its whole text and its comment, which the list hides."><br>
-<sub>Annotations with two lines and their subcategory in the head; resting on one shows its whole text and its comment.</sub></td>
+<sub>Short annotations with their codes in the head, and a preview of the whole annotation.</sub></td>
 </tr>
 </table>
 
 <table>
 <tr>
 <td width="46%" valign="middle"><img src="docs/images/feature-profiles.png" width="380" alt="Template library on the page Profiles of the settings: Reading Workflow, Literature Review TCCM and ADO and Toulmin's argument analysis, each with its labels and the button Use as New Profile. The pointer rests on a label, and a tooltip shows its description."><br>
-<sub>The template library on the page Profiles; pointing at a label shows its description.</sub></td>
+<sub>Templates for different tasks; pointing at a label shows what it stands for.</sub></td>
 <td width="54%" valign="middle">
 
 ### 🗂️ Profiles and templates
 
-Keep different color schemes for different kinds of work, and start from proven ones.
+Keep a color scheme for each kind of work.
 
-**Profiles.** One scheme for reading, another one for a review. Switching changes the labels, never your annotations.
+**Profiles.** One scheme for reading, another for a review or a project. Switching changes the labels, never your annotations.
 
-**7 templates.** Zotero+ and six schemes from research practice with a description for every label: Reading Workflow, Literature Review (TCCM, ADO), Toulmin's argument analysis, the paradigm model of Grounded Theory and PICO.
+**Templates.** Start from ready-made schemes for reading, literature reviews, argument analysis and evidence extraction.
 
-**A profile per document.** Every document can keep its own scheme: the one you chose in it, the one of most of its annotations or the one of a rule for its collection. Several schemes can live in one document.
+**Your own schemes.** Build your own profiles, save them and share them with colleagues as a file.
 
-**Share.** Export a profile as a file and import the profiles of colleagues. The labels of other color plugins can be taken over as a profile.
+**A scheme per document.** If you like, every document keeps its own profile, and several schemes can live side by side.
 
 </td>
 </tr>
@@ -185,19 +179,19 @@ Keep different color schemes for different kinds of work, and start from proven 
 
 ### 📤 Export
 
-Export the annotations of a document, a collection or a library with one row per annotation.
+Take your annotations out of Zotero, for writing, analysis or sharing.
 
-**Excel.** Colored cells, images, grouped columns, a sheet with all labels and their descriptions, and links back to Zotero.
+**What you get.** One row per annotation with its label and subcategory, the highlighted text or image, your comment, tags, page, source and a link back to Zotero.
 
-**CSV.** For R, Python, SPSS and other software, in UTF-8.
+**Excel.** Colored rows to filter and sort, images, and a sheet with all labels and their descriptions.
 
-**HTML.** A readable report grouped by source or by label, to print or save as PDF.
+**CSV.** A plain table for R, Python, SPSS or other software.
 
-**Your selection.** Choose the area, the order, the profile and the options. Subcategories get two columns of their own.
+**HTML.** A readable report, grouped by source or by label, to print or save as PDF.
 
 </td>
 <td width="46%" valign="middle"><img src="docs/images/feature-export.png" width="380" alt="Exported Excel workbook: one row per annotation with colored number and label cells, the columns for the two levels of subcategories, type, extract, comment and description, and an image annotation."><br>
-<sub>An Excel export ordered by label, with colored cells, the columns for subcategories and an image annotation.</sub></td>
+<sub>An Excel export ordered by label, with subcategories and an image annotation.</sub></td>
 </tr>
 </table>
 
@@ -209,54 +203,54 @@ Export the annotations of a document, a collection or a library with one row per
 <tr>
 <td width="33%" valign="top">
 
-#### 🏷️ Labels in 4 menus
+#### 🏷️ Labels everywhere
 
-- Context menu of an annotation
-- Color menu of the reader toolbar
-- Selection popup, with descriptions
+- Context menu and toolbar
+- Selection popup
 - Color filter of the sidebar
+- Descriptions as tooltips
 
 </td>
 <td width="33%" valign="top">
 
-#### 🎨 Up to 40 colors
+#### 🎨 Your colors
 
-- Any color, by hex code or picker
-- 7 palettes with 12 colors each
-- One palette for a whole profile
-- Hide colors you do not need
+- Add colors and pick them freely
+- Palettes for a quick start
+- Your own order
+- Hide what you do not need
 
 </td>
 <td width="33%" valign="top">
 
-#### 🌳 3 levels
+#### 🌳 Code system
 
-- Label and two levels below it
-- Shades of the label color
-- Move by drag and drop or keyboard
-- Tags follow every change
+- Subcategories on two levels
+- A description for every code
+- Labels as tags
+- Reorganize by drag and drop
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-#### 🗂️ 7 templates
+#### 🗂️ Profiles and templates
 
-- Reading Workflow, Zotero+
-- Literature Review: TCCM, ADO
-- Toulmin, Grounded Theory, PICO
-- Six with descriptions of all labels
+- Templates for different tasks
+- Your own schemes as profiles
+- Share them as files
+- A scheme per document
 
 </td>
 <td valign="top">
 
-#### 📍 3 places for the section
+#### 📌 Section next to the reader
 
-- Item pane, with Zotero's sections
-- Own pane in the side navigation
-- Separate window
-- Click, drag and count in all of them
+- Annotate by click or drag
+- Counts per label
+- In its own pane or window
+- Descriptions at hand
 
 </td>
 <td valign="top">
@@ -265,62 +259,62 @@ Export the annotations of a document, a collection or a library with one row per
 
 - Per label and subcategory
 - Grouped by profile
-- Resizable by dragging an edge
-- Warning about shared colors
+- Opens when you point at it
+- Size to your liking
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-#### 📑 1 to 5 lines in the sidebar
+#### 📑 Annotation sidebar
 
-- Preview on hover
+- Compact or detailed annotations
+- Preview of the whole annotation
 - Hide comments and tags
 - List follows the document
-- Colors and tags fold away
 
 </td>
 <td valign="top">
 
-#### 📤 3 export formats
+#### 📤 Export
 
 - Excel, CSV and HTML
-- Document, items, collection or library
+- Labels, comments, images, sources
 - Ordered by source or by label
-- Images, descriptions, subcategories
+- Links back to Zotero
 
 </td>
 <td valign="top">
 
 #### 🖌️ Recolor and merge
 
-- All annotations of one color at once
-- In a document, a collection or everywhere
+- Recolor existing annotations
+- Merge two categories into one
 - Tags follow the new color
-- Profiles for annotations without one
+- In a document or a whole library
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-#### 💾 Backups and history
+#### 💾 Safe to try
 
-- Colors saved on first start
-- Up to 50 changes, each can be undone
-- Full backup for another computer
-- Nothing changes without asking
+- Colors saved before first use
+- Asks before it changes anything
+- Every change can be undone
+- Full backup for a new computer
 
 </td>
 <td valign="top">
 
-#### ⚙️ 5 settings pages
+#### ⚙️ Fine-tuning
 
-- Advanced settings for fine values
-- Reset per card, per page or all
 - Accent color, delays, animations
-- Update check when the settings open
+- Advanced settings when you need them
+- Back to the defaults in one step
+- Updates through Zotero
 
 </td>
 <td valign="top">
