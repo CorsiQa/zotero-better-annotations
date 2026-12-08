@@ -19,6 +19,8 @@ BetterAnnotations.Sidebar = {
   DWELL: 1000, // design system: “dwell”, the wait of large previews (E8); General → Timing (advanced)
   _docs: new Set(),
   _views: new Set(),
+  // Marks the views this load wrapped; a wrapper of an earlier load is replaced
+  _navToken: "n" + Date.now().toString(36),
   _preview: null,
 
   get SB() {
@@ -118,6 +120,7 @@ BetterAnnotations.Sidebar = {
       if (view.__bacNavigate) {
         view.navigate = view.__bacNavigate;
         view.__bacNavigate = null;
+        view.__bacNavigateToken = null;
       }
     }
     this._views.clear();
@@ -183,6 +186,8 @@ BetterAnnotations.Sidebar = {
 .bac-selector-strip > svg { transition: transform .12s; }
 .bac-selector-strip[data-bac-folded] > svg { transform: rotate(180deg); }
 .selector[data-bac-folded] { display: none !important; }
+/* Folded with an active color filter: a warning sign before the arrow, as in the hints of the item pane */
+.bac-selector-strip > .bac-strip-warn { margin-inline-end: 4px; font-size: 11px; line-height: 1; color: var(--accent-orange, #d97706); }
 #sidebarContainer .sidebar-toolbar > .bac-side-tools + .end { margin-left: 0; margin-right: 0; }
 /* Preview of a whole annotation (dwell on an annotation in the sidebar) */
 .bac-preview { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; width: max-content; max-width: min(440px, calc(100vw - 16px));
@@ -387,7 +392,21 @@ BetterAnnotations.Sidebar = {
     const folded = SB.setting("sidebarTagsFolded") === true;
     selector.toggleAttribute("data-bac-folded", folded);
     strip.toggleAttribute("data-bac-folded", folded);
-    const label = S(folded ? "sideTagsShow" : "sideTagsHide");
+    // Folded with a color chosen in Zotero's color filter: a warning sign in the strip (beta.4-test.5)
+    const filtered = folded && !!selector.querySelector(".colors .color.selected");
+    let warn = strip.querySelector(".bac-strip-warn");
+    if (filtered && !warn) {
+      warn = doc.createElement("span");
+      warn.className = "bac-strip-warn";
+      warn.setAttribute("aria-hidden", "true");
+      warn.textContent = "\u26A0";
+      strip.prepend(warn);
+    }
+    else if (!filtered && warn) {
+      warn.remove();
+    }
+    strip.toggleAttribute("data-bac-filtered", filtered);
+    const label = S(folded ? (filtered ? "sideTagsShowFiltered" : "sideTagsShow") : "sideTagsHide");
     if (strip.getAttribute("title") !== label) {
       strip.setAttribute("title", label);
       strip.setAttribute("aria-label", label);
@@ -807,14 +826,24 @@ BetterAnnotations.Sidebar = {
     if (!internal) {
       return;
     }
+    const win = reader._iframeWindow;
+    if (!win) {
+      return;
+    }
     const self = this;
     for (const view of [internal._primaryView, internal._secondaryView]) {
-      if (!view || view.__bacNavigate || typeof view.navigate !== "function") {
+      if (!view || typeof view.navigate !== "function" || view.__bacNavigateToken === this._navToken) {
         continue;
       }
-      const original = view.navigate;
+      // The reader's own function, never a wrapper of an earlier version
+      const original = typeof view.__bacNavigate === "function" ? view.__bacNavigate : view.navigate;
       view.__bacNavigate = original;
-      view.navigate = function (location, options) {
+      // beta.4-test.5: The view lives in the reader's window. A plain function
+      // from here passed Zotero's location on with original.apply(this,
+      // arguments): apply was the reader's own, which cannot read our
+      // arguments, so Zotero got no location and nothing happened. Exported
+      // function, arguments named.
+      view.navigate = Components.utils.exportFunction(function (location, options) {
         if (location && location.annotationID && !options && self.SB.setting("scrollIfNeeded") !== false) {
           let handled = false;
           try {
@@ -824,11 +853,12 @@ BetterAnnotations.Sidebar = {
             self.SB.logError(e);
           }
           if (handled) {
-            return Promise.resolve();
+            return undefined;
           }
         }
-        return original.apply(this, arguments);
-      };
+        return options === undefined ? original.call(view, location) : original.call(view, location, options);
+      }, win);
+      view.__bacNavigateToken = this._navToken;
       this._views.add(view);
     }
   },
@@ -901,7 +931,11 @@ BetterAnnotations.Sidebar = {
       view._onManualNavigation && view._onManualNavigation();
     }
     catch (e) {}
-    container.scrollTo({ left, top, behavior: "instant" });
+    // Numbers, not an options object: the container belongs to the reader's
+    // window, which cannot read an object from here (scrollTo({ … }) arrived
+    // empty and the view did not move)
+    container.scrollLeft = left;
+    container.scrollTop = top;
     const moved = Math.abs(container.scrollLeft - from[0]) > 1 || Math.abs(container.scrollTop - from[1]) > 1;
     SB.log("navigate: " + id + " rect " + Array.from(rect).map(Math.round).join(",") + " view " + [box.x, box.y, box.w, box.h].map(Math.round).join(",")
       + " scroll " + from.map(Math.round).join(",") + " → " + [left, top].map(Math.round).join(",") + (moved ? "" : " (did not move, Zotero navigates)"));

@@ -1652,6 +1652,8 @@ BetterAnnotations.PanelView = class {
       const t = reader && this.SB.Subs.toolFor(reader);
       tool += t ? ":" + t.id : "";
       filter = reader && this.SB.Profiles.filterActive(reader) ? "f" : "";
+      // Zotero's color filter: the hint below the totals
+      filter += reader ? this.SB.Profiles.filterColors(reader).join(",") : "";
     }
     catch (e) {}
     return [this.Panel.profileIdOf(this.target), this.target ? this.target.tabID || this.target.attachmentIDs.join(",") : "", tool, n, filter].join("|");
@@ -1974,12 +1976,17 @@ BetterAnnotations.PanelView = class {
     if (othersText) {
       parts.push(this.h("div", { class: "bac-p-hint bac-p-others", text: othersText }));
     }
-    // Hidden labels and subcategories: a hint with “Show All” below the totals (beta.4; at the top it pushed the list down)
+    // Status of the list in a block of its own below a line (beta.4-test.5): Zotero's color filter,
+    // hidden labels and subcategories (at the top the hint pushed the list down), annotations without a profile
+    const status = [];
+    if (reader && SB.Profiles.filterColors(reader).length) {
+      status.push(this.h("div", { class: "bac-p-hint bac-p-filter-hint", role: "note", text: S("colorFilterHint") }));
+    }
     const shownProfiles = [profile.id].concat(view === "All" || view === "Every"
       ? [...summary.byProfile.keys()].filter(id => id && id !== profile.id && summary.byProfile.get(id)) : []).filter(Boolean);
     const hiddenCount = shownProfiles.reduce((n, id) => n + SB.Visibility.hiddenIn(id).length, 0);
     if (hiddenCount) {
-      parts.push(this.h("div", { class: "bac-p-hint bac-p-vis-hint", title: S("visTip") },
+      status.push(this.h("div", { class: "bac-p-hint bac-p-vis-hint", title: S("visTip") },
         this.h("span", { text: S("visHint", { n: hiddenCount }) + " · " }),
         this.h("button", {
           class: "bac-p-link",
@@ -1991,7 +1998,7 @@ BetterAnnotations.PanelView = class {
     // Annotations without a profile tag (older ones, from Zotero's apps): offer to assign them
     const untagged = reader ? SB.Profiles.untaggedCount(reader) : 0;
     if (untagged) {
-      parts.push(this.h("div", { class: "bac-p-hint bac-p-untagged" },
+      status.push(this.h("div", { class: "bac-p-hint bac-p-untagged" },
         this.h("span", { text: S(filtered ? "untaggedHidden" : "untaggedHint", { n: untagged }) + " " }),
         this.h("button", {
           class: "bac-p-link",
@@ -1999,6 +2006,9 @@ BetterAnnotations.PanelView = class {
           title: S("assignTip", { profile: profile.name }),
           on: { click: () => this.assignUntagged(reader, profile) },
         }, S("btnAssignUntagged"))));
+    }
+    if (status.length) {
+      parts.push(this.h("div", { class: "bac-p-status bac-p-line" }, ...status));
     }
     const shared = SB.setting("panelSharedHint") !== false ? SB.Profiles.sharedColorsText(summary) : "";
     if (shared) {
@@ -2749,8 +2759,14 @@ textarea.bac-p-desc-field::placeholder { color: var(--fill-secondary, GrayText);
 .bac-p-total .bac-p-name { grid-column: 1 / 3; }
 /* The total starts where the hints below it start, also with triangles (beta.4) */
 .bac-p-twisties .bac-p-total { padding-inline-start: 6px; }
-/* Warning below a line across the full width, like the total */
-.bac-p-warn { margin-top: 8px; padding: 8px 7px 0; }
+/* Blocks below the list, each below a line across the full width (total, status, warning); the same room
+   above and below every line (beta.4-test.5, measured in the simulation) */
+.bac-p-warn { margin-top: var(--bac-p-gap-above, 8px); padding: var(--bac-p-gap-below, 8px) 7px 0; }
+.bac-p-status { margin-top: var(--bac-p-gap-above, 8px); padding-top: var(--bac-p-gap-below, 8px); }
+.bac-p-status > .bac-p-hint:first-child { margin-top: 0; }
+/* Right after the total row: its padding and taller line already give room below its text */
+.bac-p-total + .bac-p-status, .bac-p-total + .bac-p-warn { margin-top: calc(var(--bac-p-gap-above, 8px) - var(--bac-p-pad, 3px) - 1px); }
+.bac-p-filter-hint::before { content: "⚠ "; color: var(--accent-orange, #d97706); }
 /* Lines from edge to edge of the pane: past the padding of Zotero's section
    (measured in bleed(): --bac-bleed-l, --bac-bleed-r) */
 .bac-p-line, .bac-p-bar { position: relative; }

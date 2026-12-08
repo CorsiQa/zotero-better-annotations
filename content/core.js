@@ -21,6 +21,19 @@ var BetterAnnotations = {
   STOCK_COLORS: ["#ffd400", "#ff6666", "#5fb236", "#2ea8e5", "#a28ae5", "#e56eee", "#f19837", "#aaaaaa"],
   /** Four extra colors that fill gaps in the color wheel: teal, pink, indigo, lime. */
   PLUS_COLORS: ["#2bc4a9", "#ff85b8", "#6b7ff0", "#b4d334"],
+  /**
+   * Palette “Pastel Bold” in the order of Zotero+. New profiles and the
+   * templates start with it (beta.4, decision of 2026-12-08): Zotero's own
+   * colors belong to the profile “Zotero”, so that annotations already in
+   * the library are not counted twice.
+   */
+  NEW_PROFILE_COLORS: ["#ffd966", "#ff8f8f", "#93d67f", "#7dc4ee", "#b29df2", "#eb8fe8", "#ffb26b", "#bdbdbd", "#73d9c1", "#ff9fc8", "#98a6f4", "#c8e36a"],
+
+  /** The color of a Zotero+ slot in the palette of new profiles (other colors stay). */
+  newProfileColor(color) {
+    const i = [...this.STOCK_COLORS, ...this.PLUS_COLORS].indexOf(this.normalize(color));
+    return i >= 0 ? this.NEW_PROFILE_COLORS[i] : color;
+  },
 
   /**
    * Example palettes with 12 colors each. All use the same order as
@@ -31,8 +44,9 @@ var BetterAnnotations = {
   get PALETTES() {
     return [
       { key: "palZoteroPlus", fixed: true, colors: [...this.STOCK_COLORS, ...this.PLUS_COLORS] },
+      // beta.4: Pastel Bold second (decision of 2026-12-08); new profiles and the templates use it
+      { key: "palPastelBold", colors: [...this.NEW_PROFILE_COLORS] },
       { key: "palPastel", colors: ["#ffe9a3", "#ffb8b8", "#bfe8b5", "#aedaf2", "#cfc2f5", "#f3bdf2", "#ffd0a6", "#d9d9d9", "#aeeadb", "#ffc6de", "#bcc6f7", "#dcefa6"] },
-      { key: "palPastelBold", colors: ["#ffd966", "#ff8f8f", "#93d67f", "#7dc4ee", "#b29df2", "#eb8fe8", "#ffb26b", "#bdbdbd", "#73d9c1", "#ff9fc8", "#98a6f4", "#c8e36a"] },
       { key: "palNeon", colors: ["#ffff33", "#ff4d4d", "#39ff14", "#00e5ff", "#bf5fff", "#ff3fd2", "#ff9f1c", "#c8c8c8", "#00ffc6", "#ff6ec7", "#6e7bff", "#c6ff00"] },
       { key: "palStrong", colors: ["#fad51e", "#fa1e1e", "#1efa1e", "#1e9efa", "#6f1efa", "#dd1efa", "#fa851e", "#8c8c8c", "#1eface", "#fa1e8c", "#1e43fa", "#b8fa1e"] },
       { key: "palMuted", colors: ["#b8ae7d", "#b87d7d", "#7db87d", "#7d9fb8", "#927db8", "#b07db8", "#b8987d", "#a8a8a8", "#7db8ac", "#b87d9a", "#7d87b8", "#a6b87d"] },
@@ -1283,7 +1297,8 @@ BetterAnnotations.Store = {
     // Data from 1.0.0-beta.1: “Zotero+” was built in; it becomes an ordinary profile
     // with the same ID, so document choices, rules and tags keep working
     if (!(input.version >= 4) && !out.profiles.some(p => p.id === "zoteroplus")) {
-      const plus = this.plusProfile();
+      // Zotero's colors: the annotations of these users have them
+      const plus = this.plusProfile(true);
       let name = plus.name;
       let n = 2;
       while (names.has(name.toLowerCase())) {
@@ -1450,15 +1465,20 @@ BetterAnnotations.Store = {
     };
   },
 
-  /** Plugin default: twelve colors, the first eight labeled, four empty. */
-  plusPreset() {
+  /**
+   * Plugin default: twelve colors, the first eight labeled, four empty.
+   * Since beta.4 in the palette of new profiles (Pastel Bold); stock: in
+   * Zotero's colors, only for data from 1.0.0-beta.1, whose annotations
+   * have those colors.
+   */
+  plusPreset(stock) {
     const SB = this.SB;
     const labels = SB.S("plusLabels");
     return {
       id: "zoteroplus",
       name: SB.S("presetPlus"),
       preset: true,
-      colors: [...SB.STOCK_COLORS, ...SB.PLUS_COLORS].map((color, i) => ({
+      colors: (stock ? [...SB.STOCK_COLORS, ...SB.PLUS_COLORS] : SB.NEW_PROFILE_COLORS).map((color, i) => ({
         id: "plus" + i,
         color,
         label: labels[i] || "",
@@ -1471,9 +1491,9 @@ BetterAnnotations.Store = {
     return this.data.profiles;
   },
 
-  /** “Zotero+” as an ordinary profile (first start, migration). */
-  plusProfile() {
-    const p = this.plusPreset();
+  /** “Zotero+” as an ordinary profile (first start; stock: migration of data from 1.0.0-beta.1). */
+  plusProfile(stock) {
+    const p = this.plusPreset(stock);
     delete p.preset;
     p.modified = new Date().toISOString();
     return p;

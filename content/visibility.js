@@ -199,7 +199,8 @@ BetterAnnotations.Visibility = {
       const win = reader._iframeWindow;
       win.setTimeout(() => {
         try {
-          manager.setFilter({});
+          // An empty object of the reader's window: an object from here would arrive unreadable
+          manager.setFilter(Components.utils.cloneInto({}, win));
         }
         catch (e) {
           this.SB.logError(e);

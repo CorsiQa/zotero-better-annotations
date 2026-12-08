@@ -10,6 +10,7 @@ Changes for the next release are collected here. The section is renamed to the v
 ### New
 - **Hide labels and subcategories:** a click on the square of a label or the dot of a subcategory in the section, its own area or the separate window hides its annotations in the document and in the reader's sidebar; the square or dot then shows a thin gray outline. A label hides its subcategories as well. Hidden entries belong to the profile and are kept across restarts; “Show All” below the totals shows everything, and a new annotation in a hidden entry shows it again
 - **Spacing and text size** of the list in the section, its own area and the separate window (Appearance → Section in the Item Pane): Spacing Small or Normal, Text size Small, Normal or Large
+- **Color filter hint:** while colors are chosen in Zotero's filter in the reader's sidebar, a hint below the totals of the section says so; folded, the strip of colors and tags shows a warning sign
 
 ### Changed
 - **Reader sidebar:** the number of lines follows Zotero (3) unless you choose “Custom”; then it is set separately for the text and for the comment (1 to 5 each). The button “List follows the document” shows by default next to “Hide comments” and “Hide tags”; following starts when you press it
@@ -20,9 +21,11 @@ Changes for the next release are collected here. The section is renamed to the v
 - **Shades of subcategories:** always lighter, also for very light colors such as yellow
 - **Scroll only when needed:** a click on an annotation out of view scrolls just far enough that it appears at the nearer edge
 - **Export:** with annotations of several profiles, “Profile” is the second column
+- **New profiles in Pastel Bold:** new profiles from Zotero+, the example profile Zotero+ and all templates use the palette Pastel Bold, so they share no color with the profile Standard and the annotations already in your library. Pastel Bold is second among the palettes; **+** suggests a free color of the palette the profile uses most
+- **Below the list:** the hints on Zotero's color filter, hidden entries and annotations without a profile stand together below a line, with the same room above and below every line
 
 ### Fixed
-- **Reader:** a click on an annotation in the sidebar could leave the document where it was
+- **Reader:** a click on an annotation in the sidebar did nothing (Zotero got no target from the plugin's scrolling, and the view did not move)
 - **Undo after dragging:** Ctrl+Z (macOS: Cmd+Z) right after dropping a label or subcategory on an annotation now undoes it, also while the annotation stays selected
 - **Section:** the total below the list was indented when subcategories are on
 - **Reader sidebar:** after a reader tab had been closed, “Hide comments”, “Hide tags”, the number of lines and the other options of Appearance → Annotations only took effect in documents opened afterwards. They now apply at once in every open document, and the buttons act on the first click. The preview of a whole annotation appears again where comments or tags are hidden

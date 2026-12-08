@@ -3,6 +3,8 @@
  * Ready-made profiles based on established frameworks and common reading workflows.
  * Using a template creates an own profile that can be edited freely. The first entry
  * (builtin) is the plugin default Zotero+; its strings come from the locale files.
+ * Colors: palette Pastel Bold in the slots of Zotero+ (beta.4, decision of
+ * 2026-12-08), so that a profile from a template does not share Zotero's colors.
  * descriptions: one sentence per label (same order), taken over as the
  * descriptions of the labels (phase 5 of beta.3).
  */
@@ -15,18 +17,18 @@ BetterAnnotations.TEMPLATES = [
     "builtin": true,
     "source": null,
     "colors": [
-      "#ffd400",
-      "#ff6666",
-      "#5fb236",
-      "#2ea8e5",
-      "#a28ae5",
-      "#e56eee",
-      "#f19837",
-      "#aaaaaa",
-      "#2bc4a9",
-      "#ff85b8",
-      "#6b7ff0",
-      "#b4d334"
+      "#ffd966",
+      "#ff8f8f",
+      "#93d67f",
+      "#7dc4ee",
+      "#b29df2",
+      "#eb8fe8",
+      "#ffb26b",
+      "#bdbdbd",
+      "#73d9c1",
+      "#ff9fc8",
+      "#98a6f4",
+      "#c8e36a"
     ],
     "text": {}
   },
@@ -34,12 +36,12 @@ BetterAnnotations.TEMPLATES = [
     "id": "tccm",
     "source": "Paul & Rosado-Serrano (2019)",
     "colors": [
-      "#2ea8e5",
-      "#5fb236",
-      "#a28ae5",
-      "#f19837",
-      "#ffd400",
-      "#ff6666"
+      "#7dc4ee",
+      "#93d67f",
+      "#b29df2",
+      "#ffb26b",
+      "#ffd966",
+      "#ff8f8f"
     ],
     "text": {
       "en": {
@@ -268,13 +270,13 @@ BetterAnnotations.TEMPLATES = [
     "id": "ado",
     "source": "Paul & Benito (2018)",
     "colors": [
-      "#a28ae5",
-      "#ffd400",
-      "#5fb236",
-      "#f19837",
-      "#2ea8e5",
-      "#aaaaaa",
-      "#ff6666"
+      "#b29df2",
+      "#ffd966",
+      "#93d67f",
+      "#ffb26b",
+      "#7dc4ee",
+      "#bdbdbd",
+      "#ff8f8f"
     ],
     "text": {
       "en": {
@@ -525,12 +527,12 @@ BetterAnnotations.TEMPLATES = [
     "id": "toulmin",
     "source": "Toulmin (1958)",
     "colors": [
-      "#ffd400",
-      "#5fb236",
-      "#2ea8e5",
-      "#a28ae5",
-      "#f19837",
-      "#ff6666"
+      "#ffd966",
+      "#93d67f",
+      "#7dc4ee",
+      "#b29df2",
+      "#ffb26b",
+      "#ff8f8f"
     ],
     "text": {
       "en": {
@@ -759,13 +761,13 @@ BetterAnnotations.TEMPLATES = [
     "id": "paradigm",
     "source": "Strauss & Corbin (1990)",
     "colors": [
-      "#ffd400",
-      "#ff6666",
-      "#2ea8e5",
-      "#a28ae5",
-      "#5fb236",
-      "#f19837",
-      "#aaaaaa"
+      "#ffd966",
+      "#ff8f8f",
+      "#7dc4ee",
+      "#b29df2",
+      "#93d67f",
+      "#ffb26b",
+      "#bdbdbd"
     ],
     "text": {
       "en": {
@@ -1016,13 +1018,13 @@ BetterAnnotations.TEMPLATES = [
     "id": "pico",
     "source": "Richardson et al. (1995)",
     "colors": [
-      "#2ea8e5",
-      "#5fb236",
-      "#a28ae5",
-      "#ffd400",
-      "#aaaaaa",
-      "#f19837",
-      "#ff6666"
+      "#7dc4ee",
+      "#93d67f",
+      "#b29df2",
+      "#ffd966",
+      "#bdbdbd",
+      "#ffb26b",
+      "#ff8f8f"
     ],
     "text": {
       "en": {
@@ -1273,14 +1275,14 @@ BetterAnnotations.TEMPLATES = [
     "id": "reading",
     "source": null,
     "colors": [
-      "#ffd400",
-      "#e56eee",
-      "#5fb236",
-      "#ff6666",
-      "#f19837",
-      "#2ea8e5",
-      "#a28ae5",
-      "#2bc4a9"
+      "#ffd966",
+      "#eb8fe8",
+      "#93d67f",
+      "#ff8f8f",
+      "#ffb26b",
+      "#7dc4ee",
+      "#b29df2",
+      "#73d9c1"
     ],
     "text": {
       "en": {

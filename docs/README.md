@@ -74,6 +74,7 @@ In the list:
 - **Click a label** (reader): turns on highlighting in this color (underlining, if Zotero's popup is set to underline). A second click returns to the pointer. With text or annotations selected, the click colors them once and the tool stays as it is. A click on a subcategory does the same with the subcategory.
 - **Drag and drop**: drag a label or subcategory onto an annotation in the reader's sidebar, onto a highlight in a PDF or onto selected text. If the target is one of several selected annotations, all of them change. Labels of other profiles can be dragged as well; the annotation then gets that profile. Ctrl+Z (macOS: Cmd+Z) in the reader reverts the change.
 - **Hide a label or subcategory**: a click on its square or dot hides its annotations in the document and in the reader's sidebar; the square or dot then shows only a thin gray outline. A label hides its subcategories as well. A click on a hidden square or dot, or on one below it, shows it again; **Show All** below the totals shows everything. Hidden entries belong to the profile and stay hidden in every document of the profile, also after a restart. A new annotation in a hidden label or subcategory shows it again. Numbers keep counting hidden annotations.
+- **Color filter**: while colors are chosen in Zotero's filter at the bottom of the reader's sidebar, a hint below the totals says so, together with the hint on hidden entries.
 - **Triangles** before a label or a subcategory of level 2 fold their children. Other profiles fold the same way; the section, the separate window and the statistics share this state.
 - **Pencil** (with descriptions shown): edits the description of the row, also of subcategories and labels of other profiles.
 - Below the list: all annotations of the document, annotations without a profile tag (**Assign**) and a warning if profiles in the document share colors.
@@ -92,7 +93,7 @@ Better Annotations adjusts the list of annotations on the left of the reader. Th
 - **Hide comments and tags**: two buttons next to Zotero's search hide them in the list. The selected annotation still shows them; its context menu offers **Add Comment** and **Add Tags…**.
 - **List follows the document**: a third button lets the list scroll along with the PDF. The first annotation in view, in reading order, glides to the top of the list; the list moves only when that annotation changes. This works with two columns, spreads and horizontal scrolling. It pauses while the pointer is over the list. The button shows by default; following starts when you press it. PDF only.
 - **Scroll only when needed**: a click on an annotation keeps the page where it is while the annotation is visible. Otherwise it scrolls just far enough that the annotation appears at the nearer edge of the view, also with the list following the document or not.
-- **Colors and tags** at the bottom of the sidebar fold to a strip with an arrow.
+- **Colors and tags** at the bottom of the sidebar fold to a strip with an arrow. With a color filter set, the strip shows a warning sign.
 - **Head of an annotation**: with a profile per document, it names the profile of the annotation instead of showing the profile tag. With subcategories, it shows the path such as “Crowdfunding › Success” instead of the tag.
 
 ## The settings
@@ -115,10 +116,10 @@ A profile stores a complete palette: colors, labels, order, visibility, descript
 | Profile | Description |
 |---|---|
 | **Standard** | Built in and active after the installation: Zotero without changes, 8 colors named after the color. It cannot be changed or deleted; when you save changes to it, the plugin asks for a name and creates a new profile. |
-| **Zotero+** | Example profile, created at the first start. 12 colors: the 8 Zotero colors plus teal, pink, indigo and lime. The first 8 carry labels for literature work: Key Finding, Critique / Limitation, Method & Data, Theory & Definition, Research Question / Hypothesis, Implication, Research Gap, Background. The 4 extra colors are empty and therefore hidden until you name them. It can be changed or deleted like your own profiles. |
+| **Zotero+** | Example profile, created at the first start. 12 colors of the palette Pastel Bold, in the order of Zotero's 8 colors plus teal, pink, indigo and lime, so they do not share a color with the profile Standard and the annotations already in your library. The first 8 carry labels for literature work: Key Finding, Critique / Limitation, Method & Data, Theory & Definition, Research Question / Hypothesis, Implication, Research Gap, Background. The 4 extra colors are empty and therefore hidden until you name them. It can be changed or deleted like your own profiles. |
 | Your profiles | Any number of own palettes. |
 
-- **New Profile…** asks whether to start with the current palette (including unsaved changes) or with Zotero+.
+- **New Profile…** asks whether to start with the current palette (including unsaved changes) or with Zotero+. Profiles from Zotero+ and from the templates use the palette Pastel Bold. **+** suggests a free color of the palette the profile uses most.
 - **Rename…** and **Delete…** apply to your own profiles.
 - **Export Profile…** saves the profile shown as a JSON file of its own; the file name contains the profile name. **Import Profile…** adds such a profile and shows it. Use this to exchange profiles with colleagues, for example when you work together in a group library. If the name already exists, the imported profile gets a number.
 - **Browse Templates** opens the template library (see below).
@@ -168,7 +169,7 @@ Below the list:
 
 ### Color picker
 
-The picker offers a saturation/brightness field, a hue slider, a hex field, the color picker of your operating system and seven palettes with 12 colors each: Zotero+, Pastel, Pastel Bold, Neon, Strong, Muted and Earth. Below them, **Recently Used** shows the last 12 colors you chose; this row also appears under **Apply Palette…**. **Sorted** shows the palettes ordered by hue; **Zotero** shows them in the order of the Zotero+ slots, so you can see which colors correspond to each other. Zotero+ always keeps its own order. Esc restores the previous color.
+The picker offers a saturation/brightness field, a hue slider, a hex field, the color picker of your operating system and seven palettes with 12 colors each: Zotero+, Pastel Bold, Pastel, Neon, Strong, Muted and Earth. Below them, **Recently Used** shows the last 12 colors you chose; this row also appears under **Apply Palette…**. **Sorted** shows the palettes ordered by hue; **Zotero** shows them in the order of the Zotero+ slots, so you can see which colors correspond to each other. Zotero+ always keeps its own order. Esc restores the previous color.
 
 ### Code System
 

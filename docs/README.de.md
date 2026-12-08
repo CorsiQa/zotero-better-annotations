@@ -74,6 +74,7 @@ In der Liste:
 - **Klick auf ein Label** (Reader): schaltet das Hervorheben in dieser Farbe ein (das Unterstreichen, wenn Zoteros Popup auf Unterstreichen steht). Ein zweiter Klick schaltet zurück auf den Zeiger. Ist Text oder eine Annotation ausgewählt, färbt der Klick sie einmalig ein, das Werkzeug bleibt unverändert. Ein Klick auf eine Unterkategorie wirkt ebenso, mit der Unterkategorie.
 - **Ziehen und Ablegen**: Ziehe ein Label oder eine Unterkategorie auf eine Annotation in der Seitenleiste des Readers, auf eine Hervorhebung im PDF oder auf markierten Text. Ist das Ziel eine von mehreren ausgewählten Annotationen, ändern sich alle. Auch Labels anderer Profile lassen sich ziehen; die Annotation erhält dann dieses Profil. Strg+Z (macOS: Cmd+Z) im Reader macht die Änderung rückgängig.
 - **Label oder Unterkategorie ausblenden**: Ein Klick auf das Quadrat oder den Punkt blendet ihre Annotationen im Dokument und in der Seitenleiste des Readers aus; vom Quadrat oder Punkt bleibt dann nur ein dünner grauer Rand. Ein Label blendet seine Unterkategorien mit aus. Ein Klick auf ein hohles Quadrat oder einen hohlen Punkt, auch darunter, blendet es wieder ein; **Alle einblenden** unter den Summen blendet alles ein. Ausgeblendetes gehört zum Profil und bleibt in allen Dokumenten des Profils ausgeblendet, auch nach einem Neustart. Eine neue Annotation in einem ausgeblendeten Label oder einer ausgeblendeten Unterkategorie blendet sie wieder ein. Die Zahlen zählen ausgeblendete Annotationen weiter.
+- **Farbfilter**: Solange in Zoteros Filter unten in der Seitenleiste des Readers Farben gewählt sind, weist ein Hinweis unter den Summen darauf hin, zusammen mit dem Hinweis auf Ausgeblendetes.
 - **Dreiecke** vor einem Label oder einer Unterkategorie der Ebene 2 klappen ihre Kinder zu. Andere Profile klappen ebenso zu. Abschnitt, eigenes Fenster und Statistik teilen diesen Zustand.
 - **Stift** (bei angezeigten Beschreibungen): bearbeitet die Beschreibung der Zeile, auch bei Unterkategorien und Labels anderer Profile.
 - Unter der Liste: alle Annotationen des Dokuments, Annotationen ohne Profil-Tag (**Zuordnen**) und eine Warnung, wenn Profile im Dokument dieselben Farben nutzen.
@@ -92,7 +93,7 @@ Better Annotations passt die Liste der Annotationen links im Reader an. Die Opti
 - **Kommentare und Tags ausblenden**: Zwei Buttons neben Zoteros Suche blenden sie in der Liste aus. Die ausgewählte Annotation zeigt sie weiter; ihr Kontextmenü bietet **Kommentar hinzufügen** und **Tags hinzufügen…**.
 - **Liste folgt dem Dokument**: Ein dritter Button lässt die Liste mit dem PDF mitscrollen. Die erste sichtbare Annotation in Leserichtung gleitet an den Anfang der Liste; die Liste bewegt sich nur, wenn diese Annotation wechselt. Das funktioniert auch bei zwei Spalten, Doppelseiten und horizontalem Scrollen. Solange der Mauszeiger über der Liste ist, pausiert das. Der Button ist standardmäßig sichtbar, das Mitscrollen beginnt mit einem Klick darauf. Nur bei PDF-Dateien.
 - **Nur bei Bedarf scrollen**: Ein Klick auf eine Annotation lässt die Seite stehen, solange die Annotation sichtbar ist. Sonst scrollt sie nur so weit, dass die Annotation am näheren Rand der Ansicht erscheint, unabhängig davon, ob die Liste dem Dokument folgt.
-- **Farben und Tags** unten in der Seitenleiste klappen zu einem Streifen mit Pfeil zu.
+- **Farben und Tags** unten in der Seitenleiste klappen zu einem Streifen mit Pfeil zu. Ist dabei ein Farbfilter gesetzt, zeigt der Streifen ein Warnzeichen.
 - **Kopf einer Annotation**: Mit einem Profil je Dokument nennt er das Profil der Annotation statt den Profil-Tag zu zeigen. Mit Unterkategorien zeigt er den Pfad wie „Crowdfunding › Success“ statt des Tags.
 
 ## Die Einstellungen
@@ -115,10 +116,10 @@ Ein Profil speichert eine vollständige Palette: Farben, Labels, Reihenfolge, Si
 | Profil | Beschreibung |
 |---|---|
 | **Standard** | Eingebaut und nach der Installation aktiv: Zotero ohne Änderungen, 8 Farben mit ihren Farbnamen. Es lässt sich weder ändern noch löschen. Speicherst du Änderungen daran, fragt das Plugin nach einem Namen und legt ein neues Profil an. |
-| **Zotero+** | Beispielprofil, beim ersten Start angelegt. 12 Farben: die 8 Zotero-Farben sowie Türkis, Rosa, Indigo und Limette. Die ersten 8 tragen Labels für die Literaturarbeit: Kernaussage, Kritik / Limitation, Methode & Daten, Theorie & Definition, Forschungsfrage / Hypothese, Implikation, Forschungslücke, Hintergrund. Die 4 Zusatzfarben sind leer und deshalb ausgeblendet, bis du sie benennst. Es lässt sich wie eigene Profile ändern oder löschen. |
+| **Zotero+** | Beispielprofil, beim ersten Start angelegt. 12 Farben der Palette Pastell kräftig, in der Reihenfolge der 8 Zotero-Farben sowie Türkis, Rosa, Indigo und Limette. So teilt es keine Farbe mit dem Profil Standard und den Annotationen, die schon in deiner Bibliothek sind. Die ersten 8 tragen Labels für die Literaturarbeit: Kernaussage, Kritik / Limitation, Methode & Daten, Theorie & Definition, Forschungsfrage / Hypothese, Implikation, Forschungslücke, Hintergrund. Die 4 Zusatzfarben sind leer und deshalb ausgeblendet, bis du sie benennst. Es lässt sich wie eigene Profile ändern oder löschen. |
 | Deine Profile | Beliebig viele eigene Paletten. |
 
-- **Neues Profil…** fragt, ob du mit der aktuellen Palette (einschließlich ungespeicherter Änderungen) oder mit Zotero+ beginnst.
+- **Neues Profil…** fragt, ob du mit der aktuellen Palette (einschließlich ungespeicherter Änderungen) oder mit Zotero+ beginnst. Profile aus Zotero+ und aus den Vorlagen nutzen die Palette Pastell kräftig. **+** schlägt eine freie Farbe der Palette vor, die das Profil am meisten nutzt.
 - **Umbenennen…** und **Löschen…** gelten für deine eigenen Profile.
 - **Profil exportieren…** speichert das angezeigte Profil als eigene JSON-Datei; der Dateiname enthält den Profilnamen. **Profil importieren…** fügt ein solches Profil hinzu und zeigt es an. So tauschst du Profile mit Kollegen aus, etwa wenn ihr in einer Gruppenbibliothek arbeitet. Gibt es den Namen schon, erhält das importierte Profil eine Nummer.
 - **Vorlagen ansehen** öffnet die Vorlagenbibliothek (siehe unten).
@@ -168,7 +169,7 @@ Unter der Liste:
 
 ### Farbwähler
 
-Der Farbwähler bietet ein Feld für Sättigung und Helligkeit, einen Farbton-Regler, ein Hex-Feld, den Farbwähler deines Betriebssystems und sieben Paletten mit je 12 Farben: Zotero+, Pastell, Pastell kräftig, Neon, Kräftig, Gedeckt und Erdtöne. Darunter zeigt **Zuletzt verwendet** die letzten 12 gewählten Farben; diese Reihe erscheint auch unter **Palette anwenden…**. **Sortiert** zeigt die Paletten nach Farbton geordnet, **Zotero** in der Reihenfolge der Plätze von Zotero+. So siehst du, welche Farben einander entsprechen. Zotero+ behält immer seine eigene Reihenfolge. Esc stellt die vorige Farbe wieder her.
+Der Farbwähler bietet ein Feld für Sättigung und Helligkeit, einen Farbton-Regler, ein Hex-Feld, den Farbwähler deines Betriebssystems und sieben Paletten mit je 12 Farben: Zotero+, Pastell kräftig, Pastell, Neon, Kräftig, Gedeckt und Erdtöne. Darunter zeigt **Zuletzt verwendet** die letzten 12 gewählten Farben; diese Reihe erscheint auch unter **Palette anwenden…**. **Sortiert** zeigt die Paletten nach Farbton geordnet, **Zotero** in der Reihenfolge der Plätze von Zotero+. So siehst du, welche Farben einander entsprechen. Zotero+ behält immer seine eigene Reihenfolge. Esc stellt die vorige Farbe wieder her.
 
 ### Codesystem
 

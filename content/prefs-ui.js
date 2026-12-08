@@ -3382,7 +3382,12 @@ BetterAnnotations.PaneController = class {
   // -------------------------------------------------------------------
   suggestColor() {
     const used = new Set(this.draft.colors.map(c => c.color));
-    for (const pal of this.SB.PALETTES) {
+    // First the palette the profile mostly uses (beta.4: a profile in Pastel Bold
+    // gets Pastel Bold, not Zotero's yellow, which belongs to the profile “Zotero”)
+    const share = pal => pal.colors.filter(c => used.has(c)).length;
+    const pals = this.SB.PALETTES.map((pal, i) => ({ pal, i, n: share(pal) }))
+      .sort((a, b) => (b.n - a.n) || (a.i - b.i)).map(x => x.pal);
+    for (const pal of pals) {
       for (const c of pal.colors) {
         if (!used.has(c)) {
           return c;
