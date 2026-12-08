@@ -394,6 +394,14 @@ BetterAnnotations.Export = {
     const cols = [
       { key: "no", head: S("colNo"), min: options.xlsx ? 5 : 4, max: 8, get: r => r.no, num: true, colorCell: !!options.xlsx },
     ];
+    // Annotations of several profiles (beta.4): the profile is the second column, so that a table sorted by it
+    // groups the codes of each profile; with one profile it stays among the details
+    const profileCol = { key: "profile", head: S("colProfile"), min: 8, max: 24, get: r => r.profile || "", wrap: true };
+    const manyProfiles = this.SB.Profiles.enabled()
+      && new Set((rows || []).map(r => r.profile).filter(Boolean)).size > 1;
+    if (manyProfiles) {
+      cols.push(profileCol);
+    }
     if (!options.xlsx) {
       cols.push({ key: "color", head: S("colColor"), min: 9, max: 10, get: r => r.color });
     }
@@ -415,8 +423,8 @@ BetterAnnotations.Export = {
     if (options.descriptions && this.SB.descriptionsOn()) {
       cols.push({ key: "description", head: S("colDescription"), min: 16, max: 50, get: r => r.description, wrap: true, group: "details" });
     }
-    if (this.SB.Profiles.enabled()) {
-      cols.push({ key: "profile", head: S("colProfile"), min: 8, max: 24, get: r => r.profile || "", wrap: true, group: "details" });
+    if (this.SB.Profiles.enabled() && !manyProfiles) {
+      cols.push(Object.assign({}, profileCol, { group: "details" }));
     }
     cols.push(
       { key: "tags", head: S("colTags"), min: 8, max: 30, get: r => r.tags.join("; "), wrap: true, group: "details" },

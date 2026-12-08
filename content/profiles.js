@@ -1480,6 +1480,20 @@ BetterAnnotations.Profiles = {
     }
   },
 
+  /**
+   * Colors chosen in Zotero's color filter (the colors at the bottom of the
+   * reader's sidebar, above the tags); [] without a filter (beta.4).
+   */
+  filterColors(reader) {
+    try {
+      const filter = reader && this.SB.readerState(reader)?.filter;
+      return Array.from(filter?.colors || []).map(c => this.SB.normalize(String(c)) || String(c));
+    }
+    catch (e) {
+      return [];
+    }
+  },
+
   /** Is the reader filtered to the profile of its document? */
   filterActive(reader) {
     if (!this.enabled() || !reader) {

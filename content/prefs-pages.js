@@ -357,16 +357,16 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     this.toolbarBox = this.h("div");
     const toolbar = this.card(S("secToolbar"), S("infoToolbar") + "\n\n" + S("cardCenterTools") + " " + S("hintCenterTools"),
       S("cardToolbar"), this.toolbarBox);
-    this.withReset(toolbar, ["showToolbarButton", "statsSharedHint", "statsDescriptions", "statsWidth", "statsHeight", "centerReaderTools"]);
+    this.withReset(toolbar, ["showToolbarButton", "toolbarForm", "toolbarWidthMode", "toolbarWidth", "statsSharedHint", "statsDescriptions", "statsWidth", "statsHeight", "centerReaderTools"]);
 
     this.sectionBox = this.h("div");
     const section = this.card(S("secSidebar"), S("infoItemPane"), S("cardSidebar"), this.sectionBox);
-    this.withReset(section, ["showItemPaneSection", "sidenavPlacement", "panelSharedHint", "sectionDescriptions", "popoutDescriptions"],
+    this.withReset(section, ["showItemPaneSection", "sidenavPlacement", "panelSpacing", "panelTextSize", "panelSharedHint", "sectionDescriptions", "popoutDescriptions"],
       { switchKey: "showItemPaneSection" });
 
     this.annotationsBox = this.h("div");
     const annotations = this.card(S("secAnnotationsView"), S("infoAnnotationsCard"), S("cardAnnotationsView"), this.annotationsBox);
-    this.withReset(annotations, ["sidebarLines", "sidebarExpandSelected", "sidebarOutlineSelected", "sidebarPreview", "sidebarHideComments", "sidebarHideTags",
+    this.withReset(annotations, ["sidebarLinesCustom", "sidebarLines", "sidebarCommentLines", "sidebarExpandSelected", "sidebarOutlineSelected", "sidebarPreview", "sidebarHideComments", "sidebarHideTags",
       "sidebarButtons", "scrollIfNeeded", "sidebarFollowButton", "hideProfileTags", "profileTagColor"]);
 
     panel.append(popup, menu, toolbar, section, annotations);
@@ -398,6 +398,17 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
         { value: "separate", label: S("sidenavSeparateShort"), tooltip: S("sidenavSeparate") },
       ], { label: S("optSidenavPlacement").replace(/:\s*$/, "") })) : null,
       on ? this.hint(S("hintSidenavPlacement")) : null,
+      // Spacing and text size of the list (rule “Density and text size of lists”, design system 1.13): scales, Normal by default
+      on ? this.field(S("optPanelSpacing"), this.seg("panelSpacing", [
+        { value: "small", label: S("spacingSmall") },
+        { value: "normal", label: S("spacingNormal") },
+      ], { label: S("optPanelSpacing").replace(/:\s*$/, "") })) : null,
+      on ? this.field(S("optPanelTextSize"), this.seg("panelTextSize", [
+        { value: "small", label: S("textSizeSmall") },
+        { value: "normal", label: S("textSizeNormal") },
+        { value: "large", label: S("textSizeLarge") },
+      ], { label: S("optPanelTextSize").replace(/:\s*$/, "") })) : null,
+      on ? this.hint(S("hintPanelSize")) : null,
       on && checks.length ? this.h("div", { class: "bac-checks" }, ...checks) : null,
     );
   },
@@ -450,10 +461,50 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       }
       adv.push(this.hint(S("hintStatsSize")));
     }
+    // Form and width of the button (beta.4-test.7, as the library tab of Better Tabs): Button | Compact;
+    // with Button: Flexible | Fixed and the width. Dragging the button's left edge sets the same values.
+    const size = [];
+    if (on) {
+      const compact = SB.setting("toolbarForm") === "compact";
+      size.push(this.keyed(this.field(S("optToolbarForm"), this.segments([
+        { value: "button", label: S("toolbarForm_button"), tooltip: S("toolbarForm_buttonTip") },
+        { value: "compact", label: S("toolbarForm_compact"), tooltip: S("toolbarForm_compactTip") },
+      ], compact ? "compact" : "button", async (v) => {
+        await this.setKey("toolbarForm", v);
+        this.renderToolbarCard();
+      }, S("optToolbarForm").replace(/:\s*$/, ""))), "toolbarForm"));
+      if (!compact) {
+        const fixed = SB.setting("toolbarWidthMode") === "fixed";
+        size.push(this.keyed(this.field(S("optToolbarWidthMode"), this.segments([
+          { value: "flexible", label: S("toolbarWidth_flexible"), tooltip: S("toolbarWidth_flexibleTip") },
+          { value: "fixed", label: S("toolbarWidth_fixed"), tooltip: S("toolbarWidth_fixedTip") },
+        ], fixed ? "fixed" : "flexible", async (v) => {
+          if (v === "fixed") {
+            // The width the button has now: nothing jumps
+            const rule = SB.SCHEMA.toolbarWidth;
+            const now = SB.Reader.currentToolbarWidth();
+            const values = { toolbarWidthMode: "fixed" };
+            if (now) {
+              values.toolbarWidth = Math.max(rule.min, Math.min(rule.max, now));
+            }
+            await this.own(() => this.Store.setSettings(values));
+          }
+          else {
+            await this.setKey("toolbarWidthMode", v);
+          }
+          this.renderToolbarCard();
+        }, S("optToolbarWidthMode").replace(/:\s*$/, "")), S("infoToolbarWidthMode")), "toolbarWidthMode"));
+        if (fixed) {
+          size.push(this.field(S("optToolbarWidth"), this.rangeSingle("toolbarWidth", { step: 2, unit: "px", label: S("optToolbarWidth").replace(/:\s*$/, "") })));
+        }
+      }
+    }
     this.fill(this.toolbarBox,
       this.h("div", { class: "bac-checks" },
         this.check("showToolbarButton", "optToolbarButton", { after: () => this.renderToolbarCard() }),
-        sub.length ? this.h("div", { class: "bac-checks bac-sub" }, ...sub) : null,
+        sub.length ? this.h("div", { class: "bac-checks bac-sub" }, ...sub) : null),
+      ...size,
+      this.h("div", { class: "bac-checks" },
         this.check("centerReaderTools", "optCenterTools"),
         this.hint(S("hintCenterTools"))),
       this.advanced(adv),
@@ -472,7 +523,16 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       return;
     }
     const sidebar = this.subsection([S("subSidebarList"), S("infoSidebarList")],
-      this.number("sidebarLines", "optSidebarLines", { info: S("optSidebarLinesHint") }),
+      // Lines: Zotero's 3 or own numbers (beta.4: the steppers only with “Custom”, as Automatic / Custom of the statistics)
+      this.keyed(this.field(S("optSidebarLinesMode"), this.segments([
+        { value: "zotero", label: S("linesAsZotero") },
+        { value: "custom", label: S("linesCustom") },
+      ], this.SB.setting("sidebarLinesCustom") === true ? "custom" : "zotero", async (v) => {
+        await this.setKey("sidebarLinesCustom", v === "custom");
+        this.renderAnnotationsCard();
+      }, S("optSidebarLinesMode").replace(/:\s*$/, ""))), "sidebarLinesCustom"),
+      this.SB.setting("sidebarLinesCustom") === true ? this.number("sidebarLines", "optSidebarLines", { info: S("optSidebarLinesHint") }) : this.hint(S("hintLinesAsZotero")),
+      this.SB.setting("sidebarLinesCustom") === true ? this.number("sidebarCommentLines", "optSidebarCommentLines", { info: S("optSidebarLinesHint") }) : null,
       this.h("div", { class: "bac-checks" },
         this.check("sidebarExpandSelected", "optSidebarExpandSelected"),
         this.check("sidebarOutlineSelected", "optSidebarOutlineSelected"),
@@ -656,6 +716,8 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       this.timingCard(),
       // Only advanced settings: hidden while “Advanced settings” is off
       this.menusCard(),
+      // Size and place of this window (design system 1.17): after the other cards, before backups and Reset
+      this.windowCard(),
       // Everything that can be restored: settings and profiles, colors of the annotations, changes of the plugin (last on the page)
       this.card(S("secBackup"), S("infoBackupCard"), S("cardBackup"),
         this.subsection([S("subBackupSettings"), S("infoFullBackup")],
@@ -770,6 +832,14 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
    * installation. An entry switched off disappears; a separator of the
    * plugin goes when all entries of its part go.
    */
+  /** Settings window: fit and center it when the page is shown first (kit 1.8.0, the same card in every plugin). */
+  windowCard() {
+    const S = (k, a) => this.S(k, a);
+    const card = this.card(S("secWindow"), null, S("cardWindow"),
+      this.h("div", { class: "bac-checks" }, this.check("fitSettingsWindow", "optFitWindow", { info: S("infoFitWindow") })));
+    return this.withReset(card, ["fitSettingsWindow"]);
+  },
+
   menusCard() {
     const S = (k, a) => this.S(k, a);
     const SB = this.SB;
@@ -825,9 +895,8 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
           link(S("btnSourceCode"), P.repo),
         ),
       ),
-      // Credits (design system, kit 1.2.0): first the developer, then only projects of others
+      // Credits (design system 1.13): first the projects of others the plugin builds on, then the developer
       this.card(S("secCredits"), null, S("aboutCredits"),
-        this.developerLine(),
         this.h("ul", { class: "bac-credits" }, P.credits.map(([name, author, url, key]) => this.h("li", {},
           this.h("a", {
             href: url,
@@ -839,6 +908,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
             },
           }, name),
           " (" + author + "): " + S(key)))),
+        this.developerLine(),
       ),
       // One sentence is enough here: no “i”
       this.card(S("secData"), null, S("infoData"),
@@ -850,7 +920,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
   },
 
   /**
-   * “More Plugins”: the other plugins of the family as tiles with logo, name,
+   * “Related Plugins” (until beta.3 “More Plugins”): the other plugins of the family as tiles with logo, name,
    * one line, three short points and a button to their page. A plugin that
    * is not published yet is grayed out with “Coming soon”; an installed one
    * shows “Installed” and its logo in color, also before it is published

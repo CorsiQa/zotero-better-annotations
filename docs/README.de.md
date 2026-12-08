@@ -2,7 +2,7 @@
 
 Better Annotations erweitert die Annotationsfarben des Zotero-Readers. Du kannst Farben benennen, ändern, weitere hinzufügen, umsortieren und mehrere Paletten als Profile speichern. Ein Abschnitt neben dem Reader zeigt die Labels mit der Zahl ihrer Annotationen. Erweiterte Funktionen ergänzen Beschreibungen, Unterkategorien auf zwei Ebenen, Labels als Tags und ein Profil je Dokument. Weitere Werkzeuge passen die Seitenleiste der Annotationen an, färben vorhandene Annotationen um, exportieren sie und machen jede Änderung rückgängig.
 
-Diese Dokumentation beschreibt Version 1.0.0-beta.3. English: [README.md](README.md)
+Diese Dokumentation beschreibt Version 1.0.0-beta.4. English: [README.md](README.md)
 
 ## Inhalt
 
@@ -48,13 +48,15 @@ Für ein Codesystem schaltest du unter **Profile → Codesystem** **Beschreibung
 | Rechtsklick auf eine Annotation | Zeigt deine Farben mit Labels. Die ersten 8 Farben (einstellbar) stehen direkt im Menü, alle weiteren im Untermenü **Weitere Farben**, danach folgt **Annotationen anpassen…**. |
 | Farbmenü der Werkzeugleiste | Dieselbe Liste. Sie legt die Farbe der Werkzeuge für Hervorhebung, Unterstreichung, Notiz, Text, Bild und Freihand fest. |
 | Popup nach dem Markieren | Zeigt alle sichtbaren Farben als Buttons, am Ende den Button zum Anpassen und das Label als Tooltip. |
-| Werkzeugleiste des Readers | Ein Button mit dem Profil und der Zahl seiner Annotationen. Ein Klick öffnet das Profilmenü. Beim Zeigen oder bei Tastaturfokus erscheint die Statistik nach Labels. |
+| Werkzeugleiste des Readers | Ein Button mit dem Profil. Ein Klick öffnet das Profilmenü. Beim Zeigen oder bei Tastaturfokus erscheint die Statistik nach Labels. Ziehen am linken Rand des Buttons ändert seine Breite. Schmaler als die kleinste Breite wird er kompakt (Symbol und Pfeil). |
 | Seitenleiste der Annotationen | Der Farbfilter zeigt die Labels als Tooltips. Die Liste der Annotationen lässt sich anpassen (siehe [Die Seitenleiste der Annotationen](#die-seitenleiste-der-annotationen)). |
 | Abschnitt „Better Annotations“ | Im Eintragsbereich, in einem eigenen Bereich oder in einem eigenen Fenster (siehe nächstes Kapitel). |
 
 Eine Farbe erscheint in den Menüs, wenn ihr Kontrollkästchen aktiviert und ihr Label nicht leer ist. Ein Label aus Leerzeichen zählt als Label.
 
 **Unterkategorien.** Sind Unterkategorien eingeschaltet, öffnet das Zeigen auf eine Farbe mit Unterkategorien deren Liste: im Auswahl-Popup, im Kontextmenü einer Annotation und im Farbmenü der Werkzeugleiste, auch unter **Weitere Farben**. Ein Klick auf die Überschrift der Liste wählt die Farbe ohne Unterkategorie. Eine Unterkategorie, die du im Farbmenü der Werkzeugleiste wählst, gilt für neue Annotationen des Werkzeugs. Die Werkzeugleiste zeigt sie neben dem Profil-Button, bis du sie dort anklickst. In den Listen des Plugins tragen Unterkategorien einen Punkt in einer helleren Abstufung der Labelfarbe. Die Annotation im Dokument behält die Labelfarbe.
+
+**Rückgängig und Wiederholen.** Strg+Z (macOS: Cmd+Z) macht die letzte Änderung an Annotationen im Reader rückgängig, Strg+Y oder Strg+Umschalt+Z (macOS: Cmd+Umschalt+Z) wiederholt sie: eine Hervorhebung mit gewähltem Label, das Umfärben, das Ablegen eines Labels, das Löschen und die übrigen Änderungen im Dokument und in der Seitenleiste des Readers. Das geht auch, solange eine Annotation noch ausgewählt ist. Das Aus- und Abwählen von Annotationen zählt nicht als Schritt. In einem Textfeld (Kommentar, Suche) wirken die Tasten auf den Text.
 
 ## Der Abschnitt „Better Annotations“
 
@@ -73,11 +75,13 @@ In der Liste:
 
 - **Klick auf ein Label** (Reader): schaltet das Hervorheben in dieser Farbe ein (das Unterstreichen, wenn Zoteros Popup auf Unterstreichen steht). Ein zweiter Klick schaltet zurück auf den Zeiger. Ist Text oder eine Annotation ausgewählt, färbt der Klick sie einmalig ein, das Werkzeug bleibt unverändert. Ein Klick auf eine Unterkategorie wirkt ebenso, mit der Unterkategorie.
 - **Ziehen und Ablegen**: Ziehe ein Label oder eine Unterkategorie auf eine Annotation in der Seitenleiste des Readers, auf eine Hervorhebung im PDF oder auf markierten Text. Ist das Ziel eine von mehreren ausgewählten Annotationen, ändern sich alle. Auch Labels anderer Profile lassen sich ziehen; die Annotation erhält dann dieses Profil. Strg+Z (macOS: Cmd+Z) im Reader macht die Änderung rückgängig.
+- **Label oder Unterkategorie ausblenden**: Ein Klick auf das Quadrat oder den Punkt blendet ihre Annotationen im Dokument und in der Seitenleiste des Readers aus; vom Quadrat oder Punkt bleibt dann nur ein dünner grauer Rand. Ein Label blendet seine Unterkategorien mit aus. Ein Klick auf ein hohles Quadrat oder einen hohlen Punkt, auch darunter, blendet es wieder ein; **Alle einblenden** unter den Summen blendet alles ein. Ausgeblendetes gehört zum Profil und bleibt in allen Dokumenten des Profils ausgeblendet, auch nach einem Neustart. Eine neue Annotation in einem ausgeblendeten Label oder einer ausgeblendeten Unterkategorie blendet sie wieder ein. Die Zahlen zählen ausgeblendete Annotationen weiter.
+- **Farbfilter**: Solange in Zoteros Filter unten in der Seitenleiste des Readers Farben gewählt sind, weist ein Hinweis unter den Summen darauf hin, zusammen mit dem Hinweis auf Ausgeblendetes.
 - **Dreiecke** vor einem Label oder einer Unterkategorie der Ebene 2 klappen ihre Kinder zu. Andere Profile klappen ebenso zu. Abschnitt, eigenes Fenster und Statistik teilen diesen Zustand.
 - **Stift** (bei angezeigten Beschreibungen): bearbeitet die Beschreibung der Zeile, auch bei Unterkategorien und Labels anderer Profile.
 - Unter der Liste: alle Annotationen des Dokuments, Annotationen ohne Profil-Tag (**Zuordnen**) und eine Warnung, wenn Profile im Dokument dieselben Farben nutzen.
 
-**Wo der Abschnitt erscheint.** Standardmäßig steht der Abschnitt bei Zoteros Abschnitten im Eintragsbereich, mit einem Button in der Seitennavigation. Ein Rechtsklick auf den Kopf des Abschnitts oder auf seinen Button bietet **In eigenem Fenster öffnen**, **In eigenen Bereich verschieben** und **Aus der Seitenleiste entfernen**. Im eigenen Bereich steht der Button zwischen Trennlinien unter Zoteros Abschnitten, und der Abschnitt füllt den ganzen Bereich neben dem Reader, wie Zoteros Notizen. Ziehst du den Button unter die anderen Buttons, wirkt das ebenso. **Zu den Abschnitten von Zotero verschieben** oder das Zurückziehen macht es rückgängig. Unter **Darstellung → Abschnitt im Eintragsbereich** zeigst du einen entfernten Abschnitt wieder an.
+**Wo der Abschnitt erscheint.** Standardmäßig steht der Abschnitt bei Zoteros Abschnitten im Eintragsbereich, mit einem Button in der Seitennavigation. Ein Rechtsklick auf den Kopf des Abschnitts oder auf seinen Button bietet **In eigenem Fenster öffnen**, **In eigenen Bereich verschieben** und **Aus der Seitenleiste entfernen**. Im eigenen Bereich steht der Button zwischen Trennlinien unter Zoteros Abschnitten, und der Abschnitt füllt den ganzen Bereich neben dem Reader, wie Zoteros Notizen. Ziehst du den Button unter die anderen Buttons, wirkt das ebenso. **Zu den Abschnitten von Zotero verschieben** oder das Zurückziehen macht es rückgängig. Unter **Darstellung → Abschnitt im Eintragsbereich** zeigst du einen entfernten Abschnitt wieder an. Im eigenen Bereich und im eigenen Fenster lässt sich die Liste so schmal ziehen, wie ihre Leiste es zulässt: Alle Buttons bleiben, der Profilname wird auf wenige Buchstaben gekürzt. Der Bereich behält seine Breite, Zoteros Abschnitte bekommen ihre gewohnte Breite zurück. Bei Zoteros Abschnitten behält der Abschnitt Zoteros Mindestbreite.
 
 Der Kopf des Abschnitts hat außerdem zwei Buttons: **In eigenem Fenster öffnen** und **Oben anzeigen**. Das eigene Fenster zeigt dieselbe Liste, folgt dem aktiven Reader-Tab und schließt den Seitenbereich des Readers, solange es offen ist, etwa für einen zweiten Bildschirm. Es bleibt mindestens 260 × 320 px groß.
 
@@ -85,13 +89,13 @@ Der Kopf des Abschnitts hat außerdem zwei Buttons: **In eigenem Fenster öffnen
 
 Better Annotations passt die Liste der Annotationen links im Reader an. Die Optionen stehen unter **Darstellung → Annotationen**.
 
-- **Zeilen**: 1 bis 5 Zeilen Text und Kommentar je Annotation (Zotero zeigt 3). Die ausgewählte Annotation zeigt ihren vollständigen Text.
+- **Zeilen**: Zotero zeigt 3 Zeilen Text und 3 Zeilen Kommentar. Mit **Eigene** stellst du 1 bis 5 Zeilen für den Text und getrennt davon für den Kommentar ein. Die ausgewählte Annotation zeigt ihren vollständigen Text.
 - **Rahmen**: Die ausgewählte Annotation ist mit einem Rahmen in der Akzentfarbe markiert, ohne Zoteros blauen Hintergrund.
 - **Vorschau**: Verweilt der Mauszeiger auf einer Annotation, von der etwas abgeschnitten oder ausgeblendet ist, zeigt eine Vorschau die ganze Annotation. Kommentar und Tags stehen unter einer Linie mit ihren Symbolen; das Label erscheint nicht noch einmal als Tag. Die Wartezeit stellst du unter **Allgemein → Zeiten und Animationen** ein (erweiterte Einstellung, standardmäßig 250 ms).
 - **Kommentare und Tags ausblenden**: Zwei Buttons neben Zoteros Suche blenden sie in der Liste aus. Die ausgewählte Annotation zeigt sie weiter; ihr Kontextmenü bietet **Kommentar hinzufügen** und **Tags hinzufügen…**.
-- **Liste folgt dem Dokument**: Ein dritter Button lässt die Liste mit dem PDF mitscrollen. Die Annotation im oberen Drittel der Seite steht dann auf gleicher Höhe in der Liste. Solange der Mauszeiger über der Liste ist, pausiert das. Standardmäßig aus, nur bei PDF-Dateien.
-- **Nur bei Bedarf scrollen**: Ein Klick auf eine Annotation lässt die Seite stehen, solange die Annotation sichtbar ist. Sonst scrollt die Seite nur in Leserichtung.
-- **Farben und Tags** unten in der Seitenleiste klappen zu einem Streifen mit Pfeil zu.
+- **Liste folgt dem Dokument**: Ein dritter Button lässt die Liste mit dem PDF mitscrollen. Die erste sichtbare Annotation in Leserichtung gleitet an den Anfang der Liste; die Liste bewegt sich nur, wenn diese Annotation wechselt. Das funktioniert auch bei zwei Spalten, Doppelseiten und horizontalem Scrollen. Solange der Mauszeiger über der Liste ist, pausiert das. Der Button ist standardmäßig sichtbar, das Mitscrollen beginnt mit einem Klick darauf. Nur bei PDF-Dateien.
+- **Nur bei Bedarf scrollen**: Ein Klick auf eine Annotation lässt die Seite stehen, solange die Annotation sichtbar ist. Sonst scrollt sie nur so weit, dass die Annotation am näheren Rand der Ansicht erscheint, unabhängig davon, ob die Liste dem Dokument folgt.
+- **Farben und Tags** unten in der Seitenleiste klappen zu einem Streifen mit Pfeil zu. Ist dabei ein Farbfilter gesetzt, zeigt der Streifen ein Warnzeichen.
 - **Kopf einer Annotation**: Mit einem Profil je Dokument nennt er das Profil der Annotation statt den Profil-Tag zu zeigen. Mit Unterkategorien zeigt er den Pfad wie „Crowdfunding › Success“ statt des Tags.
 
 ## Die Einstellungen
@@ -103,7 +107,7 @@ Die Einstellungen haben fünf Seiten: **Profile**, **Darstellung**, **Bibliothek
 - **Zurücksetzen**: ↺ in einer Karte setzt ihre Optionen zurück, **Seite zurücksetzen…** am Ende einer Seite die Seite, **Alle Einstellungen zurücksetzen…** unter **Allgemein** alles. Schalter, die deine Bibliothek verändern („Profil gilt“, „Labels als Tags“, „Unterkategorien verwenden“), bleiben dabei unverändert.
 - **Speichern**: Änderungen an Profilen und Farben warten in einer Leiste unten auf der Seite **Profile** (**Speichern**, **Änderungen verwerfen**). Ein Punkt am Reiter zeigt ungespeicherte Änderungen. Alle anderen Einstellungen gelten sofort.
 
-Öffnest du die Einstellungen zum ersten Mal, wird Zoteros Einstellungsfenster so breit wie die Seite und 3/4 so hoch wie der Bildschirm. Ein größeres oder maximiertes Fenster bleibt, wie es ist.
+Öffnest du die Einstellungen zum ersten Mal, wird Zoteros Einstellungsfenster so breit wie die Seite und 3/4 so hoch wie der Bildschirm und rückt in die Mitte des Bildschirms. Ein größeres Fenster behält seine Größe und wird nur zentriert, ein maximiertes bleibt, wie es ist. Unter **Allgemein → Einstellungsfenster** lässt sich das ausschalten.
 
 ## Einstellungen: Profile
 
@@ -114,10 +118,10 @@ Ein Profil speichert eine vollständige Palette: Farben, Labels, Reihenfolge, Si
 | Profil | Beschreibung |
 |---|---|
 | **Standard** | Eingebaut und nach der Installation aktiv: Zotero ohne Änderungen, 8 Farben mit ihren Farbnamen. Es lässt sich weder ändern noch löschen. Speicherst du Änderungen daran, fragt das Plugin nach einem Namen und legt ein neues Profil an. |
-| **Zotero+** | Beispielprofil, beim ersten Start angelegt. 12 Farben: die 8 Zotero-Farben sowie Türkis, Rosa, Indigo und Limette. Die ersten 8 tragen Labels für die Literaturarbeit: Kernaussage, Kritik / Limitation, Methode & Daten, Theorie & Definition, Forschungsfrage / Hypothese, Implikation, Forschungslücke, Hintergrund. Die 4 Zusatzfarben sind leer und deshalb ausgeblendet, bis du sie benennst. Es lässt sich wie eigene Profile ändern oder löschen. |
+| **Zotero+** | Beispielprofil, beim ersten Start angelegt. 12 Farben: die 8 Zotero-Farben sowie Türkis, Rosa, Indigo und Limette. So gelten die Labels für die Annotationen, die schon in deiner Bibliothek sind. Die ersten 8 tragen Labels für die Literaturarbeit: Kernaussage, Kritik / Limitation, Methode & Daten, Theorie & Definition, Forschungsfrage / Hypothese, Implikation, Forschungslücke, Hintergrund. Die 4 Zusatzfarben sind leer und deshalb ausgeblendet, bis du sie benennst. Es lässt sich wie eigene Profile ändern oder löschen. |
 | Deine Profile | Beliebig viele eigene Paletten. |
 
-- **Neues Profil…** fragt, ob du mit der aktuellen Palette (einschließlich ungespeicherter Änderungen) oder mit Zotero+ beginnst.
+- **Neues Profil…** fragt, womit das Profil beginnt: **Leeres Profil** (eine Farbe ohne Namen, die erste von Pastell kräftig), **Better Standard** (die 8 Labels von Zotero+ in der Palette Pastell kräftig, damit es keine Farbe mit den Annotationen teilt, die schon in deiner Bibliothek sind), **Zotero+** oder **Kopie der aktuellen Palette** (einschließlich ungespeicherter Änderungen). Danach fragt es nach dem Namen und zeigt das neue Profil. Profile aus den Vorlagen nutzen ebenfalls die Palette Pastell kräftig. **+** schlägt eine freie Farbe der Palette vor, die das Profil am meisten nutzt.
 - **Umbenennen…** und **Löschen…** gelten für deine eigenen Profile.
 - **Profil exportieren…** speichert das angezeigte Profil als eigene JSON-Datei; der Dateiname enthält den Profilnamen. **Profil importieren…** fügt ein solches Profil hinzu und zeigt es an. So tauschst du Profile mit Kollegen aus, etwa wenn ihr in einer Gruppenbibliothek arbeitet. Gibt es den Namen schon, erhält das importierte Profil eine Nummer.
 - **Vorlagen ansehen** öffnet die Vorlagenbibliothek (siehe unten).
@@ -130,7 +134,8 @@ Die Bibliothek bietet fertige Profile als Ausgangspunkt. **Als neues Profil übe
 
 | Vorlage | Grundlage | Labels |
 |---|---|---|
-| Zotero+ (Plugin-Standard) | Standard dieses Plugins | Kernaussage, Kritik / Limitation, Methode & Daten, Theorie & Definition, Forschungsfrage / Hypothese, Implikation, Forschungslücke, Hintergrund; vier leere Farben |
+| Zotero+ (Plugin-Standard) | Standard dieses Plugins | Kernaussage, Kritik / Limitation, Methode & Daten, Theorie & Definition, Forschungsfrage / Hypothese, Implikation, Forschungslücke, Hintergrund; vier leere Farben (Zoteros Farben) |
+| Better Standard | Standard dieses Plugins | dieselben acht Labels in der Palette Pastell kräftig, ohne leere Farben |
 | Literaturreview: TCCM | Paul & Rosado-Serrano (2019) | Theorie, Kontext, Merkmale (Konstrukte), Methodik, Ergebnis, Zukünftige Forschung |
 | Literaturreview: ADO | Paul & Benito (2018) | Antecedents, Entscheidungen, Outcomes, Moderatoren & Mediatoren, Theorie, Methode, Zukünftige Forschung |
 | Argumentationsanalyse: Toulmin | Toulmin (1958) | Behauptung, Daten / Belege, Schlussregel, Stützung, Einschränkung, Ausnahme / Einwand |
@@ -162,12 +167,12 @@ Unter der Liste:
 
 - **Auf Zotero+ zurücksetzen…** ersetzt die Palette durch die Vorgabe.
 - **Palette anwenden…** überträgt das ganze Profil auf eine andere Palette (etwa Pastell). Die Farben werden über ihre Position in der Reihenfolge von Zotero+ zugeordnet, die Labels bleiben gleich.
-- **Farbe hinzufügen** fügt am Ende eine neue Farbe hinzu.
+- **Label hinzufügen** fügt am Ende ein neues Label mit einer freien Farbe der Palette hinzu.
 - **Speichern** sichert das Profil. Hast du Farben geändert, die schon von Annotationen genutzt werden, fragt das Plugin, ob diese Annotationen mit umgefärbt werden sollen. Hast du ein Label oder eine Unterkategorie umbenannt, die schon als Tag genutzt wird, fragt es, ob die Tags umbenannt werden sollen. Gelöschte Unterkategorien können ihre Tags mitnehmen.
 
 ### Farbwähler
 
-Der Farbwähler bietet ein Feld für Sättigung und Helligkeit, einen Farbton-Regler, ein Hex-Feld, den Farbwähler deines Betriebssystems und sieben Paletten mit je 12 Farben: Zotero+, Pastell, Pastell kräftig, Neon, Kräftig, Gedeckt und Erdtöne. Darunter zeigt **Zuletzt verwendet** die letzten 12 gewählten Farben; diese Reihe erscheint auch unter **Palette anwenden…**. **Sortiert** zeigt die Paletten nach Farbton geordnet, **Zotero** in der Reihenfolge der Plätze von Zotero+. So siehst du, welche Farben einander entsprechen. Zotero+ behält immer seine eigene Reihenfolge. Esc stellt die vorige Farbe wieder her.
+Der Farbwähler bietet ein Feld für Sättigung und Helligkeit, einen Farbton-Regler, ein Hex-Feld, den Farbwähler deines Betriebssystems und sieben Paletten mit je 12 Farben: Zotero+, Pastell kräftig, Pastell, Neon, Kräftig, Gedeckt und Erdtöne. Darunter zeigt **Zuletzt verwendet** die letzten 12 gewählten Farben; diese Reihe erscheint auch unter **Palette anwenden…**. **Sortiert** zeigt die Paletten nach Farbton geordnet, **Zotero** in der Reihenfolge der Plätze von Zotero+. So siehst du, welche Farben einander entsprechen. Zotero+ behält immer seine eigene Reihenfolge. Esc stellt die vorige Farbe wieder her.
 
 ### Codesystem
 
@@ -177,7 +182,7 @@ Funktionen für die qualitative Datenanalyse. Nach der Installation sind alle au
 
 **Unterkategorien verwenden.** Jedes Label kann zwei weitere Ebenen erhalten, etwa Methode › Interview › Leitfaden, mit bis zu 50 Unterkategorien unter jedem Label oder jeder Unterkategorie. Du legst sie in der Farbliste an (siehe oben) und wählst sie in den Menüs, im Popup und im Abschnitt. Eine Annotation hat höchstens eine Unterkategorie. Das Plugin speichert sie als einen Tag mit dem ganzen Pfad, „Label/Unterkategorie/Ebene 3“, mit dem Präfix von „Labels als Tags“ davor. Erhält eine Annotation eine andere Farbe, übernimmt sie die gleichnamige Unterkategorie der neuen Farbe, sonst keine. Schaltest du die Funktion aus, werden die Unterkategorien ausgeblendet; vorhandene Tags bleiben.
 
-- **Farbe des Labels abstufen**: Unterkategorien zeigen je Ebene eine hellere Abstufung, die das Plugin berechnet. Sehr helle Farben wie Gelb werden stattdessen dunkler. Aus: die Labelfarbe.
+- **Farbe des Labels abstufen**: Unterkategorien zeigen je Ebene eine hellere Abstufung, die das Plugin berechnet, auch bei sehr hellen Farben wie Gelb. Aus: die Labelfarbe.
 - **Unterkategorien in der Statistik der Werkzeugleiste zeigen**: standardmäßig aus.
 - **Tags der Unterkategorien entfernen…** entfernt alle Tags von Unterkategorien von deinen Annotationen, mit Rückgängig im Verlauf. Die Zeile zeigt, wie viele Annotationen solche Tags haben, auch bei ausgeschalteter Funktion.
 
@@ -208,9 +213,9 @@ Nur der Profil-Tag ordnet eine Annotation einem Profil zu. Annotationen ohne Tag
 |---|---|
 | Auswahl-Popup | **Anpassen** an die Breite des Popups oder eine **Feste** Zahl von Farben je Reihe. Anpassen: Mindestanzahl Farben pro Reihe (Standard 8), nützlich mit Plugins, die dem Popup Inhalte hinzufügen, etwa Übersetzern. Fest: Elemente pro Reihe (Standard 9; der Button zum Anpassen zählt mit, bei 9 passen acht Farben und der Button in eine Reihe). **Button zum Anpassen im Auswahl-Popup anzeigen**. |
 | Kontextmenü | Zahl der Farben direkt im Menü vor dem Untermenü **Weitere Farben** (Standard 8). Das Untermenü ist in Spalten zu höchstens 8 Einträgen angeordnet, damit es nicht aus dem Fenster wächst. |
-| Werkzeugleiste des Readers | **Profil und Annotationen in der Werkzeugleiste des Readers anzeigen**: der Button mit der Statistik. Optionen: Warnung zu Farben, die mehrere Profile nutzen (mit einem Profil je Dokument), Beschreibungen in der Statistik. **Werkzeuge von Zotero über der Mitte des Dokuments anordnen** (standardmäßig an) hält sie an ihrem Platz, egal wie breit der Button ist. Erweitert: **Größe der Statistik**, automatisch oder Breite und Höhe in px. Ziehen am linken, rechten oder unteren Rand der Statistik setzt dieselben Werte. |
-| Abschnitt im Eintragsbereich | Schalter für den Abschnitt. **Button in der Seitenleiste**: bei den Abschnitten von Zotero oder in einem eigenen Bereich. Warnung zu gemeinsam genutzten Farben (mit einem Profil je Dokument), Beschreibungen im Abschnitt und im eigenen Fenster. |
-| Annotationen | **Seitenleiste des Readers**: Zeilen für Text und Kommentar, vollständiger Text der ausgewählten Annotation, Rahmen statt Hintergrund, Vorschau, Kommentare ausblenden, Tags ausblenden, Buttons neben der Suche. **Scrollen**: nur bei Bedarf scrollen, Button „Liste folgt dem Dokument“. **Profil-Tags** (mit einem Profil je Dokument): das Profil im Kopf der Annotation statt des Profil-Tags anzeigen, Profil-Tags in Zotero farbig markieren. |
+| Werkzeugleiste des Readers | **Profil und Annotationen in der Werkzeugleiste des Readers anzeigen**: der Button mit der Statistik. **Darstellung**: Button (Symbol, Profilname und Pfeil) oder Kompakt (Symbol und Pfeil). **Breite** des Buttons: Flexibel (so breit wie der Profilname, bis zu einer größten Breite) oder Fest mit **Feste Breite** in px. Die Wahl von Fest übernimmt die aktuelle Breite. Ziehen am linken Rand des Buttons setzt Fest und die Breite. Optionen: Warnung zu Farben, die mehrere Profile nutzen (mit einem Profil je Dokument), Beschreibungen in der Statistik. **Werkzeuge von Zotero über der Mitte des Dokuments anordnen** (standardmäßig an) hält sie an ihrem Platz, egal wie breit der Button ist. Erweitert: **Größe der Statistik**, automatisch oder Breite und Höhe in px. Ziehen am linken, rechten oder unteren Rand der Statistik setzt dieselben Werte. |
+| Abschnitt im Eintragsbereich | Schalter für den Abschnitt. **Button in der Seitenleiste**: bei den Abschnitten von Zotero oder in einem eigenen Bereich. **Abstand** (Klein, Normal) und **Textgröße** (Klein, Normal, Groß) der Liste im Abschnitt, im eigenen Bereich und im eigenen Fenster. Warnung zu gemeinsam genutzten Farben (mit einem Profil je Dokument), Beschreibungen im Abschnitt und im eigenen Fenster. |
+| Annotationen | **Seitenleiste des Readers**: Zeilen für den Text und für den Kommentar (wie Zotero oder eigene, je 1 bis 5), vollständiger Text der ausgewählten Annotation, Rahmen statt Hintergrund, Vorschau, Kommentare ausblenden, Tags ausblenden, Buttons neben der Suche. **Scrollen**: nur bei Bedarf scrollen, Button „Liste folgt dem Dokument“. **Profil-Tags** (mit einem Profil je Dokument): das Profil im Kopf der Annotation statt des Profil-Tags anzeigen, Profil-Tags in Zotero farbig markieren. |
 
 Ob eine Farbe hervorhebt oder unterstreicht, entscheidet Zoteros eigener Umschalter unter den Farben im Popup. Zotero merkt sich die letzte Wahl.
 
@@ -276,6 +281,7 @@ Bilder von Bild- und Zeichnungsannotationen kommen aus Zoteros Cache. Fehlt ein 
 | Akzentfarbe (erweitert) | Farbe der eigenen Hervorhebungen des Plugins: Zotero-Blau (Standard), Annotation Amethyst, Grau oder eine eigene Farbe. Sie markiert Profil und Unterkategorie im Kopf einer Annotation, den Rahmen der ausgewählten Annotation, das Ziel beim Ziehen einer Farbe und das gewählte Label im Abschnitt. Buttons und Fokus in den Einstellungen behalten Zoteros Akzentfarbe. |
 | Zeiten und Animationen | **Animationen** an oder aus (standardmäßig 160 ms). Wünscht das System weniger Bewegung, sagt ein Hinweis, was das Plugin tut. Erweitert: eine Verzögerung für alles, was beim Zeigen erscheint (Labels der Farben, Statistik; 250 ms), oder eine Verzögerung je Element, die Zeit, bis Statistik und **Weitere Farben** schließen, die Wartezeit beim Ziehen (300 ms), die Wartezeit für die Vorschau in der Seitenleiste (250 ms) und die Dauer der Animationen. |
 | Menüs (erweitert) | Jeder Eintrag, den das Plugin Zoteros Menüs hinzufügt, lässt sich ausschalten: **Annotationen anpassen…** im Kontextmenü einer Annotation und im Farbmenü der Werkzeugleiste; **In eigenem Fenster öffnen**, **In eigenen Bereich verschieben** und **Aus der Seitenleiste entfernen** im Menü des Abschnitts. |
+| Einstellungsfenster | **Fenster anpassen und zentrieren** (standardmäßig an): Werden diese Einstellungen zum ersten Mal in einem Fenster gezeigt, wird es so breit wie die Seite, 3/4 so hoch wie der Bildschirm und rückt in die Mitte des Bildschirms. Aus: Das Fenster behält Größe und Lage. |
 | Sicherung | **Einstellungen und Profile**, **Farben der Annotationen** und **Verlauf** (siehe unten). |
 | Zurücksetzen | **Alle Einstellungen zurücksetzen…** setzt jede Einstellung auf allen Seiten auf ihren Standard zurück, nach einer Rückfrage und auf Wunsch nach einer Komplettsicherung (**Sichern und zurücksetzen**). Profile, Farben, Labels und die Schalter, die deine Bibliothek verändern, bleiben, wie sie sind. |
 
@@ -295,7 +301,7 @@ Listet jede Änderung, die das Plugin an Annotationen vorgenommen hat (bis zu 50
 
 ## Einstellungen: Über
 
-Zeigt Version, Kompatibilität und Lizenz, die anderen Plugins der Familie „Better for Zotero“ (**Weitere Plugins**), Links zu dieser Dokumentation, den Versionshinweisen, **Problem melden**, **Funktion vorschlagen** (Formulare im Issue-Tracker auf GitHub) und dem Quellcode, die Danksagung und den Datenordner (**Ordner anzeigen**).
+Zeigt Version, Kompatibilität und Lizenz, die anderen Plugins der Familie „Better for Zotero“ (**Verwandte Plugins**), Links zu dieser Dokumentation, den Versionshinweisen, **Problem melden**, **Funktion vorschlagen** (Formulare im Issue-Tracker auf GitHub) und dem Quellcode, die Credits und den Datenordner (**Ordner anzeigen**).
 
 ## Updates
 

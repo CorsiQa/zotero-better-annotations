@@ -4,7 +4,7 @@
  * themselves to the object `BetterAnnotations`.
  */
 
-/* global Zotero, ChromeUtils */
+/* global Zotero, ChromeUtils, Components */
 
 var BetterAnnotations = {
   id: null,
@@ -21,6 +21,19 @@ var BetterAnnotations = {
   STOCK_COLORS: ["#ffd400", "#ff6666", "#5fb236", "#2ea8e5", "#a28ae5", "#e56eee", "#f19837", "#aaaaaa"],
   /** Four extra colors that fill gaps in the color wheel: teal, pink, indigo, lime. */
   PLUS_COLORS: ["#2bc4a9", "#ff85b8", "#6b7ff0", "#b4d334"],
+  /**
+   * Palette “Pastel Bold” in the order of Zotero+. The profile “Better
+   * Standard”, an empty profile and the templates start with it, so that
+   * they share no color with the annotations already in the library
+   * (beta.4, decisions of 2026-12-08). Zotero+ keeps Zotero's colors.
+   */
+  NEW_PROFILE_COLORS: ["#ffd966", "#ff8f8f", "#93d67f", "#7dc4ee", "#b29df2", "#eb8fe8", "#ffb26b", "#bdbdbd", "#73d9c1", "#ff9fc8", "#98a6f4", "#c8e36a"],
+
+  /** The color of a Zotero+ slot in the palette of new profiles (other colors stay). */
+  newProfileColor(color) {
+    const i = [...this.STOCK_COLORS, ...this.PLUS_COLORS].indexOf(this.normalize(color));
+    return i >= 0 ? this.NEW_PROFILE_COLORS[i] : color;
+  },
 
   /**
    * Example palettes with 12 colors each. All use the same order as
@@ -31,8 +44,9 @@ var BetterAnnotations = {
   get PALETTES() {
     return [
       { key: "palZoteroPlus", fixed: true, colors: [...this.STOCK_COLORS, ...this.PLUS_COLORS] },
+      // beta.4: Pastel Bold second (decision of 2026-12-08); Better Standard, empty profiles and the templates use it
+      { key: "palPastelBold", colors: [...this.NEW_PROFILE_COLORS] },
       { key: "palPastel", colors: ["#ffe9a3", "#ffb8b8", "#bfe8b5", "#aedaf2", "#cfc2f5", "#f3bdf2", "#ffd0a6", "#d9d9d9", "#aeeadb", "#ffc6de", "#bcc6f7", "#dcefa6"] },
-      { key: "palPastelBold", colors: ["#ffd966", "#ff8f8f", "#93d67f", "#7dc4ee", "#b29df2", "#eb8fe8", "#ffb26b", "#bdbdbd", "#73d9c1", "#ff9fc8", "#98a6f4", "#c8e36a"] },
       { key: "palNeon", colors: ["#ffff33", "#ff4d4d", "#39ff14", "#00e5ff", "#bf5fff", "#ff3fd2", "#ff9f1c", "#c8c8c8", "#00ffc6", "#ff6ec7", "#6e7bff", "#c6ff00"] },
       { key: "palStrong", colors: ["#fad51e", "#fa1e1e", "#1efa1e", "#1e9efa", "#6f1efa", "#dd1efa", "#fa851e", "#8c8c8c", "#1eface", "#fa1e8c", "#1e43fa", "#b8fa1e"] },
       { key: "palMuted", colors: ["#b8ae7d", "#b87d7d", "#7db87d", "#7d9fb8", "#927db8", "#b07db8", "#b8987d", "#a8a8a8", "#7db8ac", "#b87d9a", "#7d87b8", "#a6b87d"] },
@@ -78,6 +92,9 @@ var BetterAnnotations = {
     descriptionsEnabled: { def: false, type: "bool" },
     sectionDescriptions: { def: true, type: "bool" },
     popoutDescriptions: { def: true, type: "bool" },
+    // Spacing and text size of the list in the section, the own area and the window (beta.4)
+    panelSpacing: { def: "normal", type: "enum", values: ["small", "normal"] },
+    panelTextSize: { def: "normal", type: "enum", values: ["small", "normal", "large"] },
     statsDescriptions: { def: false, type: "bool" },
     // Profiles → Assignment to Documents (applies to: all documents, each document)
     profilesPerDocument: { def: false, type: "bool" },
@@ -86,14 +103,18 @@ var BetterAnnotations = {
     hideProfileTags: { def: true, type: "bool" },
     profileTagColor: { def: true, type: "bool" },
     // Appearance → Annotations: the reader's sidebar (phase 4, decisions E8 and E10: global)
+    // Lines of the text and of the comment of an annotation that is not selected (Zotero: 3 each; separate since beta.4).
+    // Only with “Custom” (sidebarLinesCustom, off by default): otherwise Zotero's own 3 lines apply
+    sidebarLinesCustom: { def: false, type: "bool" },
     sidebarLines: { def: 3, type: "int", min: 1, max: 5 },
+    sidebarCommentLines: { def: 3, type: "int", min: 1, max: 5 },
     sidebarExpandSelected: { def: true, type: "bool" },
     sidebarOutlineSelected: { def: true, type: "bool" },
     sidebarPreview: { def: true, type: "bool" },
     sidebarHideComments: { def: false, type: "bool" },
     sidebarHideTags: { def: false, type: "bool" },
-    // The list of annotations follows the scrolling of the PDF (test.9, T7): the button and its state, both off at first
-    sidebarFollowButton: { def: false, type: "bool" },
+    // The list of annotations follows the scrolling of the PDF (test.9, T7): the button shows by default (beta.4), the state is off
+    sidebarFollowButton: { def: true, type: "bool" },
     sidebarFollow: { def: false, type: "bool", view: true },
     // The area with colors and tags at the bottom of the reader's sidebar folded to a strip (test.9, 3.4)
     sidebarTagsFolded: { def: false, type: "bool", view: true },
@@ -115,6 +136,11 @@ var BetterAnnotations = {
     panelSharedHint: { def: true, type: "bool" },
     // Appearance → Reader Toolbar (button with the statistics, Zotero's tools above the middle)
     showToolbarButton: { def: true, type: "bool" },
+    // Button in the reader's toolbar (beta.4-test.7, like the library tab of Better Tabs): a button with the
+    // profile name or compact (icon and arrow); its width flexible or fixed (dragging its left edge sets it)
+    toolbarForm: { def: "button", type: "enum", values: ["button", "compact"] },
+    toolbarWidthMode: { def: "flexible", type: "enum", values: ["flexible", "fixed"] },
+    toolbarWidth: { def: 170, type: "int", min: 64, max: 400 },
     statsSharedHint: { def: true, type: "bool" },
     // Size of the statistics after dragging its corner (0: automatic)
     statsWidth: { def: 0, type: "int", min: 0, max: 2000 },
@@ -142,6 +168,8 @@ var BetterAnnotations = {
     statsDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
     hideDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
     animations: { def: true, type: "bool" },
+    // General → Settings Window (kit 1.8.0, design system 1.17): fit and center the window when the page is shown first
+    fitSettingsWindow: { def: true, type: "bool" },
     animationDuration: { def: 160, type: "int", min: 50, max: 400, advanced: true },
     // Waiting while dragging: a list opens after the pointer rests on its label (design system “Timing”, 2026-12-04)
     dragDelay: { def: 300, type: "int", min: 100, max: 1000, advanced: true },
@@ -163,6 +191,10 @@ var BetterAnnotations = {
     panelShowOthers: { def: false, type: "enum", values: [false, true, "every"], view: true },
     panelCollapsedProfiles: { def: [], type: "list", view: true }, // item pane, window, statistics: folded profiles (IDs, "none")
     subsClosed: { def: [], type: "list", view: true }, // item pane: labels whose subcategories are folded
+    // Hidden labels and subcategories per profile (beta.4): "<profile ID>|<ID>", see content/visibility.js
+    hiddenCodes: { def: [], type: "list", max: 400, view: true },
+    // Width of the context pane while the own area is shown (beta.4; 0: Zotero's width)
+    ownPaneWidth: { def: 0, type: "int", min: 0, max: 4000, view: true },
     paletteOrder: { def: "rainbow", type: "enum", values: ["rainbow", "zotero"], view: true },
     // Internal
     uiTab: { def: "profiles", type: "enum", values: ["profiles", "display", "library", "general", "about"], internal: true },
@@ -209,7 +241,7 @@ var BetterAnnotations = {
       case "date":
         return typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : undefined;
       case "list":
-        return Array.isArray(v) ? v.filter(x => typeof x === "string").slice(0, 50) : undefined;
+        return Array.isArray(v) ? v.filter(x => typeof x === "string").slice(0, rule.max || 50) : undefined;
       case "color":
         return this.normalize(v) || undefined;
       case "colors":
@@ -554,6 +586,25 @@ var BetterAnnotations = {
     Zotero.debug("[BetterAnnotations] " + msg);
   },
 
+  /**
+   * Is a node of a reader document still usable? When a reader tab closes,
+   * Firefox cuts the plugin's references into its document (“dead object”):
+   * every access then throws. Loops over stored documents and elements test
+   * them with this first, so that one closed tab does not stop the others.
+   */
+  alive(node) {
+    try {
+      const Cu = typeof Components !== "undefined" ? Components.utils : null;
+      if (!node || (Cu && typeof Cu.isDeadWrapper === "function" && Cu.isDeadWrapper(node))) {
+        return false;
+      }
+      return node.nodeType === 9 ? !!node.defaultView && !!node.documentElement : node.isConnected;
+    }
+    catch (e) {
+      return false;
+    }
+  },
+
   logError(e) {
     Zotero.debug("[BetterAnnotations] Error: " + (e && e.stack ? e.stack : e));
     try {
@@ -760,9 +811,8 @@ var BetterAnnotations = {
   },
 
   /**
-   * “• ✎ n” after a name: separator dot and number of annotations with the
-   * icon of the color list (UI guidelines 7.5). Returns one element; numEl is
-   * the text of the number, for updates.
+   * “· n” after a name: separator dot and number of annotations (beta.4-test.7:
+   * without the pencil icon, decision of 2026-12-08). Returns one element.
    */
   countLabel(doc, n) {
     const box = doc.createElement("span");
@@ -774,23 +824,20 @@ var BetterAnnotations = {
     const num = doc.createElement("span");
     num.className = "bac-count-n";
     num.textContent = n === null || n === undefined ? "" : String(n);
-    box.append(dot, this.Icons.make(doc, "marker", 14), num);
+    box.append(dot, num);
     return box;
   },
 
   /**
    * CSS for countLabel(), in em so it fits every font size. The dot is the
    * middle dot of the font in bold (a little heavier than in normal weight);
-   * dot and icon have the secondary color like “Profile:”. The icon sits on
-   * the baseline and is moved to the middle of the digits.
+   * it has the secondary color like “Profile:”.
    */
   COUNT_CSS: `
 .bac-count { display: inline-flex; align-items: baseline; flex: none; font-variant-numeric: tabular-nums; }
 .bac-sepdot { flex: none; margin: 0 .3em; font-weight: 700; color: var(--fill-secondary, GrayText); }
 /* In buttons whose parts already have a gap (4 px), the gap stands before the dot */
 .bac-tb-main .bac-sepdot, .bac-p-menu .bac-sepdot { margin-inline-start: 0; }
-.bac-count > svg { flex: none; width: 1.1em; height: 1.1em; margin: -.3em .12em 0 0; position: relative; top: .17em;
-  color: var(--fill-secondary, GrayText); }
 `,
 
   /** Name under which a color is shown (e.g. in lists and statistics). */
@@ -1136,7 +1183,8 @@ BetterAnnotations.Store = {
         }
       }
       this.data = this.sanitize(data);
-      if (!(data.version >= 5)) {
+      // Store a migrated file at once, so that a migration runs only once
+      if (!(data.version >= 7)) {
         await this.persist();
       }
       return;
@@ -1169,7 +1217,7 @@ BetterAnnotations.Store = {
   sanitize(input) {
     const SB = this.SB;
     const out = {
-      version: 6,
+      version: 7,
       activeProfileId: "standard",
       settings: Object.assign({}, SB.DEFAULT_SETTINGS),
       profiles: [],
@@ -1200,6 +1248,17 @@ BetterAnnotations.Store = {
     // Version 6: the duration of animations is 160 ms in all plugins (design system 1.8); test versions stored 200 ms
     if (!(input.version >= 6) && s.animationDuration === 200) {
       delete s.animationDuration;
+    }
+    // Version 7 (beta.4): the three buttons of the reader's sidebar show by default; the comment gets its own number of lines
+    if (!(input.version >= 7)) {
+      delete s.sidebarFollowButton;
+      if (s.sidebarCommentLines === undefined && s.sidebarLines !== undefined) {
+        s.sidebarCommentLines = s.sidebarLines;
+      }
+      // A number of lines other than Zotero's 3 chosen in beta.3: keep it as “Custom”
+      if (s.sidebarLinesCustom === undefined && s.sidebarLines !== undefined && Number(s.sidebarLines) !== 3) {
+        s.sidebarLinesCustom = true;
+      }
     }
     // Pages of 1.0.0-beta.3 (only the page shown last, no setting): the tab “Advanced”
     // no longer exists, “Colors and Profiles” is “Profiles”, “Export” is part of “Library”
@@ -1241,6 +1300,7 @@ BetterAnnotations.Store = {
     // Data from 1.0.0-beta.1: “Zotero+” was built in; it becomes an ordinary profile
     // with the same ID, so document choices, rules and tags keep working
     if (!(input.version >= 4) && !out.profiles.some(p => p.id === "zoteroplus")) {
+      // Zotero's colors: the annotations of these users have them
       const plus = this.plusProfile();
       let name = plus.name;
       let n = 2;
@@ -1408,7 +1468,10 @@ BetterAnnotations.Store = {
     };
   },
 
-  /** Plugin default: twelve colors, the first eight labeled, four empty. */
+  /**
+   * Plugin default “Zotero+”: Zotero's eight colors with labels for
+   * literature work, then four more colors without a label.
+   */
   plusPreset() {
     const SB = this.SB;
     const labels = SB.S("plusLabels");
@@ -1425,11 +1488,32 @@ BetterAnnotations.Store = {
     };
   },
 
+  /**
+   * “Better Standard” (beta.4, decision of 2026-12-08): the eight labels of
+   * Zotero+ in the palette Pastel Bold, without the empty colors, so that a
+   * new profile shares no color with the annotations already in the library.
+   */
+  betterPreset() {
+    const SB = this.SB;
+    const labels = SB.S("plusLabels");
+    return {
+      id: "betterstandard",
+      name: SB.S("presetBetter"),
+      preset: true,
+      colors: labels.map((label, i) => ({
+        id: "better" + i,
+        color: SB.NEW_PROFILE_COLORS[i],
+        label,
+        enabled: true,
+      })),
+    };
+  },
+
   getProfiles() {
     return this.data.profiles;
   },
 
-  /** “Zotero+” as an ordinary profile (first start, migration). */
+  /** “Zotero+” as an ordinary profile (first start; migration of data from 1.0.0-beta.1). */
   plusProfile() {
     const p = this.plusPreset();
     delete p.preset;
@@ -1534,6 +1618,20 @@ BetterAnnotations.Store = {
     }
     const v = SB.cleanSetting(key, value);
     this.data.settings[key] = v === undefined ? SB.DEFAULT_SETTINGS[key] : v;
+    await this.persist();
+    this.emit("settings");
+  },
+
+  /** Several settings at once: saved and announced once (no state in between is drawn). */
+  async setSettings(values) {
+    const SB = this.SB;
+    for (const [key, value] of Object.entries(values)) {
+      if (!SB.SCHEMA[key]) {
+        throw new Error("unknown setting " + key);
+      }
+      const v = SB.cleanSetting(key, value);
+      this.data.settings[key] = v === undefined ? SB.DEFAULT_SETTINGS[key] : v;
+    }
     await this.persist();
     this.emit("settings");
   },

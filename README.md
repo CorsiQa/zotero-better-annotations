@@ -81,7 +81,9 @@ Your labels stand next to the document, together with how often you have used ea
 
 **Counts at a glance.** See how often each label and subcategory occurs in the document or in all files of an item.
 
-**Where it suits you.** In the item pane, in a pane of its own or in a separate window, for example on a second screen.
+**Show what matters.** Hide a label or subcategory with a click on its square or dot. Its annotations leave the document and the sidebar until you show them again.
+
+**Where it suits you.** In the item pane, in a pane of its own or in a separate window, for example on a second screen. Pane and window get as narrow as you like.
 
 </td>
 </tr>
@@ -117,7 +119,7 @@ For coding texts and structured literature reviews, your labels can grow into a 
 
 ### 📊 Statistics in the toolbar
 
-A button in the reader toolbar shows the document's profile and how many annotations it has.
+A button in the reader toolbar shows the document's profile. Drag its edge to make it wider, narrower or compact.
 
 **Statistics.** Point at the button to see how often each label and subcategory is used. Make the statistics larger if you need more room.
 
@@ -167,9 +169,11 @@ Keep a color scheme for each kind of work.
 
 **Templates.** Start from ready-made schemes for reading, literature reviews, argument analysis and evidence extraction.
 
-**Your own schemes.** Build your own profiles, save them and share them with colleagues as a file.
+**Your own schemes.** Start empty, from Better Standard, from Zotero+ or from a copy of a profile, and share your profiles with colleagues as a file.
 
 **A scheme per document.** If you like, every document keeps its own profile, and several schemes can live side by side.
+
+**No mix-ups.** Better Standard, empty profiles and templates use colors of their own, so they never mix with annotations you made before.
 
 </td>
 </tr>
@@ -220,6 +224,7 @@ Smaller functions for everyday work. The [documentation](docs/README.md) describ
 - **A backup before the first change.** At its first start, the plugin saves the color of every annotation, so you can always return to the state before installation.
 - **Nothing happens without asking.** Before the plugin changes annotations, it explains what will happen. Every change can be undone in the history.
 - **Reset without loss.** The settings return to their defaults, while your profiles and labels stay.
+- **No silent gaps.** A hint below the list tells you when hidden labels or Zotero's color filter leave annotations out of the document.
 - **Take it to a new computer.** One file holds all your profiles and settings.
 
 ### ⚙️ Fits your Zotero
@@ -228,6 +233,10 @@ Smaller functions for everyday work. The [documentation](docs/README.md) describ
 - **Simple settings.** Fine values and rare options stay hidden until you turn on the advanced settings.
 - **Alongside other plugins.** The selection popup makes room for plugins such as translators, and you can remove every menu entry the plugin adds.
 - **At your pace.** Set how quickly labels and statistics appear when you point at them, or turn animations off.
+- **Your sizes.** Choose spacing and text size of the list next to the reader.
+- **Undo in the reader.** Ctrl+Z and Ctrl+Y undo and redo every change to annotations in the document and the sidebar, also while an annotation is still selected.
+- **Calm scrolling.** A click on an annotation in the sidebar moves the page only when the annotation is out of view, and only as far as needed.
+- **Settings in view.** The settings window opens wide enough for the page and in the middle of the screen. You can turn this off.
 
 <a name="installation"></a>
 
@@ -262,7 +271,11 @@ To use subcategories and descriptions, turn them on under **Profiles → Code Sy
 
 #### How do I get more colors or my own colors?
 
-> Click **Add Color** and choose any color with the color picker, from a palette or by hex code. A profile holds up to 40 colors. Colors beyond the first eight appear in a submenu of the context menu and in further rows of the selection popup. Colors you do not need right now can be hidden.
+> Click **Add Label** and choose any color with the color picker, from a palette or by hex code. A profile holds up to 40 colors. Colors beyond the first eight appear in a submenu of the context menu and in further rows of the selection popup. Colors you do not need right now can be hidden. Better Standard, empty profiles and templates use the palette Pastel Bold, so their colors do not collide with annotations you made before.
+
+#### Why are some annotations missing in the document?
+
+> Either a label or subcategory is hidden in the section (its square or dot shows only a gray outline), or colors are chosen in Zotero's filter at the bottom of the reader's sidebar. A hint below the list in the section names both. **Show All** brings hidden labels back; a click on a chosen color in Zotero's filter clears it. Hidden labels do not change the export.
 
 #### Another plugin for annotation colors is installed. What should I do?
 

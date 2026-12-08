@@ -237,13 +237,12 @@ BetterAnnotations.Subs = {
   _shadeCache: new Map(),
 
   /**
-   * Shade of hex for level 2 or 3, in OKLab (L, C, h). Normal colors
-   * (L ≤ 0.78) get lighter and paler: level 2 L + (1 − L) · 0.35, chroma
-   * · 0.75; level 3 L + (1 − L) · 0.72, chroma · 0.45. Very light colors
-   * (yellow, lime) get darker and stronger instead: L − 0.10 and L − 0.20,
-   * chroma · 1.1. Out of sRGB, the chroma is lowered until it fits. Checked
-   * over the colors of Zotero, Zotero+ and all palettes: ΔE (OKLab) ≥ 0.087
-   * between label and level 2 and between level 2 and 3.
+   * Shade of hex for level 2 or 3, in OKLab (L, C, h). Every color gets
+   * lighter and paler: level 2 L + (1 − L) · 0.35, chroma · 0.75; level 3
+   * L + (1 − L) · 0.72, chroma · 0.45. Out of sRGB, the chroma is lowered
+   * until it fits. Until beta.3 very light colors (yellow, lime) got darker
+   * instead; since beta.4 they get lighter as well, so their levels differ
+   * less (decision of CorsiQa.).
    */
   shade(hex, level) {
     const key = hex + "|" + level;
@@ -267,16 +266,10 @@ BetterAnnotations.Subs = {
     const B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
     const C = Math.hypot(A, B);
     const h = Math.atan2(B, A);
-    let L2;
-    let C2;
-    if (L <= 0.78) {
-      L2 = L + (1 - L) * (level === 3 ? 0.72 : 0.35);
-      C2 = C * (level === 3 ? 0.45 : 0.75);
-    }
-    else {
-      L2 = L - (level === 3 ? 0.20 : 0.10);
-      C2 = C * 1.1;
-    }
+    // Always lighter and paler (beta.4, decision of CorsiQa.: no darker shades for very light colors such as yellow,
+    // even though light shades of them are harder to tell apart)
+    const L2 = L + (1 - L) * (level === 3 ? 0.72 : 0.35);
+    const C2 = C * (level === 3 ? 0.45 : 0.75);
     const lin = (ch) => {
       const a2 = ch * Math.cos(h);
       const b2 = ch * Math.sin(h);

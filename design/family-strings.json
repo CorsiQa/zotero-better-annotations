@@ -41,8 +41,8 @@
       "btnResetCardOptions": "Reset the options of “{title}” to defaults (the switch stays as it is)",
       "btnResetPage": "Reset Page…",
       "btnResetShort": "Reset",
-      "secFamily": "More Plugins",
-      "cardFamily": "Other plugins for Zotero in the same style.",
+      "secFamily": "Related Plugins",
+      "cardFamily": "More plugins of the family “Better for Zotero”.",
       "infoFamily": "The plugins of the family “Better for Zotero” share look, settings page and colors. Each one works on its own.",
       "famOpen": "Show on GitHub",
       "famSoon": "Coming soon",
@@ -67,7 +67,11 @@
       "resetAllConfirm": "Reset all settings of {plugin} to their defaults? Your own data and the switches that change your library stay as they are.",
       "resetAllBackup": "Back Up and Reset",
       "resetAllDone": "All settings have been reset.",
-      "infoResetAllBackup": "You can create a full backup first."
+      "infoResetAllBackup": "You can create a full backup first.",
+      "secWindow": "Settings Window",
+      "cardWindow": "Size and place of this window when the settings of {plugin} open.",
+      "optFitWindow": "Fit and center the window",
+      "infoFitWindow": "When these settings are shown for the first time in a window, it becomes as wide as the page, 3/4 as high as the screen and moves to the middle of the screen. A larger window keeps its size; a maximized window stays as it is. Off: the window keeps its size and place."
     },
     "de": {
       "langAuto": "Zotero-Sprache",
@@ -95,8 +99,8 @@
       "btnResetCardOptions": "Optionen von „{title}“ auf Standard zurücksetzen (der Schalter bleibt, wie er ist)",
       "btnResetPage": "Seite zurücksetzen…",
       "btnResetShort": "Zurücksetzen",
-      "secFamily": "Weitere Plugins",
-      "cardFamily": "Andere Plugins für Zotero im selben Stil.",
+      "secFamily": "Verwandte Plugins",
+      "cardFamily": "Weitere Plugins aus der Familie „Better for Zotero“.",
       "infoFamily": "Die Plugins der Familie „Better for Zotero“ teilen Aussehen, Einstellungsseite und Farben. Jedes funktioniert für sich allein.",
       "famOpen": "Auf GitHub ansehen",
       "famSoon": "Bald verfügbar",
@@ -121,7 +125,11 @@
       "resetAllConfirm": "Alle Einstellungen von {plugin} auf Standard zurücksetzen? Deine eigenen Daten und Schalter, die deine Bibliothek verändern, bleiben, wie sie sind.",
       "resetAllBackup": "Sichern und zurücksetzen",
       "resetAllDone": "Alle Einstellungen sind zurückgesetzt.",
-      "infoResetAllBackup": "Vorher kannst du eine Komplettsicherung anlegen."
+      "infoResetAllBackup": "Vorher kannst du eine Komplettsicherung anlegen.",
+      "secWindow": "Einstellungsfenster",
+      "cardWindow": "Größe und Lage dieses Fensters, wenn die Einstellungen von {plugin} geöffnet werden.",
+      "optFitWindow": "Fenster anpassen und zentrieren",
+      "infoFitWindow": "Werden diese Einstellungen zum ersten Mal in einem Fenster gezeigt, wird es so breit wie die Seite, 3/4 so hoch wie der Bildschirm und rückt in die Mitte des Bildschirms. Ein größeres Fenster behält seine Größe, ein maximiertes bleibt, wie es ist. Aus: Das Fenster behält Größe und Lage."
     },
     "es": {
       "langAuto": "Idioma de Zotero",
@@ -149,8 +157,8 @@
       "btnResetCardOptions": "Restablecer las opciones de «{title}» (el interruptor queda como está)",
       "btnResetPage": "Restablecer página…",
       "btnResetShort": "Restablecer",
-      "secFamily": "Más complementos",
-      "cardFamily": "Otros complementos para Zotero con el mismo estilo.",
+      "secFamily": "Complementos relacionados",
+      "cardFamily": "Más complementos de la familia «Better for Zotero».",
       "infoFamily": "Los complementos de la familia «Better for Zotero» comparten aspecto, página de ajustes y colores. Cada uno funciona por sí solo.",
       "famOpen": "Ver en GitHub",
       "famSoon": "Próximamente",
@@ -175,7 +183,11 @@
       "resetAllConfirm": "¿Restablecer todos los ajustes de {plugin} a sus valores predeterminados? Tus propios datos y los interruptores que modifican tu biblioteca se mantienen.",
       "resetAllBackup": "Guardar copia y restablecer",
       "resetAllDone": "Se han restablecido todos los ajustes.",
-      "infoResetAllBackup": "Antes puedes crear una copia de seguridad completa."
+      "infoResetAllBackup": "Antes puedes crear una copia de seguridad completa.",
+      "secWindow": "Ventana de ajustes",
+      "cardWindow": "Tamaño y posición de esta ventana al abrir los ajustes de {plugin}.",
+      "optFitWindow": "Ajustar y centrar la ventana",
+      "infoFitWindow": "La primera vez que estos ajustes se muestran en una ventana, esta toma el ancho de la página y 3/4 de la altura de la pantalla, y se mueve al centro de la pantalla. Una ventana más grande conserva su tamaño; una ventana maximizada no cambia. Desactivado: la ventana conserva su tamaño y posición."
     },
     "fr": {
       "langAuto": "Langue de Zotero",
@@ -203,8 +215,8 @@
       "btnResetCardOptions": "Réinitialiser les options de « {title} » (l’interrupteur reste tel quel)",
       "btnResetPage": "Réinitialiser la page…",
       "btnResetShort": "Réinitialiser",
-      "secFamily": "Autres modules",
-      "cardFamily": "D’autres modules pour Zotero dans le même style.",
+      "secFamily": "Modules associés",
+      "cardFamily": "D’autres modules de la famille « Better for Zotero ».",
       "infoFamily": "Les modules de la famille « Better for Zotero » partagent l’apparence, la page de réglages et les couleurs. Chacun fonctionne seul.",
       "famOpen": "Voir sur GitHub",
       "famSoon": "Bientôt disponible",
@@ -229,7 +241,11 @@
       "resetAllConfirm": "Réinitialiser tous les réglages de {plugin} à leurs valeurs par défaut ? Vos propres données et les interrupteurs qui modifient votre bibliothèque restent inchangés.",
       "resetAllBackup": "Sauvegarder et réinitialiser",
       "resetAllDone": "Tous les réglages ont été réinitialisés.",
-      "infoResetAllBackup": "Vous pouvez d’abord créer une sauvegarde complète."
+      "infoResetAllBackup": "Vous pouvez d’abord créer une sauvegarde complète.",
+      "secWindow": "Fenêtre des paramètres",
+      "cardWindow": "Taille et position de cette fenêtre à l'ouverture des paramètres de {plugin}.",
+      "optFitWindow": "Ajuster et centrer la fenêtre",
+      "infoFitWindow": "La première fois que ces paramètres s'affichent dans une fenêtre, elle prend la largeur de la page et les 3/4 de la hauteur de l'écran, puis se place au milieu de l'écran. Une fenêtre plus grande garde sa taille ; une fenêtre agrandie reste telle quelle. Désactivé : la fenêtre garde sa taille et sa position."
     },
     "it": {
       "langAuto": "Lingua di Zotero",
@@ -257,8 +273,8 @@
       "btnResetCardOptions": "Ripristina le opzioni di «{title}» (l’interruttore resta com’è)",
       "btnResetPage": "Ripristina pagina…",
       "btnResetShort": "Ripristina",
-      "secFamily": "Altri plugin",
-      "cardFamily": "Altri plugin per Zotero nello stesso stile.",
+      "secFamily": "Plugin correlati",
+      "cardFamily": "Altri plugin della famiglia «Better for Zotero».",
       "infoFamily": "I plugin della famiglia «Better for Zotero» condividono aspetto, pagina delle impostazioni e colori. Ognuno funziona da solo.",
       "famOpen": "Vedi su GitHub",
       "famSoon": "Presto disponibile",
@@ -283,7 +299,11 @@
       "resetAllConfirm": "Ripristinare tutte le impostazioni di {plugin} ai valori predefiniti? I tuoi dati e gli interruttori che modificano la tua libreria restano invariati.",
       "resetAllBackup": "Esegui backup e ripristina",
       "resetAllDone": "Tutte le impostazioni sono state ripristinate.",
-      "infoResetAllBackup": "Prima puoi creare un backup completo."
+      "infoResetAllBackup": "Prima puoi creare un backup completo.",
+      "secWindow": "Finestra delle impostazioni",
+      "cardWindow": "Dimensioni e posizione di questa finestra quando si aprono le impostazioni di {plugin}.",
+      "optFitWindow": "Adatta e centra la finestra",
+      "infoFitWindow": "La prima volta che queste impostazioni compaiono in una finestra, questa diventa larga quanto la pagina e alta 3/4 dello schermo, e si sposta al centro dello schermo. Una finestra più grande mantiene le sue dimensioni; una finestra ingrandita resta com'è. Disattivato: la finestra mantiene dimensioni e posizione."
     },
     "ja": {
       "langAuto": "Zotero の言語",
@@ -311,8 +331,8 @@
       "btnResetCardOptions": "「{title}」のオプションを既定値に戻す（スイッチはそのまま）",
       "btnResetPage": "ページをリセット…",
       "btnResetShort": "リセット",
-      "secFamily": "その他のプラグイン",
-      "cardFamily": "同じスタイルの Zotero 用プラグインです。",
+      "secFamily": "関連プラグイン",
+      "cardFamily": "「Better for Zotero」ファミリーのほかのプラグインです。",
       "infoFamily": "「Better for Zotero」ファミリーのプラグインは、外観、設定ページ、色を共有しています。それぞれ単独で動作します。",
       "famOpen": "GitHub で見る",
       "famSoon": "近日公開",
@@ -337,7 +357,11 @@
       "resetAllConfirm": "{plugin} のすべての設定を既定値に戻しますか？ご自身のデータと、ライブラリを変更するスイッチはそのまま残ります。",
       "resetAllBackup": "バックアップしてリセット",
       "resetAllDone": "すべての設定をリセットしました。",
-      "infoResetAllBackup": "先に完全バックアップを作成できます。"
+      "infoResetAllBackup": "先に完全バックアップを作成できます。",
+      "secWindow": "設定ウィンドウ",
+      "cardWindow": "{plugin} の設定を開いたときのこのウィンドウのサイズと位置。",
+      "optFitWindow": "ウィンドウを合わせて中央に配置",
+      "infoFitWindow": "この設定をウィンドウで初めて表示すると、ウィンドウはページの幅と画面の高さの 3/4 になり、画面の中央に移動します。より大きいウィンドウはサイズを保ち、最大化したウィンドウは変わりません。オフ：ウィンドウはサイズと位置を保ちます。"
     },
     "pl": {
       "langAuto": "Język Zotero",
@@ -365,8 +389,8 @@
       "btnResetCardOptions": "Przywróć domyślne opcje „{title}” (przełącznik pozostaje bez zmian)",
       "btnResetPage": "Przywróć stronę…",
       "btnResetShort": "Przywróć",
-      "secFamily": "Więcej wtyczek",
-      "cardFamily": "Inne wtyczki do Zotero w tym samym stylu.",
+      "secFamily": "Powiązane wtyczki",
+      "cardFamily": "Inne wtyczki z rodziny „Better for Zotero”.",
       "infoFamily": "Wtyczki z rodziny „Better for Zotero” mają wspólny wygląd, stronę ustawień i kolory. Każda działa samodzielnie.",
       "famOpen": "Zobacz w GitHub",
       "famSoon": "Wkrótce",
@@ -391,7 +415,11 @@
       "resetAllConfirm": "Przywrócić domyślne wartości wszystkich ustawień {plugin}? Twoje własne dane i przełączniki, które zmieniają bibliotekę, pozostają bez zmian.",
       "resetAllBackup": "Utwórz kopię i resetuj",
       "resetAllDone": "Wszystkie ustawienia zostały zresetowane.",
-      "infoResetAllBackup": "Najpierw możesz utworzyć pełną kopię zapasową."
+      "infoResetAllBackup": "Najpierw możesz utworzyć pełną kopię zapasową.",
+      "secWindow": "Okno ustawień",
+      "cardWindow": "Rozmiar i położenie tego okna po otwarciu ustawień {plugin}.",
+      "optFitWindow": "Dopasuj i wyśrodkuj okno",
+      "infoFitWindow": "Gdy te ustawienia pojawią się po raz pierwszy w oknie, okno przyjmie szerokość strony i 3/4 wysokości ekranu, a następnie przesunie się na środek ekranu. Większe okno zachowuje swój rozmiar, zmaksymalizowane pozostaje bez zmian. Wyłączone: okno zachowuje rozmiar i położenie."
     },
     "pt": {
       "langAuto": "Idioma do Zotero",
@@ -419,8 +447,8 @@
       "btnResetCardOptions": "Redefinir as opções de “{title}” para o padrão (o interruptor fica como está)",
       "btnResetPage": "Redefinir página…",
       "btnResetShort": "Redefinir",
-      "secFamily": "Mais plugins",
-      "cardFamily": "Outros plugins para o Zotero no mesmo estilo.",
+      "secFamily": "Plugins relacionados",
+      "cardFamily": "Mais plugins da família “Better for Zotero”.",
       "infoFamily": "Os plugins da família “Better for Zotero” compartilham aparência, página de configurações e cores. Cada um funciona sozinho.",
       "famOpen": "Ver no GitHub",
       "famSoon": "Em breve",
@@ -445,7 +473,11 @@
       "resetAllConfirm": "Repor todas as definições de {plugin} nos valores predefinidos? Os seus próprios dados e os interruptores que alteram a sua biblioteca ficam como estão.",
       "resetAllBackup": "Fazer cópia e repor",
       "resetAllDone": "Todas as definições foram repostas.",
-      "infoResetAllBackup": "Antes pode criar uma cópia de segurança completa."
+      "infoResetAllBackup": "Antes pode criar uma cópia de segurança completa.",
+      "secWindow": "Janela de configurações",
+      "cardWindow": "Tamanho e posição desta janela ao abrir as configurações do {plugin}.",
+      "optFitWindow": "Ajustar e centralizar a janela",
+      "infoFitWindow": "Na primeira vez que estas configurações aparecem numa janela, ela fica com a largura da página e 3/4 da altura da tela e vai para o centro da tela. Uma janela maior mantém o tamanho; uma janela maximizada fica como está. Desativado: a janela mantém tamanho e posição."
     },
     "ru": {
       "langAuto": "Язык Zotero",
@@ -473,8 +505,8 @@
       "btnResetCardOptions": "Сбросить параметры «{title}» (переключатель останется как есть)",
       "btnResetPage": "Сбросить страницу…",
       "btnResetShort": "Сбросить",
-      "secFamily": "Другие плагины",
-      "cardFamily": "Другие плагины для Zotero в том же стиле.",
+      "secFamily": "Связанные плагины",
+      "cardFamily": "Другие плагины семейства «Better for Zotero».",
       "infoFamily": "Плагины семейства «Better for Zotero» имеют общий вид, страницу настроек и цвета. Каждый работает самостоятельно.",
       "famOpen": "Открыть на GitHub",
       "famSoon": "Скоро",
@@ -499,7 +531,11 @@
       "resetAllConfirm": "Сбросить все настройки {plugin} к значениям по умолчанию? Ваши данные и переключатели, которые изменяют библиотеку, остаются без изменений.",
       "resetAllBackup": "Создать копию и сбросить",
       "resetAllDone": "Все настройки сброшены.",
-      "infoResetAllBackup": "Сначала можно создать полную резервную копию."
+      "infoResetAllBackup": "Сначала можно создать полную резервную копию.",
+      "secWindow": "Окно настроек",
+      "cardWindow": "Размер и положение этого окна при открытии настроек {plugin}.",
+      "optFitWindow": "Подогнать и выровнять окно по центру",
+      "infoFitWindow": "Когда эти настройки впервые показываются в окне, оно становится шириной со страницу и высотой в 3/4 экрана и перемещается в центр экрана. Более крупное окно сохраняет размер, развёрнутое остаётся как есть. Выключено: окно сохраняет размер и положение."
     },
     "zh": {
       "langAuto": "Zotero 语言",
@@ -527,8 +563,8 @@
       "btnResetCardOptions": "将“{title}”的选项重置为默认值（开关保持不变）",
       "btnResetPage": "重置页面…",
       "btnResetShort": "重置",
-      "secFamily": "更多插件",
-      "cardFamily": "同一风格的其他 Zotero 插件。",
+      "secFamily": "相关插件",
+      "cardFamily": "“Better for Zotero”系列的其他插件。",
       "infoFamily": "“Better for Zotero”系列插件共享外观、设置页面和颜色。每个插件都可单独使用。",
       "famOpen": "在 GitHub 上查看",
       "famSoon": "即将推出",
@@ -553,7 +589,11 @@
       "resetAllConfirm": "将 {plugin} 的所有设置恢复为默认值？你自己的数据以及会更改文库的开关保持不变。",
       "resetAllBackup": "备份并重置",
       "resetAllDone": "所有设置已重置。",
-      "infoResetAllBackup": "可以先创建完整备份。"
+      "infoResetAllBackup": "可以先创建完整备份。",
+      "secWindow": "设置窗口",
+      "cardWindow": "打开 {plugin} 设置时此窗口的大小和位置。",
+      "optFitWindow": "调整窗口并居中",
+      "infoFitWindow": "首次在窗口中显示这些设置时，窗口会调整为页面宽度、屏幕高度的 3/4，并移到屏幕中央。更大的窗口保持其大小；最大化的窗口保持不变。关闭：窗口保持其大小和位置。"
     },
     "zh-TW": {
       "langAuto": "Zotero 的語言",
@@ -581,8 +621,8 @@
       "btnResetCardOptions": "將「{title}」的選項重設為預設值（開關保持不變）",
       "btnResetPage": "重設頁面…",
       "btnResetShort": "重設",
-      "secFamily": "更多外掛",
-      "cardFamily": "同一風格的其他 Zotero 外掛。",
+      "secFamily": "相關外掛",
+      "cardFamily": "「Better for Zotero」系列的其他外掛。",
       "infoFamily": "「Better for Zotero」系列外掛共享外觀、設定頁面和顏色。每個外掛都可單獨使用。",
       "famOpen": "在 GitHub 上查看",
       "famSoon": "即將推出",
@@ -607,7 +647,11 @@
       "resetAllConfirm": "將 {plugin} 的所有設定恢復為預設值？你自己的資料以及會變更文獻庫的開關保持不變。",
       "resetAllBackup": "備份並重設",
       "resetAllDone": "所有設定已重設。",
-      "infoResetAllBackup": "可以先建立完整備份。"
+      "infoResetAllBackup": "可以先建立完整備份。",
+      "secWindow": "設定視窗",
+      "cardWindow": "開啟 {plugin} 設定時此視窗的大小與位置。",
+      "optFitWindow": "調整視窗並置中",
+      "infoFitWindow": "首次在視窗中顯示這些設定時，視窗會調整為頁面寬度、螢幕高度的 3/4，並移到螢幕中央。較大的視窗保持其大小；最大化的視窗保持不變。關閉：視窗保持其大小與位置。"
     }
   }
 }

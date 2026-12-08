@@ -41,12 +41,14 @@ BetterAnnotations.Reader = {
       renderSidebarAnnotationHeader: e => this._safe(() => this.onSidebarHeader(e)),
       renderToolbar: e => this._safe(() => this.onToolbar(e)),
     };
-    this._unlisten = this.SB.Store.onChange(() => this._safe(() => {
-      this.refreshAccent();
-      this.SB.Sidebar.refresh();
-      this.refreshToolbars();
-      this.refreshTagMarks();
-    }));
+    // Each part on its own: an error in one must not keep the others from updating (beta.4)
+    this._unlisten = this.SB.Store.onChange(() => {
+      this._safe(() => this.refreshAccent());
+      this._safe(() => this.SB.Sidebar.refresh());
+      this._safe(() => this.SB.Visibility.refresh());
+      this._safe(() => this.refreshToolbars());
+      this._safe(() => this.refreshTagMarks());
+    });
     this.startScan();
     // Zotero's font size (View → Font Size): factor of the plugin's text in the reader and the item pane
     try {
@@ -96,6 +98,8 @@ BetterAnnotations.Reader = {
     this.hideTip();
     this.stopScan();
     this._safe(() => this.SB.Sidebar.shutdown());
+    this._safe(() => this.SB.Visibility.shutdown());
+    this._safe(() => this.SB.UndoKeys.shutdown());
     if (this._unlisten) {
       this._unlisten();
       this._unlisten = null;
@@ -1892,7 +1896,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 [data-bac-panel] .bac-stat-subcol > .bac-stat-subdot { margin: 0; }
 [data-bac-panel] .bac-stat-sub[data-level="3"] .bac-stat-name { padding-inline-start: 0; }
 [data-bac-panel] .bac-group-fold { cursor: default; user-select: none; }
-[data-bac-panel] .bac-group-fold:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
+[data-bac-panel] .bac-group-fold:hover { background: var(--bac-menu-hover); }
 [data-bac-panel] .bac-group-fold:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: -2px; }
 [data-bac-panel] .bac-group-caret { display: inline-flex; align-items: center; margin-inline-start: auto; padding-inline-start: 6px; }
 [data-bac-panel] .bac-group-caret > svg { transition: transform .12s; }
@@ -1912,22 +1916,39 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 .selection-popup[data-bac-fixed] pre, .selection-popup[data-bac-fixed] table, .selection-popup[data-bac-fixed] img { max-width: 100%; overflow: auto; }
 /* One button like Zotero's dropdown buttons: icon (20 px), profile · number (13 px like the toolbar), arrow (8 px) */
 .bac-tb-split { display: flex; align-items: center; gap: 0; }
-.bac-tb-main { display: flex; align-items: center; gap: 4px; width: auto !important; max-width: 220px; padding-inline: 4px !important; font: inherit; }
+.bac-tb-main { display: flex; align-items: center; gap: 4px; width: auto !important; padding-inline: 4px !important; font: inherit; }
 .bac-tb-main > svg { flex: none; }
 .bac-tb-caret { display: flex; align-items: center; flex: none; }
-.bac-tb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* Flexible: the name as long as before beta.4-test.7 next to a number of annotations (130 px); the button
+   is narrower by the number. Fixed: the name fills the width set in px. Compact: icon and arrow. */
+.bac-tb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 130px; }
+.bac-tb-fixed .bac-tb-main { box-sizing: border-box; }
+.bac-tb-fixed .bac-tb-name { flex: 1 1 auto; max-width: none; }
+.bac-tb-compact .bac-tb-name { display: none; }
+/* Grip at the left edge: dragging sets the width (the button grows to the left) */
+.bac-tb-split { position: relative; }
+.bac-tb-grip { position: absolute; top: 0; bottom: 0; inset-inline-start: -3px; width: 7px; cursor: ew-resize; z-index: 2; }
+.bac-tb-split[style*="display: none"] .bac-tb-grip, .bac-tb-main[style*="display: none"] ~ .bac-tb-grip { display: none; }
+.bac-tb-resizing .bac-tb-main { pointer-events: none; }
 
 /* Zotero places its tools in the middle of the free space between the left and
    the right group, so every button on the right pushed them aside. The plugin
    moves them above the middle of the document (centerTools); they give way
    only when the groups beside them need the space. */
 .toolbar[data-bac-centered] > .center { transform: translateX(var(--bac-center-shift, 0px)); }
-.bac-tb-nocount .bac-tb-count { display: none; }
 [data-bac-panel] { position: fixed; z-index: 2147483646; min-width: 200px; max-width: 360px; max-height: calc(100vh - 16px); overflow: auto;
   padding: 4px 0; border-radius: 6px; box-sizing: border-box;
   font: calc(13px * var(--bac-fs, 1))/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
-  background: var(--material-background, Canvas); color: var(--fill-primary, CanvasText);
-  border: 1px solid var(--fill-quinary, rgba(127,127,127,.35)); box-shadow: ${D.shared.shadow["shadow-float"]}; }
+  background: var(--bac-menu-bg); color: var(--fill-primary, CanvasText);
+  border: 1px solid var(--bac-menu-border); box-shadow: ${D.shared.shadow["shadow-float"]}; }
+/* Colors of Zotero's context menus (design system “Own menus: standard”; statistics since beta.4-test.7):
+   gray surface, its separators and its hover */
+[data-bac-panel] { --bac-menu-bg: #ededed; --bac-menu-border: rgba(0,0,0,.28); --bac-menu-sep: #dbdbdb; /* design-allow: values of Zotero's context menu (design system) */
+  --bac-menu-hover: rgba(0,0,0,.06); --bac-menu-pressed: rgba(0,0,0,.1); } /* design-allow: values of Zotero's context menu (design system) */
+@media (prefers-color-scheme: dark) {
+  [data-bac-panel] { --bac-menu-bg: #2c2c2c; --bac-menu-border: rgba(255,255,255,.16); --bac-menu-sep: rgba(255,255,255,.14); /* design-allow: values of Zotero's context menu (design system) */
+    --bac-menu-hover: rgba(255,255,255,.08); --bac-menu-pressed: rgba(255,255,255,.13); } /* design-allow: values of Zotero's context menu (design system) */
+}
 /* Statistics: 260 to 340 px by default; the left, right and bottom edges change the size (saved, edgeResize).
    The head stays at the top, only the rows scroll. */
 [data-bac-panel="stats"] { min-width: 260px; max-width: 340px; min-height: 120px; display: flex; flex-direction: column; overflow: hidden;
@@ -1936,13 +1957,13 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 [data-bac-panel="stats"] > .bac-head { flex: none; margin-bottom: 0; }
 [data-bac-panel="stats"] > .bac-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px 0 8px; }
 /* Head with title and buttons, a line below it (as in the item pane) */
-[data-bac-panel] .bac-head { display: flex; align-items: center; justify-content: flex-start; gap: 2px; padding: 0 8px 4px 12px; margin-bottom: 4px;
-  font-weight: 600; min-height: 28px; border-bottom: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); }
+[data-bac-panel] .bac-head { display: flex; align-items: center; justify-content: flex-start; gap: 0; padding: 0 8px 4px 12px; margin-bottom: 4px;
+  font-weight: 600; min-height: 28px; border-bottom: 1px solid var(--bac-menu-sep); }
 [data-bac-panel] .bac-head-title { flex: 1; min-width: 0; }
 [data-bac-panel] .bac-head-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 24px;
   margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--fill-secondary, GrayText); cursor: default; }
-[data-bac-panel] .bac-head-btn:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
-[data-bac-panel] .bac-head-btn[aria-pressed="true"] { background: var(--fill-quinary, rgba(127,127,127,.2)); }
+[data-bac-panel] .bac-head-btn:hover { background: var(--bac-menu-hover); }
+[data-bac-panel] .bac-head-btn[aria-pressed="true"] { background: var(--bac-menu-pressed); }
 [data-bac-panel] .bac-head-btn:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: -1px; }
 /* Heading per profile: the size of the rows, bold and muted */
 [data-bac-panel] .bac-group { display: flex; align-items: baseline; min-width: 0; padding: 8px 12px 2px; font-weight: 600; color: var(--fill-secondary, GrayText); }
@@ -1950,7 +1971,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 /* Hints wrap at the width of the panel and do not widen it */
 [data-bac-panel] .bac-menu-hint, [data-bac-panel] .bac-others { box-sizing: border-box; width: 0; min-width: 100%; }
 [data-bac-panel] .bac-menu-hint { padding: 2px 12px; line-height: 1.4; white-space: normal; font-size: calc(12px * var(--bac-fs, 1)); color: var(--fill-secondary, GrayText); }
-[data-bac-panel] .bac-menu-warn { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); }
+[data-bac-panel] .bac-menu-warn { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--bac-menu-sep); }
 [data-bac-panel] .bac-menu-warn::before { content: "⚠ "; color: var(--accent-orange, #d97706); }
 [data-bac-panel] .bac-stat { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; padding: 3px 12px; }
 [data-bac-panel] .bac-dot { width: 12px; height: 12px; border-radius: 3px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
@@ -1959,7 +1980,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
 [data-bac-panel] .bac-stat-n { font-variant-numeric: tabular-nums; opacity: .8; }
 [data-bac-panel] .bac-stat-zero .bac-stat-n, [data-bac-panel] .bac-stat-zero .bac-stat-name { opacity: .55; }
 /* Below the lists: total (line above), hints 4 px apart, warning (line above) */
-[data-bac-panel] .bac-total { padding-top: 6px; margin-top: 6px; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); font-size: calc(12px * var(--bac-fs, 1)); }
+[data-bac-panel] .bac-total { padding-top: 6px; margin-top: 6px; border-top: 1px solid var(--bac-menu-sep); font-size: calc(12px * var(--bac-fs, 1)); }
 [data-bac-panel] .bac-total + .bac-menu-hint { margin-top: 2px; }
 [data-bac-panel] .bac-total .bac-stat-name { grid-column: 1 / 3; color: var(--fill-secondary, GrayText); }
 [data-bac-panel] .bac-bar { grid-column: 2 / 4; height: 3px; border-radius: 1.5px; margin-top: 2px; }
@@ -2047,6 +2068,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
     this.stopScan();
     const win = Zotero.getMainWindow && Zotero.getMainWindow();
     this._safe(() => this.scanReaders());
+    this._safe(() => this.SB.UndoKeys.scan());
     if (win) {
       this._scanWin = win;
       this._scanTimer = win.setInterval(() => {
@@ -2075,6 +2097,10 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
         this._safe(() => this.refreshCounts());
         // Annotations in the sidebar: style, buttons, scrolling (phase 4)
         this._safe(() => this.SB.Sidebar.scan());
+        // Hidden labels and subcategories (beta.4)
+        this._safe(() => this.SB.Visibility.scan());
+        // Ctrl+Z and Ctrl+Y wherever the focus is (beta.4, content/undo.js)
+        this._safe(() => this.SB.UndoKeys.scan());
       }, 1000);
     }
   },
@@ -2108,11 +2134,8 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
     const caret = doc.createElement("span");
     caret.className = "bac-tb-caret";
     caret.append(this.makeIcon(doc, "chevron"));
-    // “• ✎ n”: number of annotations with the icon of the color list
-    const countBox = this.SB.countLabel(doc, "");
-    countBox.classList.add("bac-tb-count");
-    const count = countBox.querySelector(".bac-count-n");
-    statsBtn.append(this.makeIcon(doc, "bars"), name, countBox, caret);
+    // Icon, profile name, arrow (beta.4-test.7: the number of annotations stands in the statistics only)
+    statsBtn.append(this.makeIcon(doc, "bars"), name, caret);
 
     // Statistics on hover (and keyboard focus): the pointer can move onto
     // them; a click inside (funnel) keeps them open until a click outside or Esc.
@@ -2221,8 +2244,8 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
     });
 
     wrap.className = "bac-tb-split";
-    wrap.append(statsBtn, subBtn);
-    const record = { wrap, name, statsBtn, count, reader, subBtn };
+    const record = { wrap, name, caret, statsBtn, reader, subBtn };
+    wrap.append(statsBtn, subBtn, this.toolbarGrip(record));
     this._toolbars.add(record);
     this.updateToolbar(record);
     return wrap;
@@ -2278,14 +2301,9 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
   /** Update the number of annotations next to the statistics icon. */
   refreshCounts() {
     for (const rec of [...this._toolbars]) {
-      if (!rec.wrap.isConnected) {
+      if (!this.SB.alive(rec.wrap)) {
         this._toolbars.delete(rec);
         continue;
-      }
-      const n = this.annotationCount(rec.reader);
-      const text = n === null ? "" : String(n);
-      if (rec.count.textContent !== text) {
-        rec.count.textContent = text;
       }
       const name = this.SB.Profiles.profileForReader(rec.reader).name;
       if (rec.name.textContent !== name) {
@@ -2360,7 +2378,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
         return;
       }
       const obs = new RO(() => {
-        if (!rec.wrap.isConnected) {
+        if (!this.SB.alive(rec.wrap)) {
           obs.disconnect();
           return;
         }
@@ -2383,8 +2401,7 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
     rec.name.textContent = profileName;
     const source = this.sourceText(rec.reader);
     const n = this.annotationCount(rec.reader);
-    rec.count.textContent = n === null ? "" : String(n);
-    rec.wrap.classList.toggle("bac-tb-nocount", n === null);
+    this.applyToolbarSize(rec);
     let total = "";
     try {
       const P = SB.Profiles;
@@ -2413,9 +2430,174 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
     this.centerTools(rec);
   },
 
+  /**
+   * Form and width of the toolbar button from the settings (beta.4-test.7):
+   * a button with the name, flexible (the name up to its largest width) or
+   * fixed (the width in px); compact: icon and arrow only.
+   */
+  applyToolbarSize(rec) {
+    const SB = this.SB;
+    const compact = SB.setting("toolbarForm") === "compact";
+    const fixed = !compact && SB.setting("toolbarWidthMode") === "fixed";
+    rec.wrap.classList.toggle("bac-tb-compact", compact);
+    rec.wrap.classList.toggle("bac-tb-fixed", fixed);
+    if (fixed) {
+      rec.statsBtn.style.setProperty("width", SB.setting("toolbarWidth") + "px", "important");
+    }
+    else {
+      rec.statsBtn.style.removeProperty("width");
+    }
+    rec.grip.title = SB.S("tbGripTip");
+  },
+
+  /** Width of the compact button: padding, icon, gap and arrow, measured (every font size). */
+  compactWidth(rec) {
+    try {
+      const win = rec.statsBtn.ownerDocument.defaultView;
+      const cs = win.getComputedStyle(rec.statsBtn);
+      const icon = rec.statsBtn.querySelector(":scope > svg");
+      const parts = (icon ? icon.getBoundingClientRect().width : 20) + rec.caret.getBoundingClientRect().width;
+      const edges = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce((t, k) => t + (parseFloat(cs[k]) || 0), 0);
+      return Math.ceil(parts + edges + (parseFloat(cs.columnGap) || 4));
+    }
+    catch (e) {
+      return 40;
+    }
+  },
+
+  /** Current width of a toolbar button in px, for “Fixed” in the settings (none open: the default). */
+  currentToolbarWidth() {
+    // The reader of the selected tab first, then any shown button
+    let selected = null;
+    try {
+      const tabs = Zotero.getMainWindow().Zotero_Tabs;
+      selected = tabs && tabs.selectedType === "reader" ? Zotero.Reader.getByTabID(tabs.selectedID) : null;
+    }
+    catch (e) {}
+    const recs = [...this._toolbars].sort((a, b) => (b.reader === selected) - (a.reader === selected));
+    for (const rec of recs) {
+      try {
+        if (this.SB.alive(rec.wrap) && !rec.wrap.classList.contains("bac-tb-compact")) {
+          const w = Math.round(rec.statsBtn.getBoundingClientRect().width);
+          if (w > 0) {
+            return w;
+          }
+        }
+      }
+      catch (e) {}
+    }
+    return null;
+  },
+
+  /**
+   * Grip at the left edge of the toolbar button (the button grows to the
+   * left): dragging sets a fixed width. Narrower than the smallest width the
+   * button snaps to its compact form; a compact button dragged wider snaps
+   * back to a button with a fixed width (as the library tab of Better Tabs).
+   * While dragging only the button is redrawn; the settings are saved once
+   * at the end and draw the same width, so nothing flickers.
+   */
+  toolbarGrip(rec) {
+    const doc = rec.wrap.ownerDocument;
+    const grip = doc.createElement("div");
+    grip.className = "bac-tb-grip";
+    grip.setAttribute("aria-hidden", "true");
+    rec.grip = grip;
+    grip.addEventListener("click", e => e.stopPropagation());
+    grip.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      this._safe(() => this.startToolbarResize(e, rec));
+    });
+    return grip;
+  },
+
+  startToolbarResize(e, rec) {
+    const SB = this.SB;
+    const doc = rec.wrap.ownerDocument;
+    const win = doc.defaultView;
+    this.closePanel(doc, "stats");
+    const rule = SB.SCHEMA.toolbarWidth;
+    const rtl = win.getComputedStyle(rec.wrap).direction === "rtl";
+    const btn = rec.statsBtn;
+    const wasCompact = rec.wrap.classList.contains("bac-tb-compact");
+    const compactW = this.compactWidth(rec);
+    // Smallest width of a button with a name: the compact form and a few letters
+    const minW = Math.max(rule.min, compactW + 24);
+    const SNAP = 16;
+    const startW = btn.getBoundingClientRect().width;
+    let compact = wasCompact;
+    let w = Math.round(Math.max(minW, startW));
+    const show = () => {
+      rec.wrap.classList.toggle("bac-tb-compact", compact);
+      rec.wrap.classList.toggle("bac-tb-fixed", !compact);
+      if (compact) {
+        btn.style.removeProperty("width");
+      }
+      else {
+        btn.style.setProperty("width", w + "px", "important");
+      }
+      this.centerTools(rec);
+    };
+    rec.wrap.classList.add("bac-tb-resizing");
+    const layer = doc.createElement("div");
+    layer.setAttribute("style", "position:fixed;inset:0;z-index:2147483647;cursor:ew-resize;background:transparent");
+    doc.documentElement.append(layer);
+    const startX = e.clientX;
+    let x = startX;
+    let frame = null;
+    const apply = () => {
+      const dx = x - startX;
+      // The button grows to the left: dragging left widens it (in right-to-left, dragging right)
+      const raw = startW + (rtl ? dx : -dx);
+      if (compact && raw > compactW + SNAP) {
+        compact = false;
+      }
+      else if (!compact && raw < minW - SNAP) {
+        compact = true;
+      }
+      w = Math.round(Math.max(minW, Math.min(rule.max, raw)));
+      show();
+    };
+    const move = (ev) => {
+      x = ev.clientX;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (frame === null) {
+        frame = win.requestAnimationFrame(() => {
+          frame = null;
+          apply();
+        });
+      }
+    };
+    const up = (ev) => {
+      ev.stopPropagation();
+      doc.removeEventListener("mousemove", move, true);
+      doc.removeEventListener("mouseup", up, true);
+      if (frame !== null) {
+        win.cancelAnimationFrame(frame);
+        frame = null;
+      }
+      layer.remove();
+      rec.wrap.classList.remove("bac-tb-resizing");
+      if (x === startX) {
+        this.applyToolbarSize(rec);
+        return;
+      }
+      apply();
+      const change = compact ? { toolbarForm: "compact" } : { toolbarForm: "button", toolbarWidthMode: "fixed", toolbarWidth: w };
+      SB.Store.setSettings(change).catch(err => SB.logError(err));
+    };
+    doc.addEventListener("mousemove", move, true);
+    doc.addEventListener("mouseup", up, true);
+  },
+
   refreshToolbars() {
     for (const rec of [...this._toolbars]) {
-      if (!rec.wrap.isConnected) {
+      if (!this.SB.alive(rec.wrap)) {
         this._toolbars.delete(rec);
         continue;
       }
@@ -2433,9 +2615,12 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
           rec.cleanup();
         }
         catch (e) {}
-        rec.panel.remove();
+        try {
+          rec.panel.remove();
+        }
+        catch (e) {}
       }
-      else if (rec.panel.isConnected) {
+      else if (this.SB.alive(rec.panel)) {
         keep.push(rec);
       }
     }

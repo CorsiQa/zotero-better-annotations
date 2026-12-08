@@ -41,7 +41,7 @@ None known.
 | Credits | Author in the about line | Developer line first in Credits (kit 1.2.0) | Credits |
 | Drag in the color list | Drop line (test.8); element at its place without a mark (test.9) | Element follows the pointer, target framed in the accent color with the place and width of its row on every level (attribute `data-mark-level`, so no level rule moves the frame), level by place and by side at the end of a group, opening on the text field (`dragDelay`), Alt+←/→ | Lists with levels (2026-12-06) |
 | Swatch of a subcategory in the settings | 12 px as a proposal | 12 px, rule of the design system | Derived colors (2026-12-04) |
-| Shades of subcategories | White mixed in by place among siblings (20–45 %, 55–80 %) | One color per level in OKLab, light colors get darker | Derived colors (2026-12-04) |
+| Shades of subcategories | White mixed in by place among siblings (20–45 %, 55–80 %) | One color per level in OKLab, always lighter (since beta.4) | Derived colors (2026-12-04) |
 | Text fields of the color list | Zotero's input with a shadow; test.9: kit class `-field`, which collided with the rows of settings (dark lower line) | Kit class `bac-textfield` for names (Zotero's search field in the settings), descriptions in the hint style | Controls, text field (kit 1.5.1) |
 | Unsaved changes | Orange dot and orange status text | Dot in Zotero's accent, status text in the text color | Unsaved changes (kit 1.5.0) |
 | Tabs of the settings | 12 px cover without an edge (test.8), square 12 px zone (test.9) | Band of 8 px rounded like the tabs, line following the rounding while content lies below, scrolled content visible at its rounded corners | Page layout (kit 1.5.1–1.5.3) |
@@ -54,3 +54,6 @@ None known.
 | Duration of animations | 200 ms | 160 ms | Timing and animations (design system 1.8); test versions with 200 ms stored get 160 ms (data version 6) |
 | German word for buttons | “Knopf” | “Button” in all German texts | Writing style (design system 1.8) |
 | Heading of another profile in the section | Line height of the text, hover surface tight at the bottom | As high as a row, text centered | Lists with levels, outside the settings |
+| Buttons in bars of the section, own area, window and statistics | Gap of 2–4 px between icon buttons; 4 px after the profile choice | Flush, no gap; the gap after the profile choice shrinks to 0 when narrow | Bars of icon buttons (design system 1.18) |
+| Statistics panel | Background and lines of the alternative menu look, own hover | Colors of “Own menus: standard” (background, border, separators, hover, pressed) | Own menus: standard (design system 1.18) |
+| Width of the toolbar button | Width of the content up to a largest width, count and icons inside | Shape Button / Compact, Width Flexible / Fixed with slider; grip at the left edge sets Fixed, snaps to Compact | Width set by dragging (design system 1.18) |

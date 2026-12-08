@@ -19,6 +19,8 @@ BetterAnnotations.Sidebar = {
   DWELL: 1000, // design system: “dwell”, the wait of large previews (E8); General → Timing (advanced)
   _docs: new Set(),
   _views: new Set(),
+  // Marks the views this load wrapped; a wrapper of an earlier load is replaced
+  _navToken: "n" + Date.now().toString(36),
   _preview: null,
 
   get SB() {
@@ -48,19 +50,38 @@ BetterAnnotations.Sidebar = {
         const doc = reader._iframeWindow && reader._iframeWindow.document;
         if (doc && doc.body) {
           this.prepare(reader, doc);
+          // Also here (only writes when the style differs): a change that reached no reader shows within a second
+          this.updateStyle(doc);
         }
         this.patchNavigate(reader);
       });
     }
   },
 
-  /** A setting changed: style and buttons of all readers. */
+  /**
+   * A setting changed: style and buttons of all readers, at once.
+   * Fixed in beta.4: the documents of closed reader tabs are “dead objects”
+   * that throw on every access; the old test threw outside the try, so after
+   * one closed tab no reader got the new style until a document was opened
+   * again. Dead documents are now dropped first, and the open readers are
+   * asked anew, so that none is missed.
+   */
   refresh() {
     for (const doc of [...this._docs]) {
-      if (!doc.defaultView || !doc.documentElement || !doc.documentElement.isConnected) {
+      if (!this.SB.alive(doc)) {
         this._docs.delete(doc);
-        continue;
       }
+    }
+    for (const reader of this.SB.Profiles.openReaders()) {
+      this._safe(() => {
+        const doc = reader._iframeWindow && reader._iframeWindow.document;
+        if (doc && doc.body) {
+          this.prepare(reader, doc);
+          this.updateStyle(doc);
+        }
+      });
+    }
+    for (const doc of [...this._docs]) {
       this._safe(() => {
         this.updateStyle(doc);
         this.updateButtons(doc);
@@ -71,6 +92,9 @@ BetterAnnotations.Sidebar = {
   shutdown() {
     this.hidePreview();
     for (const doc of this._docs) {
+      if (!this.SB.alive(doc)) {
+        continue;
+      }
       this._safe(() => {
         const rec = doc._bacSidebar;
         if (rec) {
@@ -96,6 +120,7 @@ BetterAnnotations.Sidebar = {
       if (view.__bacNavigate) {
         view.navigate = view.__bacNavigate;
         view.__bacNavigate = null;
+        view.__bacNavigateToken = null;
       }
     }
     this._views.clear();
@@ -135,11 +160,17 @@ BetterAnnotations.Sidebar = {
 
   updateStyle(doc) {
     const SB = this.SB;
-    const lines = Math.max(1, Math.min(5, parseInt(SB.setting("sidebarLines"), 10) || 3));
+    const clampOf = key => Math.max(1, Math.min(5, parseInt(SB.setting(key), 10) || 3));
+    const lines = clampOf("sidebarLines");
+    const commentLines = clampOf("sidebarCommentLines");
     const UI = SB.Design.UI;
-    let css = `
-/* Lines of text and comment of an annotation that is not expanded (Zotero: 3) */
-#annotationsView .annotation .expandable-editor:not(.expanded) .content { -webkit-line-clamp: ${lines}; }
+    // Own numbers of lines only with “Custom”; otherwise Zotero's 3 lines stay untouched
+    const custom = SB.setting("sidebarLinesCustom") === true;
+    let css = custom ? `
+/* Lines of the text and of the comment of an annotation that is not expanded (Zotero: 3 each) */
+#annotationsView .annotation .preview > .text .expandable-editor:not(.expanded) .content { -webkit-line-clamp: ${lines}; }
+#annotationsView .annotation .preview > .comment .expandable-editor:not(.expanded) .content { -webkit-line-clamp: ${commentLines}; }` : "";
+    css += `
 /* Buttons before Zotero's search: Zotero's own .toolbar-button (size, colors, hover, pressed, focus ring);
    no gap, as between the view buttons on the left, and none before the search (it has its own padding) */
 .sidebar-toolbar .bac-side-tools { display: flex; margin-inline-start: auto; }
@@ -155,25 +186,32 @@ BetterAnnotations.Sidebar = {
 .bac-selector-strip > svg { transition: transform .12s; }
 .bac-selector-strip[data-bac-folded] > svg { transform: rotate(180deg); }
 .selector[data-bac-folded] { display: none !important; }
+/* Folded with an active color filter: a warning sign before the arrow, as in the hints of the item pane */
+.bac-selector-strip > .bac-strip-warn { margin-inline-end: 4px; font-size: 11px; line-height: 1; color: var(--accent-orange, #d97706); }
 #sidebarContainer .sidebar-toolbar > .bac-side-tools + .end { margin-left: 0; margin-right: 0; }
 /* Preview of a whole annotation (dwell on an annotation in the sidebar) */
-.bac-preview { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; width: max-content; max-width: 360px;
+.bac-preview { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; width: max-content; max-width: min(440px, calc(100vw - 16px));
   padding: 6px 10px 8px; border-radius: 6px; font: calc(12px * var(--bac-fs, 1))/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
   background-color: Canvas; background-image: linear-gradient(var(--material-menu, Canvas), var(--material-menu, Canvas));
   color: var(--fill-primary, CanvasText); border: var(--material-border-quarternary, 1px solid rgba(127,127,127,.35)); box-shadow: ${UI.tip}; }
-.bac-preview-head { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 4px; }
-.bac-preview-dot { flex: none; width: 10px; height: 10px; border-radius: 3.5px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
-.bac-preview-path { min-width: 0; font-weight: 400; overflow-wrap: anywhere; }
-.bac-preview-page { margin-inline-start: auto; font-weight: 400; color: var(--fill-secondary, GrayText); }
+/* Head (beta.4): square, label with path, page. The path wraps only between levels, the page never wraps */
+.bac-preview-head { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 4px; }
+.bac-preview-dot { flex: none; width: 10px; height: 10px; margin-top: calc((1.4em - 10px) / 2); border-radius: 3.5px; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; }
+.bac-preview-title { flex: 1 1 auto; min-width: 0; }
+.bac-preview-name, .bac-preview-seg { white-space: nowrap; }
+.bac-preview-name { font-weight: 600; }
+.bac-preview-long { white-space: normal; overflow-wrap: anywhere; }
+.bac-preview-page { flex: none; margin-inline-start: auto; padding-inline-start: 8px; white-space: nowrap; color: var(--fill-secondary, GrayText); }
 /* Text, comment and tags flush with the text of the head (10 px square + 6 px); the color bar starts below the
    middle of the square and runs down along the text (test.9, 3.1) */
 .bac-preview-text { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 14; overflow: hidden;
   margin-inline-start: 16px; }
 .bac-preview-bar { position: absolute; inset-inline-start: 14px; width: 2px; border-radius: 1px; background: var(--bac-preview-color, GrayText); }
-.bac-preview-row { margin-inline-start: 16px; }
 /* Comment and tags: each below a line, with the icon of the sidebar buttons in front (as in Zotero's card: text, line, comment) */
-.bac-preview-row { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); }
-.bac-preview-row > svg { flex: none; margin-top: 1px; color: var(--fill-secondary, GrayText); }
+/* beta.4: the icon stands flush left like the square of the head; comment and tags start where the text starts
+   (12 px icon + 4 px = the 10 px square + 6 px of the head) */
+.bac-preview-row { display: flex; align-items: flex-start; gap: 4px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--fill-quinary, rgba(127,127,127,.3)); }
+.bac-preview-row > svg { flex: none; width: 12px; height: 12px; margin-top: calc((1.4em - 12px) / 2); color: var(--fill-secondary, GrayText); }
 .bac-preview-row > div { min-width: 0; }
 .bac-preview-comment { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
 .bac-preview-tags { color: var(--fill-secondary, GrayText); overflow-wrap: anywhere; }
@@ -188,10 +226,17 @@ BetterAnnotations.Sidebar = {
 `;
     }
     if (SB.setting("sidebarExpandSelected") !== false) {
-      css += `/* The selected annotation shows its whole text */
-#annotationsView .annotation.selected .expandable-editor .content { display: block; -webkit-line-clamp: unset; -webkit-box-orient: unset; }
+      // Stronger than the own numbers of lines above (beta.4): those rules are more specific, and a clamp on a block
+      // left a gap of the hidden lines in the selected annotation
+      css += `/* The selected annotation shows its whole text and comment */
+#annotationsView .annotation.selected .preview > .text .expandable-editor .content,
+#annotationsView .annotation.selected .preview > .comment .expandable-editor .content,
+#annotationsView .annotation.selected .expandable-editor .content { display: block !important; -webkit-line-clamp: unset !important; -webkit-box-orient: unset !important; max-height: none !important; }
 `;
     }
+    // A text or comment that Zotero opens (editing, a comment of the selected annotation) is never clamped by the plugin
+    css += `#annotationsView .annotation .expandable-editor.expanded .content { -webkit-line-clamp: unset !important; }
+`;
     if (SB.setting("sidebarHideComments") === true) {
       css += "#annotationsView .annotation:not(.selected) .preview > .comment { display: none; }\n";
     }
@@ -240,7 +285,10 @@ BetterAnnotations.Sidebar = {
         btn.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          SB.Store.setSetting(key, SB.setting(key) !== true).catch(err => SB.logError(err));
+          const done = SB.Store.setSetting(key, SB.setting(key) !== true).catch(err => SB.logError(err));
+          // The value is in memory at once; the file is written afterwards. Show the change now, not after saving.
+          this.refresh();
+          done.then(() => this.refresh());
         });
         return btn;
       };
@@ -281,6 +329,14 @@ BetterAnnotations.Sidebar = {
       }
       if (pdf && !follow.hidden) {
         this.attachFollow(doc);
+        const on = SB.setting("sidebarFollow") === true;
+        const rec = doc._bacSidebar;
+        if (rec && on && !rec.followOn && rec.follow) {
+          rec.follow.kick();
+        }
+        if (rec) {
+          rec.followOn = on;
+        }
       }
     }
     for (const btn of box.querySelectorAll("button[data-bac-key]")) {
@@ -336,7 +392,21 @@ BetterAnnotations.Sidebar = {
     const folded = SB.setting("sidebarTagsFolded") === true;
     selector.toggleAttribute("data-bac-folded", folded);
     strip.toggleAttribute("data-bac-folded", folded);
-    const label = S(folded ? "sideTagsShow" : "sideTagsHide");
+    // Folded with a color chosen in Zotero's color filter: a warning sign in the strip (beta.4-test.5)
+    const filtered = folded && !!selector.querySelector(".colors .color.selected");
+    let warn = strip.querySelector(".bac-strip-warn");
+    if (filtered && !warn) {
+      warn = doc.createElement("span");
+      warn.className = "bac-strip-warn";
+      warn.setAttribute("aria-hidden", "true");
+      warn.textContent = "\u26A0";
+      strip.prepend(warn);
+    }
+    else if (!filtered && warn) {
+      warn.remove();
+    }
+    strip.toggleAttribute("data-bac-filtered", filtered);
+    const label = S(folded ? (filtered ? "sideTagsShowFiltered" : "sideTagsShow") : "sideTagsHide");
     if (strip.getAttribute("title") !== label) {
       strip.setAttribute("title", label);
       strip.setAttribute("aria-label", label);
@@ -374,12 +444,18 @@ BetterAnnotations.Sidebar = {
   },
 
   /**
-   * The list of annotations follows the PDF (test.9, T7): while the document
-   * scrolls, the annotation nearest to a line in the upper third of the
-   * visible part is found, and the list scrolls so that its card stands at
-   * the same height (as far as the list can scroll). Paused while the
-   * pointer is over the list; the next scroll of the PDF goes on. A click on
-   * an annotation therefore never makes the list jump back.
+   * The list of annotations follows the PDF (test.9, T7; new in beta.4).
+   * Target: the first annotation in reading order (Zotero's sortIndex: page,
+   * then position in the text) that is in view in both directions. In two
+   * columns the left column comes first, and with horizontal scrolling the
+   * horizontal position counts as well, so the target does not alternate.
+   * The list moves only when the target changes: its card then glides to
+   * the top of the list. Nothing in view: the list stays where it is.
+   * Paused while the pointer is over the list; a click on an annotation
+   * therefore never makes the list jump.
+   * Before beta.4 the list followed the annotation nearest to a line in
+   * the upper third on every scroll frame, which jumped in two columns and
+   * with horizontal scrolling.
    */
   attachFollow(doc) {
     const rec = doc._bacSidebar;
@@ -397,6 +473,7 @@ BetterAnnotations.Sidebar = {
     const win = doc.defaultView;
     let frame = 0;
     let hovering = false;
+    let lastId = null;
     const list = () => doc.getElementById("annotationsView");
     const scrollerOf = (el) => {
       for (let n = el && el.parentElement; n; n = n.parentElement) {
@@ -407,20 +484,13 @@ BetterAnnotations.Sidebar = {
       }
       return null;
     };
-    const update = () => {
-      frame = 0;
-      if (SB.setting("sidebarFollow") !== true || SB.setting("sidebarFollowButton") !== true || hovering) {
-        return;
-      }
-      const v = list();
-      if (!v || v.classList.contains("hidden")) {
-        return;
-      }
-      const T = container.scrollTop;
-      const H = container.clientHeight;
-      const line = T + H / 3;
+    const target = () => {
+      const box = this.viewBox(container);
+      const T = box.y;
+      const L = box.x;
+      const H = box.h;
+      const W = box.w;
       let best = null;
-      let bestD = Infinity;
       for (const a of Array.from(view._annotations || [])) {
         if (!a || !a.position) {
           continue;
@@ -432,16 +502,27 @@ BetterAnnotations.Sidebar = {
         catch (e) {
           continue;
         }
-        if (!r || !(r[3] > T && r[1] < T + H)) {
+        if (!r || !(r[3] > T && r[1] < T + H && r[2] > L && r[0] < L + W)) {
           continue;
         }
-        const d = Math.abs(r[1] - line);
-        if (d < bestD) {
-          bestD = d;
-          best = { id: a.id, top: r[1] };
+        const key = String(a.sortIndex || "");
+        if (!best || key < best.key) {
+          best = { id: a.id, key };
         }
       }
-      if (!best) {
+      return best;
+    };
+    const update = () => {
+      frame = 0;
+      if (SB.setting("sidebarFollow") !== true || SB.setting("sidebarFollowButton") !== true || hovering) {
+        return;
+      }
+      const v = list();
+      if (!v || v.classList.contains("hidden")) {
+        return;
+      }
+      const best = target();
+      if (!best || best.id === lastId) {
         return;
       }
       const card = doc.querySelector(`[data-sidebar-annotation-id="${win.CSS.escape(best.id)}"]`);
@@ -449,12 +530,12 @@ BetterAnnotations.Sidebar = {
       if (!card || !scroller) {
         return;
       }
-      // Height of the annotation in the reader's window: the frame of the PDF, the container, its place in it
-      const frameEl = pwin.frameElement;
-      const y = (frameEl ? frameEl.getBoundingClientRect().top : 0) + container.getBoundingClientRect().top + (best.top - T);
-      const delta = card.getBoundingClientRect().top - y;
+      lastId = best.id;
+      // The card at the top of the list, 8 px below its edge (as far as the list can scroll)
+      const delta = card.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
       if (Math.abs(delta) > 1) {
-        scroller.scrollTop += delta;
+        const top = Math.max(0, Math.min(scroller.scrollHeight - scroller.clientHeight, scroller.scrollTop + delta));
+        scroller.scrollTo({ top, behavior: SB.motionAllowed(win) ? "smooth" : "instant" });
       }
     };
     const onScroll = () => {
@@ -474,6 +555,11 @@ BetterAnnotations.Sidebar = {
     sidebar.addEventListener("mouseleave", leave);
     rec.follow = {
       container,
+      // Turned on: go to the current target once
+      kick: () => {
+        lastId = null;
+        onScroll();
+      },
       stop: () => {
         try {
           container.removeEventListener("scroll", onScroll);
@@ -611,17 +697,26 @@ BetterAnnotations.Sidebar = {
     const dot = doc.createElement("span");
     dot.className = "bac-preview-dot";
     dot.style.background = color || "transparent";
-    const name = doc.createElement("span");
-    name.textContent = color ? SB.listName(color, profile) : "";
-    head.append(dot, name);
-    // Subcategory after the label: “Method › Interview › Guide” (its tag is not repeated below)
+    // Label and path in one block that wraps only between levels (beta.4): “Method › Interview › Guide”,
+    // each “› level” kept together; a very long name may still break inside
+    const title = doc.createElement("span");
+    title.className = "bac-preview-title";
+    const unit = (text, cls) => {
+      const el = doc.createElement("span");
+      el.className = cls + (text.length > 32 ? " bac-preview-long" : "");
+      el.textContent = text;
+      return el;
+    };
+    const name = unit(color ? SB.listName(color, profile) : "", "bac-preview-name");
+    title.append(name);
+    // Subcategory after the label (its tag is not repeated below)
     const sub = SB.Subs.ofAnnotation(reader, a);
     if (sub) {
-      const path = doc.createElement("span");
-      path.className = "bac-preview-path";
-      path.textContent = "\u203a " + SB.Subs.pathText(sub.node);
-      head.append(path);
+      for (const part of sub.node.path) {
+        title.append(" ", unit("\u203a " + part, "bac-preview-seg"));
+      }
     }
+    head.append(dot, title);
     if (a.pageLabel) {
       const page = doc.createElement("span");
       page.className = "bac-preview-page";
@@ -707,9 +802,12 @@ BetterAnnotations.Sidebar = {
       p.el.removeEventListener("mouseleave", p.leave);
     }
     catch (e) {}
-    if (p.tip) {
-      p.tip.remove();
+    try {
+      if (p.tip) {
+        p.tip.remove();
+      }
     }
+    catch (e) {}
   },
 
   // -------------------------------------------------------------------
@@ -728,14 +826,24 @@ BetterAnnotations.Sidebar = {
     if (!internal) {
       return;
     }
+    const win = reader._iframeWindow;
+    if (!win) {
+      return;
+    }
     const self = this;
     for (const view of [internal._primaryView, internal._secondaryView]) {
-      if (!view || view.__bacNavigate || typeof view.navigate !== "function") {
+      if (!view || typeof view.navigate !== "function" || view.__bacNavigateToken === this._navToken) {
         continue;
       }
-      const original = view.navigate;
+      // The reader's own function, never a wrapper of an earlier version
+      const original = typeof view.__bacNavigate === "function" ? view.__bacNavigate : view.navigate;
       view.__bacNavigate = original;
-      view.navigate = function (location, options) {
+      // beta.4-test.5: The view lives in the reader's window. A plain function
+      // from here passed Zotero's location on with original.apply(this,
+      // arguments): apply was the reader's own, which cannot read our
+      // arguments, so Zotero got no location and nothing happened. Exported
+      // function, arguments named.
+      view.navigate = Components.utils.exportFunction(function (location, options) {
         if (location && location.annotationID && !options && self.SB.setting("scrollIfNeeded") !== false) {
           let handled = false;
           try {
@@ -745,81 +853,110 @@ BetterAnnotations.Sidebar = {
             self.SB.logError(e);
           }
           if (handled) {
-            return Promise.resolve();
+            return undefined;
           }
         }
-        return original.apply(this, arguments);
-      };
+        return options === undefined ? original.call(view, location) : original.call(view, location, options);
+      }, win);
+      view.__bacNavigateToken = this._navToken;
       this._views.add(view);
     }
   },
 
-  /** Returns true when the annotation was handled (visible, or scrolled to); false: Zotero navigates. */
+  /**
+   * Returns true when the annotation was handled (in view, or scrolled to);
+   * false: Zotero navigates as usual.
+   * beta.4: scrolls only as far as needed, so that the annotation appears at
+   * the nearer edge of the view (20 px inside); measures the view in the same
+   * coordinates as Zotero's rectangle (page in the window plus scrolling);
+   * after scrolling it checks that the view moved, otherwise Zotero takes
+   * over. Debug lines “navigate: …” help with reports.
+   */
   scrollToAnnotation(view, id) {
+    const SB = this.SB;
     const win = view._iframeWindow;
     const app = win && win.PDFViewerApplication;
     const viewer = app && app.pdfViewer;
     if (!viewer || typeof view.getPositionBoundingViewRect !== "function") {
+      SB.log("navigate: no PDF view, Zotero navigates");
       return false;
     }
     const a = Array.from(view._annotations || []).find(x => x.id === id);
     const container = win.document.getElementById("viewerContainer");
     if (!a || !a.position || !container) {
+      SB.log("navigate: annotation " + id + " not in the view, Zotero navigates");
       return false;
     }
     const rect = view.getPositionBoundingViewRect(a.position);
-    if (!rect || rect.some(v => typeof v !== "number" || !isFinite(v))) {
+    if (!rect || Array.from(rect).some(v => typeof v !== "number" || !isFinite(v))) {
+      SB.log("navigate: no rectangle for " + id + ", Zotero navigates");
       return false;
     }
-    const L = container.scrollLeft;
-    const T = container.scrollTop;
-    const W = container.clientWidth;
-    const H = container.clientHeight;
-    // In view along an axis: inside, or larger than the view and overlapping it
+    const box = this.viewBox(container);
+    const MARGIN = 20;
+    // Visible along an axis: inside, or larger than the view and overlapping it
     const inAxis = (a1, a2, start, size) => (a1 >= start && a2 <= start + size)
       || (a2 - a1 > size && a1 < start + size && a2 > start);
-    const overlaps = (a1, a2, start, size) => a1 < start + size && a2 > start;
-    const inX = inAxis(rect[0], rect[2], L, W);
-    const inY = inAxis(rect[1], rect[3], T, H);
-    if (inX && inY) {
+    // Shift that brings [a1, a2] into [start, start + size] at the nearer edge; 0 when it is in view
+    const shift = (a1, a2, start, size) => {
+      if (inAxis(a1, a2, start, size)) {
+        return 0;
+      }
+      if (a2 - a1 > size - 2 * MARGIN || a1 < start) {
+        return a1 - start - MARGIN;
+      }
+      return a2 - (start + size) + MARGIN;
+    };
+    const dx = shift(rect[0], rect[2], box.x, box.w);
+    const dy = shift(rect[1], rect[3], box.y, box.h);
+    if (!dx && !dy) {
+      // Cross-check with PDF.js: is the page of the annotation visible at all? If not, the measurement is wrong
+      // and Zotero navigates
+      try {
+        const visible = typeof viewer._getVisiblePages === "function" ? viewer._getVisiblePages() : null;
+        const pageIndex = a.position.pageIndex;
+        if (visible && visible.ids && typeof pageIndex === "number" && !visible.ids.has(pageIndex + 1)) {
+          SB.log("navigate: " + id + " measured in view, but its page " + (pageIndex + 1) + " is not visible: Zotero navigates");
+          return false;
+        }
+      }
+      catch (e) {}
+      SB.log("navigate: " + id + " in view, no scrolling");
       return true;
     }
-    const MARGIN = 20;
-    // Center an annotation that fits; a long one starts near the edge
-    const center = (a1, a2, size) => (a2 - a1 < size - 2 * MARGIN ? (a1 + a2) / 2 - size / 2 : a1 - MARGIN);
-    // The other axis only when the annotation would stay completely out of view there
-    const nearest = (a1, a2, start, size) => (a1 < start ? a1 - MARGIN : a2 - size + MARGIN);
-    const horizontal = viewer.scrollMode === 1; // PDF.js: HORIZONTAL
-    let left = L;
-    let top = T;
-    if (horizontal) {
-      if (!inX) {
-        left = center(rect[0], rect[2], W);
-      }
-      if (!overlaps(rect[1], rect[3], T, H)) {
-        top = nearest(rect[1], rect[3], T, H);
-      }
-    }
-    else {
-      if (!inY) {
-        top = center(rect[1], rect[3], H);
-      }
-      if (!overlaps(rect[0], rect[2], L, W)) {
-        left = nearest(rect[0], rect[2], L, W);
-      }
-    }
-    left = Math.max(0, Math.min(left, container.scrollWidth - W));
-    top = Math.max(0, Math.min(top, container.scrollHeight - H));
+    const from = [container.scrollLeft, container.scrollTop];
+    const left = Math.max(0, Math.min(from[0] + dx, container.scrollWidth - container.clientWidth));
+    const top = Math.max(0, Math.min(from[1] + dy, container.scrollHeight - container.clientHeight));
     try {
       view._onManualNavigation && view._onManualNavigation();
     }
     catch (e) {}
-    container.scrollTo({ left, top, behavior: "instant" });
+    // Numbers, not an options object: the container belongs to the reader's
+    // window, which cannot read an object from here (scrollTo({ … }) arrived
+    // empty and the view did not move)
+    container.scrollLeft = left;
+    container.scrollTop = top;
+    const moved = Math.abs(container.scrollLeft - from[0]) > 1 || Math.abs(container.scrollTop - from[1]) > 1;
+    SB.log("navigate: " + id + " rect " + Array.from(rect).map(Math.round).join(",") + " view " + [box.x, box.y, box.w, box.h].map(Math.round).join(",")
+      + " scroll " + from.map(Math.round).join(",") + " → " + [left, top].map(Math.round).join(",") + (moved ? "" : " (did not move, Zotero navigates)"));
+    if (!moved) {
+      return false;
+    }
     try {
       // Zotero's back button returns to where the click happened
       view._pushHistoryPoint && view._pushHistoryPoint();
     }
     catch (e) {}
     return true;
+  },
+
+  /**
+   * The visible part of the PDF in the coordinates of
+   * getPositionBoundingViewRect (position of the page in the window plus
+   * scrolling): the view starts where the container starts in the window.
+   */
+  viewBox(container) {
+    const r = container.getBoundingClientRect();
+    return { x: container.scrollLeft + r.left, y: container.scrollTop + r.top, w: container.clientWidth, h: container.clientHeight };
   },
 };

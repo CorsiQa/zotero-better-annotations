@@ -22,8 +22,11 @@ BetterAnnotations.Prefs = {
           const pane = new BetterAnnotations.PaneController(win, doc, root);
           this.current = pane; // for debugging
           pane.start();
-          // Window size of the family: largest width of the page, 3/4 of the screen height (only grows)
-          win.requestAnimationFrame(() => BetterAnnotations.Kit.fitSettingsWindow(root));
+          // Window of the family: largest width of the page, 3/4 of the screen height (only grows), centered;
+          // only while General → Settings Window is on (kit 1.8.0)
+          if (BetterAnnotations.setting("fitSettingsWindow") !== false) {
+            win.requestAnimationFrame(() => BetterAnnotations.Kit.fitSettingsWindow(root));
+          }
         }
         catch (e) {
           BetterAnnotations.logError(e);
@@ -205,7 +208,8 @@ BetterAnnotations.PaneController = class {
     this.root.setAttribute("data-ready", "1");
     this.injectStyle();
     // Opened from a document (“Manage Profiles…”): show its profile
-    this.loadDraft(this.SB.Profiles.currentId());
+    this._seenCurrentId = this.SB.Profiles.currentId();
+    this.loadDraft(this._seenCurrentId);
     const pending = this.Store.pendingDraft;
     this.Store.pendingDraft = null;
     if (pending && pending.baseId === this.baseId) {
@@ -483,9 +487,10 @@ BetterAnnotations.PaneController = class {
     const SB = this.SB;
     if (t.builtin) {
       const labels = SB.S("plusLabels");
+      const better = t.id === "betterstandard";
       return {
-        name: SB.S("tplPlusName"),
-        description: SB.S("tplPlusDesc"),
+        name: SB.S(better ? "tplBetterName" : "tplPlusName"),
+        description: SB.S(better ? "tplBetterDesc" : "tplPlusDesc"),
         labels: t.colors.map((c, i) => labels[i] || ""),
       };
     }
@@ -1301,6 +1306,12 @@ BetterAnnotations.PaneController = class {
   syncShownProfile() {
     try {
       const id = this.SB.Profiles.currentId();
+      // Only when the profile of the document changed meanwhile (beta.4-test.6): a profile the user
+      // chose or just made here stays shown, also after a dialog gave the focus back to the window
+      if (id === this._seenCurrentId) {
+        return false;
+      }
+      this._seenCurrentId = id;
       if (!id || id === this.baseId || this.isDirty()) {
         return false;
       }
@@ -2259,6 +2270,9 @@ BetterAnnotations.PaneController = class {
   /** One row of the color list: drag handle, swatch, label, description and actions. */
   makeRow(entry) {
     const S = (k, a) => this.S(k, a);
+    if (!Array.isArray(entry.subs)) {
+      entry.subs = [];
+    }
     const row = this.h("div", { class: "bac-row", "data-id": entry.id, "data-level": "1", role: "listitem" });
     const subsOn = this.SB.Subs.enabled();
     const handle = this.h("span", { class: "bac-handle", title: S(subsOn ? "tipDragLevels" : "tipDrag"), text: "⠿", "aria-hidden": "true" });
@@ -3382,7 +3396,12 @@ BetterAnnotations.PaneController = class {
   // -------------------------------------------------------------------
   suggestColor() {
     const used = new Set(this.draft.colors.map(c => c.color));
-    for (const pal of this.SB.PALETTES) {
+    // First the palette the profile mostly uses (beta.4: a profile in Pastel Bold
+    // gets Pastel Bold, not Zotero's yellow, which belongs to the profile “Zotero”)
+    const share = pal => pal.colors.filter(c => used.has(c)).length;
+    const pals = this.SB.PALETTES.map((pal, i) => ({ pal, i, n: share(pal) }))
+      .sort((a, b) => (b.n - a.n) || (a.i - b.i)).map(x => x.pal);
+    for (const pal of pals) {
       for (const c of pal.colors) {
         if (!used.has(c)) {
           return c;
@@ -3400,7 +3419,8 @@ BetterAnnotations.PaneController = class {
     if (this.draft.colors.length >= this.SB.MAX_COLORS) {
       return;
     }
-    const entry = { id: this.SB.uid("c"), color: this.suggestColor(), label: "", enabled: true };
+    // With the fields of a saved color: a missing list of subcategories stopped the list from being drawn (beta.4-test.6)
+    const entry = { id: this.SB.uid("c"), color: this.suggestColor(), label: "", description: "", enabled: true, subs: [] };
     this.draft.colors.push(entry);
     this.flip(() => this.renderList(), { added: entry.id });
     this.updateDirty();
@@ -3890,15 +3910,21 @@ BetterAnnotations.PaneController = class {
     this.updateDirty();
   }
 
-  /** Create a profile from the current one or from a template. */
+  /**
+   * Create a profile: empty (one unnamed color, the first of Pastel Bold),
+   * Better Standard, Zotero+ or a copy of the current palette (beta.4: a
+   * list instead of two buttons, empty first). The new profile is shown
+   * afterwards.
+   */
   async newProfile() {
-    const choice = this.confirm3(this.S("dlgNewTitle"), this.S("dlgNewSourceText"),
-      this.S("dlgNewFromCurrent"), this.S("dlgNewFromPlus"));
-    if (choice === 1) {
+    const S = (k, a) => this.S(k, a);
+    const options = [S("dlgNewEmpty"), S("dlgNewFromBetter"), S("dlgNewFromPlus"), S("dlgNewFromCurrent")];
+    const picked = { value: 0 };
+    if (!Services.prompt.select(this.win, S("dlgNewTitle"), S("dlgNewSourceText"), options, picked)) {
       return;
     }
     let source;
-    if (choice === 0) {
+    if (picked.value === 3) {
       // Current palette including unsaved changes; the old profile stays unchanged
       source = this.draft.colors;
     }
@@ -3906,7 +3932,9 @@ BetterAnnotations.PaneController = class {
       if (!(await this.resolveUnsaved())) {
         return;
       }
-      source = this.Store.plusPreset().colors;
+      source = picked.value === 1 ? this.Store.betterPreset().colors
+        : picked.value === 2 ? this.Store.plusPreset().colors
+          : [{ color: this.SB.NEW_PROFILE_COLORS[0], label: "", enabled: true }];
     }
     const name = this.promptName(this.S("dlgNewTitle"), this.S("dlgNameText"), this.suggestName());
     if (!name) {

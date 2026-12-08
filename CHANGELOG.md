@@ -7,6 +7,47 @@ The project uses [Semantic Versioning](https://semver.org/).
 
 Changes for the next release are collected here. The section is renamed to the version number when the release is published.
 
+## 1.0.0-beta.4 – 2026-12-08
+
+The main additions are hiding labels in the document, the new profile Better Standard, undo and redo for every change in the reader, a toolbar button whose width you can set, and many corrections to the reader's sidebar, the own area and the separate window.
+
+### New
+- **Hide labels and subcategories:** a click on the square of a label or the dot of a subcategory in the section, its own area or the separate window hides its annotations in the document and in the reader's sidebar; the square or dot then shows a thin gray outline. A label hides its subcategories as well. Hidden entries belong to the profile and are kept across restarts; “Show All” below the totals shows everything, and a new annotation in a hidden entry shows it again
+- **Spacing and text size** of the list in the section, its own area and the separate window (Appearance → Section in the Item Pane): Spacing Small or Normal, Text size Small, Normal or Large
+- **New Profile…** offers an empty profile with one color without a name and the new profile **Better Standard**, besides Zotero+ and a copy of the current palette. Better Standard has the eight labels of Zotero+ in the palette Pastel Bold, without the empty colors, and is also in the template library
+- **Settings window:** it now also opens in the middle of the screen; General → Settings Window turns fitting and centering off
+- **Width of the toolbar button:** Appearance → Reader toolbar offers the shape Button or Compact (icon and arrow) and the width Flexible or Fixed. Dragging the left edge of the button in the reader's toolbar sets Fixed and the width; narrower than the smallest width, the button becomes compact
+- **Redo:** Ctrl+Y (also Ctrl+Shift+Z; macOS: Cmd+Shift+Z) redoes a change to annotations in the reader
+- **Color filter hint:** while colors are chosen in Zotero's filter in the reader's sidebar, a hint below the totals of the section says so; folded, the strip of colors and tags shows a warning sign
+
+### Changed
+- **Reader sidebar:** the number of lines follows Zotero (3) unless you choose “Custom”; then it is set separately for the text and for the comment (1 to 5 each). The button “List follows the document” shows by default next to “Hide comments” and “Hide tags”; following starts when you press it
+- **Own area and separate window:** the bar with the buttons stands fixed and only the list below it scrolls, with its scroll bar beside the list. In the section among Zotero's sections the bar stays at the top while you scroll through the section
+- **About:** the card “More Plugins” is called “Related Plugins” and links Better Tabs, which is now published. The card “Credits” (German now also “Credits”) names the projects the plugin builds on first and the developer second
+- **Narrower lists:** the own area and the separate window can get as narrow as their bar allows (about three characters of the profile name). The own area keeps its width; Zotero's item pane gets its usual width back
+- **Shades of subcategories:** always lighter, also for very light colors such as yellow
+- **Scroll only when needed:** a click on an annotation out of view scrolls just far enough that it appears at the nearer edge
+- **Export:** with annotations of several profiles, “Profile” is the second column
+- **Description and About:** the line in the header of the settings and in Zotero's list of plugins now reads “Give every annotation color a meaning: name and extend colors, build a code system, switch profiles and export annotations.” The text on the page About describes the current functions
+- **Templates in Pastel Bold:** Better Standard, empty profiles and all templates use the palette Pastel Bold, so they share no color with the annotations already in your library; Zotero+ keeps Zotero's colors. Pastel Bold is second among the palettes; **+** suggests a free color of the palette the profile uses most
+- **Toolbar button:** shows the profile without the number of annotations; the number stays in the statistics. Flexible by default, so long profile names take less room
+- **Statistics** in the colors of Zotero's context menus (gray background, separators, hover of the buttons)
+- **Buttons in a row** stand flush in the section, its own area, the separate window and the statistics, like the buttons of Zotero's side pane; the gap between the profile choice and the buttons shrinks to nothing when the list gets narrow
+- **Numbers of annotations** in the section and the statistics show the colored dot and the number, without the pencil
+- **Below the list:** the hints on Zotero's color filter, hidden entries and annotations without a profile stand together below a line, with the same room above and below every line
+
+### Fixed
+- **Add Label** (before “Add Color”): the new label did not appear in the list until you switched profiles
+- **New profile:** after the dialogs, the settings jumped back to the profile of the document; the new profile now stays shown
+- **Reader:** a click on an annotation in the sidebar did nothing (Zotero got no target from the plugin's scrolling, and the view did not move)
+- **Undo in the reader:** Ctrl+Z (macOS: Cmd+Z) undoes every change to annotations in the document and in the reader's sidebar, also while an annotation is still selected: a highlight made with a chosen label, recoloring, dropping a label or subcategory, deleting. Before, it often worked only after a click elsewhere. Selecting and deselecting is not recorded
+- **Section:** the total below the list was indented when subcategories are on
+- **Reader sidebar:** after a reader tab had been closed, “Hide comments”, “Hide tags”, the number of lines and the other options of Appearance → Annotations only took effect in documents opened afterwards. They now apply at once in every open document, and the buttons act on the first click. The preview of a whole annotation appears again where comments or tags are hidden
+- **Own area:** with more labels than fit on the screen, the list was cut off at the bottom and could not be scrolled
+- **Reader sidebar:** with your own number of lines, the selected annotation did not show its whole text, and a click could leave an empty gap or show an opened comment cut to one line
+- **List follows the document:** the list no longer jumps back and forth. It follows the first annotation in view in reading order and moves only when that annotation changes, also with two columns and horizontal scrolling
+- **Preview of an annotation:** the comment icon stands below the colored square, and comment and text start at the same place. A long path of subcategories wraps only between its levels, the page number stays on one line, and the preview may be wider (up to 440 px)
+
 ## 1.0.0-beta.3 – 2026-12-07
 
 The main additions are subcategories, which turn labels into a code system with three levels, settings on five pages with advanced settings and reset, an own pane next to the reader and more control over the reader's annotation sidebar.
