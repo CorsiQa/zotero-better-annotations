@@ -587,7 +587,7 @@ BetterAnnotations.STRINGS.it = {
   "subScrolling": "Scorrimento",
   "infoScrolling": "Zotero centra in entrambe le direzioni un’annotazione scelta nella barra laterale, anche se è già visibile. Con questa opzione la pagina resta ferma finché l’annotazione è visibile. Altrimenti scorre solo nella direzione di lettura: in verticale, o in orizzontale con lo scorrimento orizzontale. Solo per i PDF.",
   "optScrollIfNeeded": "Scorri fino a un’annotazione solo se non è visibile",
-  "hintScrollIfNeeded": "Poi solo nella direzione di lettura: in verticale, o in orizzontale con lo scorrimento orizzontale.",
+  "hintScrollIfNeeded": "Allora solo quanto basta perché l’annotazione compaia sul bordo più vicino della vista.",
   "subProfileTags": "Tag di profilo",
   "infoAnnotationsCard": "Come appaiono le annotazioni nella barra laterale del lettore, come il lettore vi scorre e, con un profilo per documento, come appaiono i loro tag di profilo.",
   "optStatsSize": "Dimensioni delle statistiche:",

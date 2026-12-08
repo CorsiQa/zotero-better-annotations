@@ -587,7 +587,7 @@ BetterAnnotations.STRINGS.es = {
   "subScrolling": "Desplazamiento",
   "infoScrolling": "Zotero centra en ambas direcciones la anotación que eliges en la barra lateral, aunque ya esté visible. Con esta opción la página no se mueve mientras la anotación es visible. Si no lo es, solo se desplaza en el sentido de lectura: en vertical, o en horizontal con el desplazamiento horizontal. Solo para PDF.",
   "optScrollIfNeeded": "Desplazarse a una anotación solo si no está visible",
-  "hintScrollIfNeeded": "Entonces solo en el sentido de lectura: en vertical, o en horizontal con el desplazamiento horizontal.",
+  "hintScrollIfNeeded": "Entonces solo lo necesario para que la anotación aparezca en el borde más cercano de la vista.",
   "subProfileTags": "Marcas de perfil",
   "infoAnnotationsCard": "Cómo aparecen las anotaciones en la barra lateral del lector, cómo se desplaza el lector hasta ellas y, con un perfil por documento, cómo aparecen sus marcas de perfil.",
   "optStatsSize": "Tamaño de las estadísticas:",

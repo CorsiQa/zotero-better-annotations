@@ -172,6 +172,8 @@ var BetterAnnotations = {
     subsClosed: { def: [], type: "list", view: true }, // item pane: labels whose subcategories are folded
     // Hidden labels and subcategories per profile (beta.4): "<profile ID>|<ID>", see content/visibility.js
     hiddenCodes: { def: [], type: "list", max: 400, view: true },
+    // Width of the context pane while the own area is shown (beta.4; 0: Zotero's width)
+    ownPaneWidth: { def: 0, type: "int", min: 0, max: 4000, view: true },
     paletteOrder: { def: "rainbow", type: "enum", values: ["rainbow", "zotero"], view: true },
     // Internal
     uiTab: { def: "profiles", type: "enum", values: ["profiles", "display", "library", "general", "about"], internal: true },

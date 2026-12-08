@@ -587,7 +587,7 @@ BetterAnnotations.STRINGS.pt = {
   "subScrolling": "Rolagem",
   "infoScrolling": "O Zotero centraliza nas duas direções uma anotação escolhida na barra lateral, mesmo que já esteja visível. Com esta opção a página fica parada enquanto a anotação estiver visível. Caso contrário, rola apenas no sentido de leitura: na vertical, ou na horizontal com a rolagem horizontal. Apenas para PDFs.",
   "optScrollIfNeeded": "Rolar até uma anotação apenas quando ela não estiver visível",
-  "hintScrollIfNeeded": "Então apenas no sentido de leitura: na vertical, ou na horizontal com a rolagem horizontal.",
+  "hintScrollIfNeeded": "Então só o suficiente para que a anotação apareça na borda mais próxima da visualização.",
   "subProfileTags": "Etiquetas de perfil",
   "infoAnnotationsCard": "Como as anotações aparecem na barra lateral do leitor, como o leitor rola até elas e, com um perfil por documento, como aparecem suas etiquetas de perfil.",
   "optStatsSize": "Tamanho das estatísticas:",

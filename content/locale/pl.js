@@ -587,7 +587,7 @@ BetterAnnotations.STRINGS.pl = {
   "subScrolling": "Przewijanie",
   "infoScrolling": "Zotero wyśrodkowuje w obu kierunkach adnotację wybraną na pasku bocznym, także gdy jest już widoczna. Z tą opcją strona się nie przesuwa, dopóki adnotacja jest widoczna. W przeciwnym razie przewija tylko w kierunku czytania: pionowo lub, przy przewijaniu poziomym, poziomo. Tylko dla PDF.",
   "optScrollIfNeeded": "Przewijaj do adnotacji tylko wtedy, gdy nie jest widoczna",
-  "hintScrollIfNeeded": "Wtedy tylko w kierunku czytania: pionowo lub, przy przewijaniu poziomym, poziomo.",
+  "hintScrollIfNeeded": "Wtedy tylko tyle, by adnotacja pojawiła się przy bliższej krawędzi widoku.",
   "subProfileTags": "Znaczniki profili",
   "infoAnnotationsCard": "Jak adnotacje wyglądają na pasku bocznym czytnika, jak czytnik do nich przewija i, przy profilu dla każdego dokumentu, jak wyglądają ich znaczniki profili.",
   "optStatsSize": "Rozmiar statystyki:",

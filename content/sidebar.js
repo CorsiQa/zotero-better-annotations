@@ -466,10 +466,11 @@ BetterAnnotations.Sidebar = {
       return null;
     };
     const target = () => {
-      const T = container.scrollTop;
-      const L = container.scrollLeft;
-      const H = container.clientHeight;
-      const W = container.clientWidth;
+      const box = this.viewBox(container);
+      const T = box.y;
+      const L = box.x;
+      const H = box.h;
+      const W = box.w;
       let best = null;
       for (const a of Array.from(view._annotations || [])) {
         if (!a || !a.position) {
@@ -832,72 +833,96 @@ BetterAnnotations.Sidebar = {
     }
   },
 
-  /** Returns true when the annotation was handled (visible, or scrolled to); false: Zotero navigates. */
+  /**
+   * Returns true when the annotation was handled (in view, or scrolled to);
+   * false: Zotero navigates as usual.
+   * beta.4: scrolls only as far as needed, so that the annotation appears at
+   * the nearer edge of the view (20 px inside); measures the view in the same
+   * coordinates as Zotero's rectangle (page in the window plus scrolling);
+   * after scrolling it checks that the view moved, otherwise Zotero takes
+   * over. Debug lines “navigate: …” help with reports.
+   */
   scrollToAnnotation(view, id) {
+    const SB = this.SB;
     const win = view._iframeWindow;
     const app = win && win.PDFViewerApplication;
     const viewer = app && app.pdfViewer;
     if (!viewer || typeof view.getPositionBoundingViewRect !== "function") {
+      SB.log("navigate: no PDF view, Zotero navigates");
       return false;
     }
     const a = Array.from(view._annotations || []).find(x => x.id === id);
     const container = win.document.getElementById("viewerContainer");
     if (!a || !a.position || !container) {
+      SB.log("navigate: annotation " + id + " not in the view, Zotero navigates");
       return false;
     }
     const rect = view.getPositionBoundingViewRect(a.position);
-    if (!rect || rect.some(v => typeof v !== "number" || !isFinite(v))) {
+    if (!rect || Array.from(rect).some(v => typeof v !== "number" || !isFinite(v))) {
+      SB.log("navigate: no rectangle for " + id + ", Zotero navigates");
       return false;
     }
-    const L = container.scrollLeft;
-    const T = container.scrollTop;
-    const W = container.clientWidth;
-    const H = container.clientHeight;
-    // In view along an axis: inside, or larger than the view and overlapping it
+    const box = this.viewBox(container);
+    const MARGIN = 20;
+    // Visible along an axis: inside, or larger than the view and overlapping it
     const inAxis = (a1, a2, start, size) => (a1 >= start && a2 <= start + size)
       || (a2 - a1 > size && a1 < start + size && a2 > start);
-    const overlaps = (a1, a2, start, size) => a1 < start + size && a2 > start;
-    const inX = inAxis(rect[0], rect[2], L, W);
-    const inY = inAxis(rect[1], rect[3], T, H);
-    if (inX && inY) {
+    // Shift that brings [a1, a2] into [start, start + size] at the nearer edge; 0 when it is in view
+    const shift = (a1, a2, start, size) => {
+      if (inAxis(a1, a2, start, size)) {
+        return 0;
+      }
+      if (a2 - a1 > size - 2 * MARGIN || a1 < start) {
+        return a1 - start - MARGIN;
+      }
+      return a2 - (start + size) + MARGIN;
+    };
+    const dx = shift(rect[0], rect[2], box.x, box.w);
+    const dy = shift(rect[1], rect[3], box.y, box.h);
+    if (!dx && !dy) {
+      // Cross-check with PDF.js: is the page of the annotation visible at all? If not, the measurement is wrong
+      // and Zotero navigates
+      try {
+        const visible = typeof viewer._getVisiblePages === "function" ? viewer._getVisiblePages() : null;
+        const pageIndex = a.position.pageIndex;
+        if (visible && visible.ids && typeof pageIndex === "number" && !visible.ids.has(pageIndex + 1)) {
+          SB.log("navigate: " + id + " measured in view, but its page " + (pageIndex + 1) + " is not visible: Zotero navigates");
+          return false;
+        }
+      }
+      catch (e) {}
+      SB.log("navigate: " + id + " in view, no scrolling");
       return true;
     }
-    const MARGIN = 20;
-    // Center an annotation that fits; a long one starts near the edge
-    const center = (a1, a2, size) => (a2 - a1 < size - 2 * MARGIN ? (a1 + a2) / 2 - size / 2 : a1 - MARGIN);
-    // The other axis only when the annotation would stay completely out of view there
-    const nearest = (a1, a2, start, size) => (a1 < start ? a1 - MARGIN : a2 - size + MARGIN);
-    const horizontal = viewer.scrollMode === 1; // PDF.js: HORIZONTAL
-    let left = L;
-    let top = T;
-    if (horizontal) {
-      if (!inX) {
-        left = center(rect[0], rect[2], W);
-      }
-      if (!overlaps(rect[1], rect[3], T, H)) {
-        top = nearest(rect[1], rect[3], T, H);
-      }
-    }
-    else {
-      if (!inY) {
-        top = center(rect[1], rect[3], H);
-      }
-      if (!overlaps(rect[0], rect[2], L, W)) {
-        left = nearest(rect[0], rect[2], L, W);
-      }
-    }
-    left = Math.max(0, Math.min(left, container.scrollWidth - W));
-    top = Math.max(0, Math.min(top, container.scrollHeight - H));
+    const from = [container.scrollLeft, container.scrollTop];
+    const left = Math.max(0, Math.min(from[0] + dx, container.scrollWidth - container.clientWidth));
+    const top = Math.max(0, Math.min(from[1] + dy, container.scrollHeight - container.clientHeight));
     try {
       view._onManualNavigation && view._onManualNavigation();
     }
     catch (e) {}
     container.scrollTo({ left, top, behavior: "instant" });
+    const moved = Math.abs(container.scrollLeft - from[0]) > 1 || Math.abs(container.scrollTop - from[1]) > 1;
+    SB.log("navigate: " + id + " rect " + Array.from(rect).map(Math.round).join(",") + " view " + [box.x, box.y, box.w, box.h].map(Math.round).join(",")
+      + " scroll " + from.map(Math.round).join(",") + " → " + [left, top].map(Math.round).join(",") + (moved ? "" : " (did not move, Zotero navigates)"));
+    if (!moved) {
+      return false;
+    }
     try {
       // Zotero's back button returns to where the click happened
       view._pushHistoryPoint && view._pushHistoryPoint();
     }
     catch (e) {}
     return true;
+  },
+
+  /**
+   * The visible part of the PDF in the coordinates of
+   * getPositionBoundingViewRect (position of the page in the window plus
+   * scrolling): the view starts where the container starts in the window.
+   */
+  viewBox(container) {
+    const r = container.getBoundingClientRect();
+    return { x: container.scrollLeft + r.left, y: container.scrollTop + r.top, w: container.clientWidth, h: container.clientHeight };
   },
 };

@@ -8,7 +8,7 @@ The project uses [Semantic Versioning](https://semver.org/).
 Changes for the next release are collected here. The section is renamed to the version number when the release is published.
 
 ### New
-- **Hide labels and subcategories:** a click on the square of a label or the dot of a subcategory in the section, its own area or the separate window hides its annotations in the document and in the reader's sidebar; the square or dot then shows its outline. A label hides its subcategories as well. Hidden entries belong to the profile and are kept across restarts; “Show All” at the top of the list shows everything, and a new annotation in a hidden entry shows it again
+- **Hide labels and subcategories:** a click on the square of a label or the dot of a subcategory in the section, its own area or the separate window hides its annotations in the document and in the reader's sidebar; the square or dot then shows a thin gray outline. A label hides its subcategories as well. Hidden entries belong to the profile and are kept across restarts; “Show All” below the totals shows everything, and a new annotation in a hidden entry shows it again
 - **Spacing and text size** of the list in the section, its own area and the separate window (Appearance → Section in the Item Pane): Spacing Small or Normal, Text size Small, Normal or Large
 
 ### Changed
@@ -16,7 +16,15 @@ Changes for the next release are collected here. The section is renamed to the v
 - **Own area and separate window:** the bar with the buttons stands fixed and only the list below it scrolls, with its scroll bar beside the list. In the section among Zotero's sections the bar stays at the top while you scroll through the section
 - **About:** the card “More Plugins” is called “Related Plugins” and links Better Tabs, which is now published. The card “Credits” (German now also “Credits”) names the projects the plugin builds on first and the developer second
 
+- **Narrower lists:** the own area and the separate window can get as narrow as their bar allows (about three characters of the profile name). The own area keeps its width; Zotero's item pane gets its usual width back
+- **Shades of subcategories:** always lighter, also for very light colors such as yellow
+- **Scroll only when needed:** a click on an annotation out of view scrolls just far enough that it appears at the nearer edge
+- **Export:** with annotations of several profiles, “Profile” is the second column
+
 ### Fixed
+- **Reader:** a click on an annotation in the sidebar could leave the document where it was
+- **Undo after dragging:** Ctrl+Z (macOS: Cmd+Z) right after dropping a label or subcategory on an annotation now undoes it, also while the annotation stays selected
+- **Section:** the total below the list was indented when subcategories are on
 - **Reader sidebar:** after a reader tab had been closed, “Hide comments”, “Hide tags”, the number of lines and the other options of Appearance → Annotations only took effect in documents opened afterwards. They now apply at once in every open document, and the buttons act on the first click. The preview of a whole annotation appears again where comments or tags are hidden
 - **Own area:** with more labels than fit on the screen, the list was cut off at the bottom and could not be scrolled
 - **Reader sidebar:** with your own number of lines, the selected annotation did not show its whole text, and a click could leave an empty gap or show an opened comment cut to one line

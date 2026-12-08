@@ -31,7 +31,8 @@ BetterAnnotations.Panel = {
   _lastTabID: null,
   _collapsedContextPane: false,
   POPOUT_MAX_WIDTH: 380,
-  POPOUT_MIN_WIDTH: 260,
+  // Fallback when the bar cannot be measured; otherwise the least width follows the bar (beta.4, see barMinWidth)
+  POPOUT_MIN_WIDTH: 200,
   POPOUT_MIN_HEIGHT: 320,
 
   get SB() {
@@ -691,6 +692,23 @@ BetterAnnotations.Panel = {
       if (deck && deck.selectedPanel === pane) {
         deck.selectedIndex = 0;
       }
+      try {
+        const ctx = pane.ownerDocument.getElementById("zotero-context-pane");
+        const inner = pane.ownerDocument.getElementById("zotero-context-pane-inner");
+        if (ctx && ctx.__bacNarrow) {
+          ctx.style.minWidth = ctx.__bacNarrow.minWidth || "";
+          ctx.style.width = ctx.__bacNarrow.width || "";
+          if (inner) {
+            inner.style.minWidth = ctx.__bacNarrow.innerMin || "";
+          }
+          ctx.__bacNarrow = null;
+        }
+        if (ctx && ctx.__bacResize) {
+          ctx.__bacResize.disconnect();
+          ctx.__bacResize = null;
+        }
+      }
+      catch (e) {}
       if (pane.bacView) {
         this._views.delete(pane.bacView);
       }
@@ -713,6 +731,7 @@ BetterAnnotations.Panel = {
 
   /** Divider and group follow the visibility of the button and the highlight of the main group. */
   syncNavGroup(nav) {
+    this.fitContextWidth(nav);
     const group = nav.querySelector(".bac-sidenav-group");
     if (!group) {
       return;
@@ -1115,6 +1134,7 @@ BetterAnnotations.Panel = {
         win.bacView = view;
         this._views.add(view);
         view.render();
+        this.fitPopoutMin(win);
       }
       catch (e) {
         SB.logError(e);
@@ -1141,6 +1161,94 @@ BetterAnnotations.Panel = {
     win.addEventListener("unload", onUnload);
   },
 
+  /**
+   * Least width of the separate window: the bar with all its buttons and a
+   * profile name of about three characters and “…” (beta.4). Measured after
+   * each drawing, since the bar can gain or lose buttons.
+   */
+  fitPopoutMin(win) {
+    try {
+      const view = win.bacView;
+      const inner = view && view.barMinWidth();
+      if (!inner) {
+        return;
+      }
+      const chrome = Math.max(0, win.outerWidth - win.innerWidth);
+      win.bacMinWidth = Math.ceil(inner + chrome);
+      const root = win.document.documentElement;
+      root.setAttribute("minwidth", String(Math.ceil(inner)));
+      root.style.minWidth = Math.ceil(inner) + "px";
+    }
+    catch (e) {}
+  },
+
+  /**
+   * Own area: Zotero gives the context pane a least width of 320 px plus
+   * the side navigation (scss/components/_contextPane.scss). While the own
+   * area is shown, the pane may get as narrow as the bar allows; its width
+   * is kept for the own area (setting ownPaneWidth). Back on Zotero's item
+   * pane or notes, Zotero's least width and the width from before return.
+   * Not in the stacked layout, where the pane takes the whole width.
+   */
+  fitContextWidth(nav) {
+    const SB = this.SB;
+    try {
+      const doc = nav.ownerDocument;
+      const ctx = doc.getElementById("zotero-context-pane");
+      const inner = doc.getElementById("zotero-context-pane-inner");
+      if (!ctx || !inner || !ctx.contains(nav)) {
+        return;
+      }
+      const win = doc.defaultView;
+      const pane = this.ensureOwnPane(nav);
+      const own = this.ownPaneShown(nav) && !ctx.classList.contains("stacked");
+      if (own && pane && pane.bacView) {
+        const bar = pane.bacView.barMinWidth();
+        if (!bar) {
+          return;
+        }
+        const side = Math.ceil(nav.getBoundingClientRect().width || 37);
+        const least = Math.ceil(bar);
+        if (!ctx.__bacNarrow) {
+          ctx.__bacNarrow = { width: ctx.style.width, minWidth: ctx.style.minWidth, innerMin: inner.style.minWidth };
+          const kept = parseInt(SB.setting("ownPaneWidth"), 10);
+          if (kept > 0) {
+            ctx.style.width = Math.max(kept, least + side) + "px";
+          }
+          // Keep the width the user gives the own area
+          if (!ctx.__bacResize) {
+            let timer = 0;
+            ctx.__bacResize = new win.ResizeObserver(() => {
+              if (!ctx.__bacNarrow) {
+                return;
+              }
+              win.clearTimeout(timer);
+              timer = win.setTimeout(() => {
+                const w = Math.round(ctx.getBoundingClientRect().width);
+                if (ctx.__bacNarrow && w > 0 && w !== SB.setting("ownPaneWidth")) {
+                  SB.Store.setSetting("ownPaneWidth", w).catch(e => SB.logError(e));
+                }
+              }, 400);
+            });
+            ctx.__bacResize.observe(ctx);
+          }
+        }
+        ctx.style.minWidth = (least + side) + "px";
+        inner.style.minWidth = least + "px";
+      }
+      else if (ctx.__bacNarrow) {
+        const before = ctx.__bacNarrow;
+        ctx.__bacNarrow = null;
+        ctx.style.minWidth = before.minWidth || "";
+        inner.style.minWidth = before.innerMin || "";
+        ctx.style.width = before.width || "";
+      }
+    }
+    catch (e) {
+      SB.logError(e);
+    }
+  },
+
   /** A narrow list: limited width, no maximizing (also not by double-clicking the title bar). */
   limitPopoutSize(win) {
     const max = this.POPOUT_MAX_WIDTH;
@@ -1150,8 +1258,9 @@ BetterAnnotations.Panel = {
           win.restore();
           return;
         }
-        // Least size 260 × 320 px (roadmap test.9, 2.1), also for a size kept from before
-        const w = Math.min(max, Math.max(this.POPOUT_MIN_WIDTH, win.outerWidth));
+        // Least size: as narrow as the bar allows (beta.4; before 260 px), 320 px high, also for a size kept from before
+        const least = Math.max(160, win.bacMinWidth || this.POPOUT_MIN_WIDTH);
+        const w = Math.min(Math.max(max, least), Math.max(least, win.outerWidth));
         const h = Math.max(this.POPOUT_MIN_HEIGHT, win.outerHeight);
         if (w !== win.outerWidth || h !== win.outerHeight) {
           win.resizeTo(w, h);
@@ -1563,6 +1672,34 @@ BetterAnnotations.PanelView = class {
     }
   }
 
+  /**
+   * Least width of the bar (beta.4): its padding, every button and gap, and
+   * the profile button at its least width (a name of about three
+   * characters with “…”). 0 when the bar is not laid out.
+   */
+  barMinWidth() {
+    try {
+      const bar = this.root.querySelector(":scope > .bac-p-bar");
+      if (!bar || !bar.getBoundingClientRect().width) {
+        return 0;
+      }
+      const win = this.doc.defaultView;
+      const cs = win.getComputedStyle(bar);
+      let w = parseFloat(cs.paddingLeft || 0) + parseFloat(cs.paddingRight || 0);
+      const kids = Array.from(bar.children).filter(c => win.getComputedStyle(c).display !== "none");
+      for (const c of kids) {
+        const st = win.getComputedStyle(c);
+        const own = c.classList.contains("bac-p-menu") ? parseFloat(st.minWidth) || 48 : c.getBoundingClientRect().width;
+        w += own + parseFloat(st.marginLeft || 0) + parseFloat(st.marginRight || 0);
+      }
+      w += (parseFloat(cs.columnGap) || 0) * Math.max(0, kids.length - 1);
+      return Math.ceil(w);
+    }
+    catch (e) {
+      return 0;
+    }
+  }
+
   _render() {
     // Keep the keyboard focus on the same control after rebuilding
     let focusKey = null;
@@ -1755,20 +1892,6 @@ BetterAnnotations.PanelView = class {
       catch (e) {}
     }
     parts.push(bar);
-    // Hidden labels and subcategories: a hint with “Show All” at the top of the list (beta.4)
-    const shownProfiles = [profile.id].concat(view === "All" || view === "Every"
-      ? [...summary.byProfile.keys()].filter(id => id && id !== profile.id && summary.byProfile.get(id)) : []).filter(Boolean);
-    const hiddenCount = shownProfiles.reduce((n, id) => n + SB.Visibility.hiddenIn(id).length, 0);
-    if (hiddenCount) {
-      parts.push(this.h("div", { class: "bac-p-hint bac-p-vis-hint", title: S("visTip") },
-        this.h("span", { text: S("visHint", { n: hiddenCount }) + " · " }),
-        this.h("button", {
-          class: "bac-p-link",
-          "data-key": "vis-show-all",
-          on: { click: () => SB.Visibility.showAll(shownProfiles).catch(err => SB.logError(err)) },
-        }, S("visShowAll"))));
-    }
-
     // Rows: visible labels of the profile. Annotations of this profile in
     // other colors (hidden labels, colors changed in Zotero) follow; colors of
     // other profiles count there (see Profiles.attribute).
@@ -1851,6 +1974,20 @@ BetterAnnotations.PanelView = class {
     if (othersText) {
       parts.push(this.h("div", { class: "bac-p-hint bac-p-others", text: othersText }));
     }
+    // Hidden labels and subcategories: a hint with “Show All” below the totals (beta.4; at the top it pushed the list down)
+    const shownProfiles = [profile.id].concat(view === "All" || view === "Every"
+      ? [...summary.byProfile.keys()].filter(id => id && id !== profile.id && summary.byProfile.get(id)) : []).filter(Boolean);
+    const hiddenCount = shownProfiles.reduce((n, id) => n + SB.Visibility.hiddenIn(id).length, 0);
+    if (hiddenCount) {
+      parts.push(this.h("div", { class: "bac-p-hint bac-p-vis-hint", title: S("visTip") },
+        this.h("span", { text: S("visHint", { n: hiddenCount }) + " · " }),
+        this.h("button", {
+          class: "bac-p-link",
+          "data-key": "vis-show-all",
+          on: { click: () => SB.Visibility.showAll(shownProfiles).catch(err => SB.logError(err)) },
+        }, S("visShowAll"))));
+    }
+
     // Annotations without a profile tag (older ones, from Zotero's apps): offer to assign them
     const untagged = reader ? SB.Profiles.untaggedCount(reader) : 0;
     if (untagged) {
@@ -1893,6 +2030,24 @@ BetterAnnotations.PanelView = class {
     // With subcategories on, every row keeps a column for the triangles on the left
     this.root.classList.toggle("bac-p-twisties", SB.Subs.enabled());
     this.bleed();
+    // Least width of the separate window and of the own area follow the bar (beta.4)
+    if (this.kind === "popout" || this.kind === "pane") {
+      const win = this.doc.defaultView;
+      win.requestAnimationFrame(() => {
+        try {
+          if (this.kind === "popout") {
+            SB.Panel.fitPopoutMin(win);
+          }
+          else {
+            const nav = this.doc.querySelector("#zotero-context-pane item-pane-sidenav");
+            if (nav) {
+              SB.Panel.fitContextWidth(nav);
+            }
+          }
+        }
+        catch (e) {}
+      });
+    }
     if (this.setSummary) {
       try {
         this.setSummary(S("sectionSummary", { n: total, profile: profile.name }));
@@ -2489,7 +2644,8 @@ ${k === 1 ? "" : "/* After “font: inherit” below: twice the class */ .bac-p-
 .bac-p-bar > .bac-p-icon { flex: none; }
 .bac-p-bar { min-width: 0; }
 /* The name is shortened with “…” down to about 3 em; the buttons always stay */
-.bac-p-menu { appearance: none; flex: 1 1 auto; min-width: 3em; box-sizing: border-box; cursor: default; user-select: none; display: flex; align-items: center; gap: 4px; height: 24px; margin: 0 4px 0 0;
+/* Least width (beta.4): about three characters of the name and “…”, with padding, gap and caret */
+.bac-p-menu { appearance: none; flex: 1 1 auto; min-width: calc(4.5ch + 34px); box-sizing: border-box; cursor: default; user-select: none; display: flex; align-items: center; gap: 4px; height: 24px; margin: 0 4px 0 0;
   padding: 0 7px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; text-align: start; overflow: hidden; }
 
 .bac-p-menu-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2526,17 +2682,19 @@ ${k === 1 ? "" : "/* After “font: inherit” below: twice the class */ .bac-p-
 .bac-p-twisty > svg { transition: transform .12s; }
 .bac-p-twisty[aria-expanded="false"] > svg { transform: rotate(-90deg); }
 .bac-p-root:dir(rtl) .bac-p-twisty[aria-expanded="false"] > svg { transform: rotate(90deg); }
-/* Square and dot as a button (beta.4): 20 px wide over the square or dot, as high as the row (also with Small spacing
-   and text), in front of the row; hidden: an outline in the color, with the swatch line inside */
+/* Square and dot as a button (beta.4): the hit area is 20 px wide and as high as the row (also with Small spacing and
+   text), in front of the row. Hover and focus show a square of 20 px (less in a lower row) centered on the square or
+   dot. Hidden: no fill, a thin gray ring (3:1 against the pane) instead of the color */
 .bac-p-vis { appearance: none; position: absolute; z-index: 1; top: 1px; inset-inline-start: 3px; width: 20px;
-  height: calc(var(--bac-p-lh) + 2 * var(--bac-p-pad, 3px)); margin: 0; padding: 0; border: 0; border-radius: 4px; background: transparent; }
+  height: calc(var(--bac-p-lh) + 2 * var(--bac-p-pad, 3px)); margin: 0; padding: 0; border: 0; background: transparent; outline: none; }
+.bac-p-vis::before { content: ""; position: absolute; top: 50%; left: 50%; height: min(20px, 100%); aspect-ratio: 1;
+  transform: translate(-50%, -50%); border-radius: 4px; box-sizing: border-box; }
 .bac-p-twisties .bac-p-vis { inset-inline-start: 19px; }
 .bac-p-item[data-level="3"] > .bac-p-vis { inset-inline-start: 37px; }
-.bac-p-vis:hover { background: var(--fill-quinary, rgba(127,127,127,.15)); }
-.bac-p-vis:focus-visible { outline: var(--width-focus-border, 2px) solid ${UI.accent}; outline-offset: -1px; }
+.bac-p-vis:hover::before { background: var(--fill-quinary, rgba(127,127,127,.15)); }
+.bac-p-vis:focus-visible::before { outline: var(--width-focus-border, 2px) solid ${UI.accent}; outline-offset: -1px; }
 .bac-p-off > .bac-p-row .bac-p-dot, .bac-p-off > .bac-p-row .bac-p-subdot { background: transparent !important;
-  box-shadow: inset 0 0 0 1.5px var(--bac-dot, GrayText), inset 0 0 0 2px ${UI.swatchLine}; }
-.bac-p-vis-hint { margin: 0 0 4px; }
+  box-shadow: inset 0 0 0 1px var(--fill-secondary, GrayText) !important; }
 .bac-p-subdot { width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; box-shadow: inset 0 0 0 1px ${UI.swatchLine}; justify-self: center; }
 .bac-p-sub { grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 8px; padding-inline-start: 22px; font-size: calc(12px * var(--bac-fs, 1)); }
 .bac-p-sub[data-level="3"] { padding-inline-start: 40px; }
@@ -2589,6 +2747,8 @@ textarea.bac-p-desc-field::placeholder { color: var(--fill-secondary, GrayText);
 .bac-p-total { margin-top: 6px; padding-top: 6px; border-radius: 0;
   font-size: .92em; color: var(--fill-secondary, GrayText); }
 .bac-p-total .bac-p-name { grid-column: 1 / 3; }
+/* The total starts where the hints below it start, also with triangles (beta.4) */
+.bac-p-twisties .bac-p-total { padding-inline-start: 6px; }
 /* Warning below a line across the full width, like the total */
 .bac-p-warn { margin-top: 8px; padding: 8px 7px 0; }
 /* Lines from edge to edge of the pane: past the padding of Zotero's section

@@ -587,7 +587,7 @@ BetterAnnotations.STRINGS.fr = {
   "subScrolling": "Défilement",
   "infoScrolling": "Zotero centre dans les deux directions une annotation choisie dans la barre latérale, même si elle est déjà visible. Avec cette option, la page reste en place tant que l’annotation est visible. Sinon, elle défile seulement dans le sens de lecture : verticalement, ou horizontalement en défilement horizontal. Seulement pour les PDF.",
   "optScrollIfNeeded": "Défiler jusqu’à une annotation seulement si elle n’est pas visible",
-  "hintScrollIfNeeded": "Alors seulement dans le sens de lecture : verticalement, ou horizontalement en défilement horizontal.",
+  "hintScrollIfNeeded": "Alors juste assez pour que l’annotation apparaisse au bord le plus proche de la vue.",
   "subProfileTags": "Marqueurs de profil",
   "infoAnnotationsCard": "Comment les annotations apparaissent dans la barre latérale du lecteur, comment le lecteur y défile et, avec un profil par document, comment apparaissent leurs marqueurs de profil.",
   "optStatsSize": "Taille des statistiques :",

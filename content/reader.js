@@ -70,6 +70,7 @@ BetterAnnotations.Reader = {
 
   /** Remove the reader hooks, toolbars and styles (plugin shutdown). */
   unregister() {
+    this.disarmUndo();
     if (!this._handlers) {
       return;
     }
@@ -3516,6 +3517,83 @@ header[data-bac-chip] .custom-sections > :not(.bac-chip):not(.bac-subchip) { fle
     else if (target.ids) {
       // A subcategory sets it; a color keeps the subcategory with the same name (U4)
       this.setAnnotationColor(drag.reader, target.ids, drag.color, drag.profileId, drag.subId);
+    }
+    this.armUndo(drag.reader);
+  },
+
+  /**
+   * Ctrl+Z (macOS: Cmd+Z) right after a drop (beta.4). The reader undoes
+   * only while the focus is in its view or on an annotation of its sidebar;
+   * after a drop from the item pane the focus is still there, or in the
+   * comment of a selected annotation, and Ctrl+Z did nothing until one
+   * clicked elsewhere. Until the next key, click or tab change, Ctrl+Z in
+   * the main window or in the reader undoes the drop through the reader.
+   */
+  armUndo(reader) {
+    this.disarmUndo();
+    const SB = this.SB;
+    const docs = [];
+    try {
+      const main = Zotero.getMainWindow();
+      if (main) {
+        docs.push(main.document);
+      }
+      if (reader._iframeWindow) {
+        docs.push(reader._iframeWindow.document);
+      }
+      const internal = reader._internalReader;
+      for (const v of [internal && internal._primaryView, internal && internal._secondaryView]) {
+        if (v && v._iframeWindow) {
+          docs.push(v._iframeWindow.document);
+        }
+      }
+    }
+    catch (e) {}
+    const key = (e) => {
+      if (["Control", "Meta", "Shift", "Alt"].includes(e.key)) {
+        return;
+      }
+      const mod = Zotero.isMac ? e.metaKey : e.ctrlKey;
+      if (mod && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z")) {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+          const internal = reader._internalReader;
+          if (internal && typeof internal.undo === "function") {
+            internal.undo();
+          }
+        }
+        catch (err) {
+          SB.logError(err);
+        }
+      }
+      this.disarmUndo();
+    };
+    const click = () => this.disarmUndo();
+    for (const doc of docs) {
+      try {
+        doc.addEventListener("keydown", key, true);
+        doc.addEventListener("mousedown", click, true);
+      }
+      catch (e) {}
+    }
+    this._undoArm = { docs, key, click };
+  },
+
+  disarmUndo() {
+    const arm = this._undoArm;
+    this._undoArm = null;
+    if (!arm) {
+      return;
+    }
+    for (const doc of arm.docs) {
+      try {
+        if (this.SB.alive(doc)) {
+          doc.removeEventListener("keydown", arm.key, true);
+          doc.removeEventListener("mousedown", arm.click, true);
+        }
+      }
+      catch (e) {}
     }
   },
 

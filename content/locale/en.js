@@ -587,7 +587,7 @@ BetterAnnotations.STRINGS.en = {
   "subScrolling": "Scrolling",
   "infoScrolling": "Zotero centers an annotation that you choose in the sidebar in both directions, also when it is already in view. With this option the page stays where it is while the annotation is visible. Otherwise it scrolls only along the reading direction: vertically, or horizontally with horizontal scrolling. Only for PDFs.",
   "optScrollIfNeeded": "Scroll to an annotation only when it is out of view",
-  "hintScrollIfNeeded": "Then only in the reading direction: vertically, or horizontally with horizontal scrolling.",
+  "hintScrollIfNeeded": "Then just far enough that the annotation appears at the nearer edge of the view.",
   "subProfileTags": "Profile Tags",
   "infoAnnotationsCard": "How annotations appear in the reader's sidebar, how the reader scrolls to them and, with a profile per document, how their profile tags appear.",
   "optStatsSize": "Size of the statistics:",

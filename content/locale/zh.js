@@ -587,7 +587,7 @@ BetterAnnotations.STRINGS.zh = {
   "subScrolling": "滚动",
   "infoScrolling": "在侧边栏中选择注释时，即使注释已可见，Zotero 也会在两个方向上将其居中。启用此选项后，只要注释可见，页面就保持不动。否则只沿阅读方向滚动：纵向，或在横向滚动时横向。仅适用于 PDF。",
   "optScrollIfNeeded": "仅在注释不可见时滚动到注释",
-  "hintScrollIfNeeded": "此时只沿阅读方向滚动：纵向，或在横向滚动时横向。",
+  "hintScrollIfNeeded": "此时只滚动到注释出现在视图较近的边缘为止。",
   "subProfileTags": "配置方案标签",
   "infoAnnotationsCard": "注释在阅读器侧边栏中的显示方式、阅读器如何滚动到注释，以及在每个文档使用各自配置方案时配置方案标签的显示方式。",
   "optStatsSize": "统计的大小：",

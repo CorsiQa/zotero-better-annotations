@@ -587,7 +587,7 @@ BetterAnnotations.STRINGS["zh-TW"] = {
   "subScrolling": "捲動",
   "infoScrolling": "在側邊欄中選擇註解時，即使註解已可見，Zotero 也會在兩個方向上將其置中。啟用此選項後，只要註解可見，頁面就保持不動。否則只沿閱讀方向捲動：縱向，或在橫向捲動時橫向。僅適用於 PDF。",
   "optScrollIfNeeded": "僅在註解不可見時捲動到註解",
-  "hintScrollIfNeeded": "此時只沿閱讀方向捲動：縱向，或在橫向捲動時橫向。",
+  "hintScrollIfNeeded": "此時只捲動到註解出現在檢視較近的邊緣為止。",
   "subProfileTags": "設定檔標籤",
   "infoAnnotationsCard": "註解在閱讀器側邊欄中的顯示方式、閱讀器如何捲動到註解，以及在每份文件使用各自設定檔時設定檔標籤的顯示方式。",
   "optStatsSize": "統計的大小：",
