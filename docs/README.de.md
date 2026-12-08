@@ -48,13 +48,15 @@ Für ein Codesystem schaltest du unter **Profile → Codesystem** **Beschreibung
 | Rechtsklick auf eine Annotation | Zeigt deine Farben mit Labels. Die ersten 8 Farben (einstellbar) stehen direkt im Menü, alle weiteren im Untermenü **Weitere Farben**, danach folgt **Annotationen anpassen…**. |
 | Farbmenü der Werkzeugleiste | Dieselbe Liste. Sie legt die Farbe der Werkzeuge für Hervorhebung, Unterstreichung, Notiz, Text, Bild und Freihand fest. |
 | Popup nach dem Markieren | Zeigt alle sichtbaren Farben als Buttons, am Ende den Button zum Anpassen und das Label als Tooltip. |
-| Werkzeugleiste des Readers | Ein Button mit dem Profil und der Zahl seiner Annotationen. Ein Klick öffnet das Profilmenü. Beim Zeigen oder bei Tastaturfokus erscheint die Statistik nach Labels. |
+| Werkzeugleiste des Readers | Ein Button mit dem Profil. Ein Klick öffnet das Profilmenü. Beim Zeigen oder bei Tastaturfokus erscheint die Statistik nach Labels. Ziehen am linken Rand des Buttons ändert seine Breite. Schmaler als die kleinste Breite wird er kompakt (Symbol und Pfeil). |
 | Seitenleiste der Annotationen | Der Farbfilter zeigt die Labels als Tooltips. Die Liste der Annotationen lässt sich anpassen (siehe [Die Seitenleiste der Annotationen](#die-seitenleiste-der-annotationen)). |
 | Abschnitt „Better Annotations“ | Im Eintragsbereich, in einem eigenen Bereich oder in einem eigenen Fenster (siehe nächstes Kapitel). |
 
 Eine Farbe erscheint in den Menüs, wenn ihr Kontrollkästchen aktiviert und ihr Label nicht leer ist. Ein Label aus Leerzeichen zählt als Label.
 
 **Unterkategorien.** Sind Unterkategorien eingeschaltet, öffnet das Zeigen auf eine Farbe mit Unterkategorien deren Liste: im Auswahl-Popup, im Kontextmenü einer Annotation und im Farbmenü der Werkzeugleiste, auch unter **Weitere Farben**. Ein Klick auf die Überschrift der Liste wählt die Farbe ohne Unterkategorie. Eine Unterkategorie, die du im Farbmenü der Werkzeugleiste wählst, gilt für neue Annotationen des Werkzeugs. Die Werkzeugleiste zeigt sie neben dem Profil-Button, bis du sie dort anklickst. In den Listen des Plugins tragen Unterkategorien einen Punkt in einer helleren Abstufung der Labelfarbe. Die Annotation im Dokument behält die Labelfarbe.
+
+**Rückgängig und Wiederholen.** Strg+Z (macOS: Cmd+Z) macht die letzte Änderung an Annotationen im Reader rückgängig, Strg+Y oder Strg+Umschalt+Z (macOS: Cmd+Umschalt+Z) wiederholt sie: eine Hervorhebung mit gewähltem Label, das Umfärben, das Ablegen eines Labels, das Löschen und die übrigen Änderungen im Dokument und in der Seitenleiste des Readers. Das geht auch, solange eine Annotation noch ausgewählt ist. Das Aus- und Abwählen von Annotationen zählt nicht als Schritt. In einem Textfeld (Kommentar, Suche) wirken die Tasten auf den Text.
 
 ## Der Abschnitt „Better Annotations“
 
@@ -164,7 +166,7 @@ Unter der Liste:
 
 - **Auf Zotero+ zurücksetzen…** ersetzt die Palette durch die Vorgabe.
 - **Palette anwenden…** überträgt das ganze Profil auf eine andere Palette (etwa Pastell). Die Farben werden über ihre Position in der Reihenfolge von Zotero+ zugeordnet, die Labels bleiben gleich.
-- **Farbe hinzufügen** fügt am Ende eine neue Farbe hinzu.
+- **Label hinzufügen** fügt am Ende ein neues Label mit einer freien Farbe der Palette hinzu.
 - **Speichern** sichert das Profil. Hast du Farben geändert, die schon von Annotationen genutzt werden, fragt das Plugin, ob diese Annotationen mit umgefärbt werden sollen. Hast du ein Label oder eine Unterkategorie umbenannt, die schon als Tag genutzt wird, fragt es, ob die Tags umbenannt werden sollen. Gelöschte Unterkategorien können ihre Tags mitnehmen.
 
 ### Farbwähler
@@ -210,7 +212,7 @@ Nur der Profil-Tag ordnet eine Annotation einem Profil zu. Annotationen ohne Tag
 |---|---|
 | Auswahl-Popup | **Anpassen** an die Breite des Popups oder eine **Feste** Zahl von Farben je Reihe. Anpassen: Mindestanzahl Farben pro Reihe (Standard 8), nützlich mit Plugins, die dem Popup Inhalte hinzufügen, etwa Übersetzern. Fest: Elemente pro Reihe (Standard 9; der Button zum Anpassen zählt mit, bei 9 passen acht Farben und der Button in eine Reihe). **Button zum Anpassen im Auswahl-Popup anzeigen**. |
 | Kontextmenü | Zahl der Farben direkt im Menü vor dem Untermenü **Weitere Farben** (Standard 8). Das Untermenü ist in Spalten zu höchstens 8 Einträgen angeordnet, damit es nicht aus dem Fenster wächst. |
-| Werkzeugleiste des Readers | **Profil und Annotationen in der Werkzeugleiste des Readers anzeigen**: der Button mit der Statistik. Optionen: Warnung zu Farben, die mehrere Profile nutzen (mit einem Profil je Dokument), Beschreibungen in der Statistik. **Werkzeuge von Zotero über der Mitte des Dokuments anordnen** (standardmäßig an) hält sie an ihrem Platz, egal wie breit der Button ist. Erweitert: **Größe der Statistik**, automatisch oder Breite und Höhe in px. Ziehen am linken, rechten oder unteren Rand der Statistik setzt dieselben Werte. |
+| Werkzeugleiste des Readers | **Profil und Annotationen in der Werkzeugleiste des Readers anzeigen**: der Button mit der Statistik. **Darstellung**: Button (Symbol, Profilname und Pfeil) oder Kompakt (Symbol und Pfeil). **Breite** des Buttons: Flexibel (so breit wie der Profilname, bis zu einer größten Breite) oder Fest mit **Feste Breite** in px. Die Wahl von Fest übernimmt die aktuelle Breite. Ziehen am linken Rand des Buttons setzt Fest und die Breite. Optionen: Warnung zu Farben, die mehrere Profile nutzen (mit einem Profil je Dokument), Beschreibungen in der Statistik. **Werkzeuge von Zotero über der Mitte des Dokuments anordnen** (standardmäßig an) hält sie an ihrem Platz, egal wie breit der Button ist. Erweitert: **Größe der Statistik**, automatisch oder Breite und Höhe in px. Ziehen am linken, rechten oder unteren Rand der Statistik setzt dieselben Werte. |
 | Abschnitt im Eintragsbereich | Schalter für den Abschnitt. **Button in der Seitenleiste**: bei den Abschnitten von Zotero oder in einem eigenen Bereich. **Abstand** (Klein, Normal) und **Textgröße** (Klein, Normal, Groß) der Liste im Abschnitt, im eigenen Bereich und im eigenen Fenster. Warnung zu gemeinsam genutzten Farben (mit einem Profil je Dokument), Beschreibungen im Abschnitt und im eigenen Fenster. |
 | Annotationen | **Seitenleiste des Readers**: Zeilen für den Text und für den Kommentar (wie Zotero oder eigene, je 1 bis 5), vollständiger Text der ausgewählten Annotation, Rahmen statt Hintergrund, Vorschau, Kommentare ausblenden, Tags ausblenden, Buttons neben der Suche. **Scrollen**: nur bei Bedarf scrollen, Button „Liste folgt dem Dokument“. **Profil-Tags** (mit einem Profil je Dokument): das Profil im Kopf der Annotation statt des Profil-Tags anzeigen, Profil-Tags in Zotero farbig markieren. |
 

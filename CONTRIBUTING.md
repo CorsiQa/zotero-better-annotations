@@ -28,6 +28,7 @@ To add a language, copy `en.js`, translate it, add the language code to the list
 | `content/sidebar.js` | Annotations in the reader's sidebar: lines, preview, hiding comments and tags, scrolling, profile and subcategory in the head |
 | `content/subs.js` | Subcategories: levels below a label, shades of the label color, their tags and their lists in menus and the popup |
 | `content/visibility.js` | Hidden labels and subcategories: per profile, left out of the document and the reader's sidebar |
+| `content/undo.js` | Ctrl+Z and Ctrl+Y for the annotations of a reader, wherever the focus is (not in text fields) |
 | `content/profiles.js` | Profile per document: choice per document, rules for collections, profile tags, the profile of an annotation |
 | `content/panel.js`, `content/popout.xhtml` | Section in the item pane, in its own pane and in a separate window |
 | `content/conflicts.js` | Notice and dialog about other plugins for annotation colors |

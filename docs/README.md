@@ -48,13 +48,15 @@ For a code system, turn on **Use descriptions** and **Use subcategories** under 
 | Right-click on an annotation | Shows your colors with labels. The first 8 colors (configurable) appear directly, all others in the **More Colors** submenu, followed by **Customize Annotations…**. |
 | Color menu of the reader toolbar | Same list, sets the color of the highlight, underline, note, text, image and ink tools. |
 | Popup after selecting text | Shows all visible colors as buttons, the customize button at the end and the label as a tooltip. |
-| Reader toolbar | One button with the profile and the number of its annotations. A click opens the profile menu; hovering or keyboard focus shows the statistics by label. |
+| Reader toolbar | One button with the profile. A click opens the profile menu; hovering or keyboard focus shows the statistics by label. Drag the left edge of the button to change its width; narrower than the smallest width, it becomes compact (icon and arrow). |
 | Annotation sidebar | The color filter shows labels as tooltips. The list of annotations can be adjusted (see [The annotation sidebar](#the-annotation-sidebar)). |
 | Section “Better Annotations” | In the item pane, in a pane of its own or in a separate window (see the next chapter). |
 
 A color appears in the menus when its checkbox is selected and its label is not empty. A label that consists only of spaces counts as a label.
 
 **Subcategories.** With subcategories turned on, pointing at a color that has subcategories opens their list: in the selection popup, in the context menu of an annotation and in the color menu of the toolbar, also below **More Colors**. A click on the heading of the list chooses the color without a subcategory. A subcategory chosen in the color menu of the toolbar applies to new annotations of the tool; the toolbar shows it beside the profile button until you click it to stop. In the plugin's own lists, subcategories show a dot in a lighter shade of their label color. The annotation in the document keeps the label color.
+
+**Undo and redo.** Ctrl+Z (macOS: Cmd+Z) undoes the last change to annotations in the reader, and Ctrl+Y or Ctrl+Shift+Z (macOS: Cmd+Shift+Z) redoes it: creating a highlight with a chosen label, recoloring, dropping a label, deleting and the other changes in the document and in the reader's sidebar. This also works while an annotation is still selected. Selecting and deselecting annotations is not recorded. In a text field (comment, search), the keys act on the text.
 
 ## The section “Better Annotations”
 
@@ -164,7 +166,7 @@ Below the list:
 
 - **Reset to Zotero+…** replaces the palette with the preset.
 - **Apply Palette…** maps the whole profile to another palette (for example Pastel). Colors are matched by their position in the Zotero+ order, labels stay the same.
-- **Add Color** adds a new color at the end.
+- **Add Label** adds a new label with a free color of the palette at the end.
 - **Save** stores the profile. If you changed colors that are already used by annotations, the plugin asks whether these annotations should be recolored as well. If you renamed a label or subcategory that is already used as a tag, it asks whether the tags should be renamed. Deleted subcategories can take their tags with them.
 
 ### Color picker
@@ -210,7 +212,7 @@ Only the profile tag puts an annotation into a profile. Annotations without a ta
 |---|---|
 | Selection Popup | **Adapt** to the popup width or a **Fixed** number of colors per row. Adapt: minimum number of colors per row (default 8), useful with plugins that add content to the popup, such as translators. Fixed: items per row (default 9; the customize button counts as an item, so eight colors and the button share one row). **Show the customize button in the selection popup**. |
 | Context Menu | Number of colors shown directly before the **More Colors** submenu (default 8). The submenu is arranged in columns of up to 8 entries, so it does not grow out of the window. |
-| Reader toolbar | **Show the profile and the annotations in the reader toolbar**: the button with the statistics. Options: warning about colors used by several profiles (with a profile per document), descriptions in the statistics. **Place Zotero's tools above the middle of the document** (on by default) keeps them in place however wide the button is. Advanced: **Size of the statistics**, automatic or width and height in px; dragging the left, right or bottom edge of the statistics sets the same values. |
+| Reader toolbar | **Show the profile and the annotations in the reader toolbar**: the button with the statistics. **Shape**: Button (icon, profile name and arrow) or Compact (icon and arrow). **Width** of the button: Flexible (as wide as the profile name, up to a largest width) or Fixed with **Fixed width** in px; choosing Fixed keeps the current width, and dragging the left edge of the button sets Fixed and the width. Options: warning about colors used by several profiles (with a profile per document), descriptions in the statistics. **Place Zotero's tools above the middle of the document** (on by default) keeps them in place however wide the button is. Advanced: **Size of the statistics**, automatic or width and height in px; dragging the left, right or bottom edge of the statistics sets the same values. |
 | Section in the Item Pane | Switch for the section. **Button in the sidebar**: with Zotero's sections or in an area of its own. **Spacing** (Small, Normal) and **Text size** (Small, Normal, Large) of the list in the section, its own area and the separate window. Warning about shared colors (with a profile per document); descriptions in the section and in the separate window. |
 | Annotations | **Reader Sidebar**: lines of text and of the comment (as in Zotero or custom), whole text of the selected annotation, frame instead of background, preview, hide comments, hide tags, buttons next to the search. **Scrolling**: scroll only when needed, button “List follows the document”. **Profile Tags** (with a profile per document): show the profile in the head of each annotation instead of the profile tag; color profile tags in Zotero. |
 

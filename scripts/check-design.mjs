@@ -19,7 +19,7 @@ const all = process.argv.includes("--all");
 
 // Files that follow the design system already; more are added with each step of the migration
 const CHECKED = ["content/prefs-style.js", "content/prefs-ui.js", "content/prefs-pages.js",
-  "content/color-picker.js", "content/family-ui.js", "content/panel.js", "content/reader.js", "content/sidebar.js", "content/profiles.js", "content/subs.js", "content/visibility.js"];
+  "content/color-picker.js", "content/family-ui.js", "content/panel.js", "content/reader.js", "content/sidebar.js", "content/profiles.js", "content/subs.js", "content/visibility.js", "content/undo.js"];
 // Data, not styles: palettes, logos, generated tokens
 const SKIP = ["content/design-tokens.js", "content/family.js", "content/core.js", "content/templates.js", "content/export.js"];
 

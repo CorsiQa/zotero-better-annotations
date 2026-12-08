@@ -54,3 +54,6 @@ None known.
 | Duration of animations | 200 ms | 160 ms | Timing and animations (design system 1.8); test versions with 200 ms stored get 160 ms (data version 6) |
 | German word for buttons | “Knopf” | “Button” in all German texts | Writing style (design system 1.8) |
 | Heading of another profile in the section | Line height of the text, hover surface tight at the bottom | As high as a row, text centered | Lists with levels, outside the settings |
+| Buttons in bars of the section, own area, window and statistics | Gap of 2–4 px between icon buttons; 4 px after the profile choice | Flush, no gap; the gap after the profile choice shrinks to 0 when narrow | Bars of icon buttons (design system 1.18) |
+| Statistics panel | Background and lines of the alternative menu look, own hover | Colors of “Own menus: standard” (background, border, separators, hover, pressed) | Own menus: standard (design system 1.18) |
+| Width of the toolbar button | Width of the content up to a largest width, count and icons inside | Shape Button / Compact, Width Flexible / Fixed with slider; grip at the left edge sets Fixed, snaps to Compact | Width set by dragging (design system 1.18) |

@@ -357,7 +357,7 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
     this.toolbarBox = this.h("div");
     const toolbar = this.card(S("secToolbar"), S("infoToolbar") + "\n\n" + S("cardCenterTools") + " " + S("hintCenterTools"),
       S("cardToolbar"), this.toolbarBox);
-    this.withReset(toolbar, ["showToolbarButton", "statsSharedHint", "statsDescriptions", "statsWidth", "statsHeight", "centerReaderTools"]);
+    this.withReset(toolbar, ["showToolbarButton", "toolbarForm", "toolbarWidthMode", "toolbarWidth", "statsSharedHint", "statsDescriptions", "statsWidth", "statsHeight", "centerReaderTools"]);
 
     this.sectionBox = this.h("div");
     const section = this.card(S("secSidebar"), S("infoItemPane"), S("cardSidebar"), this.sectionBox);
@@ -461,10 +461,50 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       }
       adv.push(this.hint(S("hintStatsSize")));
     }
+    // Form and width of the button (beta.4-test.7, as the library tab of Better Tabs): Button | Compact;
+    // with Button: Flexible | Fixed and the width. Dragging the button's left edge sets the same values.
+    const size = [];
+    if (on) {
+      const compact = SB.setting("toolbarForm") === "compact";
+      size.push(this.keyed(this.field(S("optToolbarForm"), this.segments([
+        { value: "button", label: S("toolbarForm_button"), tooltip: S("toolbarForm_buttonTip") },
+        { value: "compact", label: S("toolbarForm_compact"), tooltip: S("toolbarForm_compactTip") },
+      ], compact ? "compact" : "button", async (v) => {
+        await this.setKey("toolbarForm", v);
+        this.renderToolbarCard();
+      }, S("optToolbarForm").replace(/:\s*$/, ""))), "toolbarForm"));
+      if (!compact) {
+        const fixed = SB.setting("toolbarWidthMode") === "fixed";
+        size.push(this.keyed(this.field(S("optToolbarWidthMode"), this.segments([
+          { value: "flexible", label: S("toolbarWidth_flexible"), tooltip: S("toolbarWidth_flexibleTip") },
+          { value: "fixed", label: S("toolbarWidth_fixed"), tooltip: S("toolbarWidth_fixedTip") },
+        ], fixed ? "fixed" : "flexible", async (v) => {
+          if (v === "fixed") {
+            // The width the button has now: nothing jumps
+            const rule = SB.SCHEMA.toolbarWidth;
+            const now = SB.Reader.currentToolbarWidth();
+            const values = { toolbarWidthMode: "fixed" };
+            if (now) {
+              values.toolbarWidth = Math.max(rule.min, Math.min(rule.max, now));
+            }
+            await this.own(() => this.Store.setSettings(values));
+          }
+          else {
+            await this.setKey("toolbarWidthMode", v);
+          }
+          this.renderToolbarCard();
+        }, S("optToolbarWidthMode").replace(/:\s*$/, "")), S("infoToolbarWidthMode")), "toolbarWidthMode"));
+        if (fixed) {
+          size.push(this.field(S("optToolbarWidth"), this.rangeSingle("toolbarWidth", { step: 2, unit: "px", label: S("optToolbarWidth").replace(/:\s*$/, "") })));
+        }
+      }
+    }
     this.fill(this.toolbarBox,
       this.h("div", { class: "bac-checks" },
         this.check("showToolbarButton", "optToolbarButton", { after: () => this.renderToolbarCard() }),
-        sub.length ? this.h("div", { class: "bac-checks bac-sub" }, ...sub) : null,
+        sub.length ? this.h("div", { class: "bac-checks bac-sub" }, ...sub) : null),
+      ...size,
+      this.h("div", { class: "bac-checks" },
         this.check("centerReaderTools", "optCenterTools"),
         this.hint(S("hintCenterTools"))),
       this.advanced(adv),

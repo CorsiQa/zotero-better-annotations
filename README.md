@@ -119,7 +119,7 @@ For coding texts and structured literature reviews, your labels can grow into a 
 
 ### 📊 Statistics in the toolbar
 
-A button in the reader toolbar shows the document's profile and how many annotations it has.
+A button in the reader toolbar shows the document's profile. Drag its edge to make it wider, narrower or compact.
 
 **Statistics.** Point at the button to see how often each label and subcategory is used. Make the statistics larger if you need more room.
 
@@ -234,6 +234,7 @@ Smaller functions for everyday work. The [documentation](docs/README.md) describ
 - **Alongside other plugins.** The selection popup makes room for plugins such as translators, and you can remove every menu entry the plugin adds.
 - **At your pace.** Set how quickly labels and statistics appear when you point at them, or turn animations off.
 - **Your sizes.** Choose spacing and text size of the list next to the reader.
+- **Undo in the reader.** Ctrl+Z and Ctrl+Y undo and redo every change to annotations in the document and the sidebar, also while an annotation is still selected.
 - **Calm scrolling.** A click on an annotation in the sidebar moves the page only when the annotation is out of view, and only as far as needed.
 - **Settings in view.** The settings window opens wide enough for the page and in the middle of the screen. You can turn this off.
 
@@ -270,7 +271,7 @@ To use subcategories and descriptions, turn them on under **Profiles → Code Sy
 
 #### How do I get more colors or my own colors?
 
-> Click **Add Color** and choose any color with the color picker, from a palette or by hex code. A profile holds up to 40 colors. Colors beyond the first eight appear in a submenu of the context menu and in further rows of the selection popup. Colors you do not need right now can be hidden. New profiles start with the palette Pastel Bold, so their colors do not collide with annotations you made before.
+> Click **Add Label** and choose any color with the color picker, from a palette or by hex code. A profile holds up to 40 colors. Colors beyond the first eight appear in a submenu of the context menu and in further rows of the selection popup. Colors you do not need right now can be hidden. New profiles start with the palette Pastel Bold, so their colors do not collide with annotations you made before.
 
 #### Why are some annotations missing in the document?
 

@@ -136,6 +136,11 @@ var BetterAnnotations = {
     panelSharedHint: { def: true, type: "bool" },
     // Appearance → Reader Toolbar (button with the statistics, Zotero's tools above the middle)
     showToolbarButton: { def: true, type: "bool" },
+    // Button in the reader's toolbar (beta.4-test.7, like the library tab of Better Tabs): a button with the
+    // profile name or compact (icon and arrow); its width flexible or fixed (dragging its left edge sets it)
+    toolbarForm: { def: "button", type: "enum", values: ["button", "compact"] },
+    toolbarWidthMode: { def: "flexible", type: "enum", values: ["flexible", "fixed"] },
+    toolbarWidth: { def: 170, type: "int", min: 64, max: 400 },
     statsSharedHint: { def: true, type: "bool" },
     // Size of the statistics after dragging its corner (0: automatic)
     statsWidth: { def: 0, type: "int", min: 0, max: 2000 },
@@ -806,9 +811,8 @@ var BetterAnnotations = {
   },
 
   /**
-   * “• ✎ n” after a name: separator dot and number of annotations with the
-   * icon of the color list (UI guidelines 7.5). Returns one element; numEl is
-   * the text of the number, for updates.
+   * “· n” after a name: separator dot and number of annotations (beta.4-test.7:
+   * without the pencil icon, decision of 2026-12-08). Returns one element.
    */
   countLabel(doc, n) {
     const box = doc.createElement("span");
@@ -820,23 +824,20 @@ var BetterAnnotations = {
     const num = doc.createElement("span");
     num.className = "bac-count-n";
     num.textContent = n === null || n === undefined ? "" : String(n);
-    box.append(dot, this.Icons.make(doc, "marker", 14), num);
+    box.append(dot, num);
     return box;
   },
 
   /**
    * CSS for countLabel(), in em so it fits every font size. The dot is the
    * middle dot of the font in bold (a little heavier than in normal weight);
-   * dot and icon have the secondary color like “Profile:”. The icon sits on
-   * the baseline and is moved to the middle of the digits.
+   * it has the secondary color like “Profile:”.
    */
   COUNT_CSS: `
 .bac-count { display: inline-flex; align-items: baseline; flex: none; font-variant-numeric: tabular-nums; }
 .bac-sepdot { flex: none; margin: 0 .3em; font-weight: 700; color: var(--fill-secondary, GrayText); }
 /* In buttons whose parts already have a gap (4 px), the gap stands before the dot */
 .bac-tb-main .bac-sepdot, .bac-p-menu .bac-sepdot { margin-inline-start: 0; }
-.bac-count > svg { flex: none; width: 1.1em; height: 1.1em; margin: -.3em .12em 0 0; position: relative; top: .17em;
-  color: var(--fill-secondary, GrayText); }
 `,
 
   /** Name under which a color is shown (e.g. in lists and statistics). */
@@ -1598,6 +1599,20 @@ BetterAnnotations.Store = {
     }
     const v = SB.cleanSetting(key, value);
     this.data.settings[key] = v === undefined ? SB.DEFAULT_SETTINGS[key] : v;
+    await this.persist();
+    this.emit("settings");
+  },
+
+  /** Several settings at once: saved and announced once (no state in between is drawn). */
+  async setSettings(values) {
+    const SB = this.SB;
+    for (const [key, value] of Object.entries(values)) {
+      if (!SB.SCHEMA[key]) {
+        throw new Error("unknown setting " + key);
+      }
+      const v = SB.cleanSetting(key, value);
+      this.data.settings[key] = v === undefined ? SB.DEFAULT_SETTINGS[key] : v;
+    }
     await this.persist();
     this.emit("settings");
   },

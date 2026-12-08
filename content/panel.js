@@ -2406,7 +2406,7 @@ BetterAnnotations.PanelView = class {
     return out;
   }
 
-  /** Heading of a profile in a list: “Name • ✎ n”; with key a triangle folds the profile (test.9, T11). */
+  /** Heading of a profile in a list: “Name · n”; with key a triangle folds the profile (test.9, T11). */
   groupHeading(name, n, fold) {
     const SB = this.SB;
     const head = this.h("div", { class: "bac-p-group" },
@@ -2638,8 +2638,9 @@ ${k === 1 ? "" : "/* After “font: inherit” below: twice the class */ .bac-p-
    width of the pane: otherwise a long profile name keeps the pane from getting
    narrower, and the buttons slip under the side navigation */
 .bac-p-root { contain: inline-size; min-width: 0; }
-/* Bar with profile and buttons, a line below it (as in the statistics) */
-.bac-p-bar { display: flex; align-items: center; gap: 2px; margin: 0 0 6px; padding-bottom: 5px; }
+/* Bar with profile and buttons, a line below it (as in the statistics); the buttons stand flush like
+   Zotero's in the reader's sidebar (design system 1.18) */
+.bac-p-bar { display: flex; align-items: center; gap: 0; margin: 0 0 6px; padding-bottom: 5px; }
 /* Separate window and own area (beta.4): the bar stands fixed, only the box below it scrolls,
    with its scroll bar beside the list */
 .bac-p-popout, .bac-p-pane { display: flex; flex-direction: column; overflow: hidden; }
@@ -2654,8 +2655,9 @@ ${k === 1 ? "" : "/* After “font: inherit” below: twice the class */ .bac-p-
 .bac-p-bar > .bac-p-icon { flex: none; }
 .bac-p-bar { min-width: 0; }
 /* The name is shortened with “…” down to about 3 em; the buttons always stay */
-/* Least width (beta.4): about three characters of the name and “…”, with padding, gap and caret */
-.bac-p-menu { appearance: none; flex: 1 1 auto; min-width: calc(4.5ch + 34px); box-sizing: border-box; cursor: default; user-select: none; display: flex; align-items: center; gap: 4px; height: 24px; margin: 0 4px 0 0;
+/* Least width (beta.4): about three characters of the name and “…”, with padding, gap and caret;
+   narrowed, the menu reaches up to the first button (no margin, beta.4-test.7) */
+.bac-p-menu { appearance: none; flex: 1 1 auto; min-width: calc(4.5ch + 34px); box-sizing: border-box; cursor: default; user-select: none; display: flex; align-items: center; gap: 4px; height: 24px; margin: 0;
   padding: 0 7px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; text-align: start; overflow: hidden; }
 
 .bac-p-menu-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

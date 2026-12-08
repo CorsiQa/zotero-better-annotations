@@ -12,6 +12,8 @@ Changes for the next release are collected here. The section is renamed to the v
 - **Spacing and text size** of the list in the section, its own area and the separate window (Appearance → Section in the Item Pane): Spacing Small or Normal, Text size Small, Normal or Large
 - **Empty profile:** **New Profile…** offers an empty profile with one color without a name, besides Zotero+ and a copy of the current palette
 - **Settings window:** it now also opens in the middle of the screen; General → Settings Window turns fitting and centering off
+- **Width of the toolbar button:** Appearance → Reader toolbar offers the shape Button or Compact (icon and arrow) and the width Flexible or Fixed. Dragging the left edge of the button in the reader's toolbar sets Fixed and the width; narrower than the smallest width, the button becomes compact
+- **Redo:** Ctrl+Y (also Ctrl+Shift+Z; macOS: Cmd+Shift+Z) redoes a change to annotations in the reader
 - **Color filter hint:** while colors are chosen in Zotero's filter in the reader's sidebar, a hint below the totals of the section says so; folded, the strip of colors and tags shows a warning sign
 
 ### Changed
@@ -23,13 +25,17 @@ Changes for the next release are collected here. The section is renamed to the v
 - **Scroll only when needed:** a click on an annotation out of view scrolls just far enough that it appears at the nearer edge
 - **Export:** with annotations of several profiles, “Profile” is the second column
 - **New profiles in Pastel Bold:** new profiles from Zotero+, the example profile Zotero+ and all templates use the palette Pastel Bold, so they share no color with the profile Standard and the annotations already in your library. Pastel Bold is second among the palettes; **+** suggests a free color of the palette the profile uses most
+- **Toolbar button:** shows the profile without the number of annotations; the number stays in the statistics. Flexible by default, so long profile names take less room
+- **Statistics** in the colors of Zotero's context menus (gray background, separators, hover of the buttons)
+- **Buttons in a row** stand flush in the section, its own area, the separate window and the statistics, like the buttons of Zotero's side pane; the gap between the profile choice and the buttons shrinks to nothing when the list gets narrow
+- **Numbers of annotations** in the section and the statistics show the colored dot and the number, without the pencil
 - **Below the list:** the hints on Zotero's color filter, hidden entries and annotations without a profile stand together below a line, with the same room above and below every line
 
 ### Fixed
-- **Add Color:** the new color did not appear in the list until you switched profiles
+- **Add Label** (before “Add Color”): the new label did not appear in the list until you switched profiles
 - **New profile:** after the dialogs, the settings jumped back to the profile of the document; the new profile now stays shown
 - **Reader:** a click on an annotation in the sidebar did nothing (Zotero got no target from the plugin's scrolling, and the view did not move)
-- **Undo after dragging:** Ctrl+Z (macOS: Cmd+Z) right after dropping a label or subcategory on an annotation now undoes it, also while the annotation stays selected
+- **Undo in the reader:** Ctrl+Z (macOS: Cmd+Z) undoes every change to annotations in the document and in the reader's sidebar, also while an annotation is still selected: a highlight made with a chosen label, recoloring, dropping a label or subcategory, deleting. Before, it often worked only after a click elsewhere. Selecting and deselecting is not recorded
 - **Section:** the total below the list was indented when subcategories are on
 - **Reader sidebar:** after a reader tab had been closed, “Hide comments”, “Hide tags”, the number of lines and the other options of Appearance → Annotations only took effect in documents opened afterwards. They now apply at once in every open document, and the buttons act on the first click. The preview of a whole annotation appears again where comments or tags are hidden
 - **Own area:** with more labels than fit on the screen, the list was cut off at the bottom and could not be scrolled
