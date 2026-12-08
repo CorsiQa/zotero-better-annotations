@@ -22,10 +22,10 @@ var BetterAnnotations = {
   /** Four extra colors that fill gaps in the color wheel: teal, pink, indigo, lime. */
   PLUS_COLORS: ["#2bc4a9", "#ff85b8", "#6b7ff0", "#b4d334"],
   /**
-   * Palette “Pastel Bold” in the order of Zotero+. New profiles and the
-   * templates start with it (beta.4, decision of 2026-12-08): Zotero's own
-   * colors belong to the profile “Zotero”, so that annotations already in
-   * the library are not counted twice.
+   * Palette “Pastel Bold” in the order of Zotero+. The profile “Better
+   * Standard”, an empty profile and the templates start with it, so that
+   * they share no color with the annotations already in the library
+   * (beta.4, decisions of 2026-12-08). Zotero+ keeps Zotero's colors.
    */
   NEW_PROFILE_COLORS: ["#ffd966", "#ff8f8f", "#93d67f", "#7dc4ee", "#b29df2", "#eb8fe8", "#ffb26b", "#bdbdbd", "#73d9c1", "#ff9fc8", "#98a6f4", "#c8e36a"],
 
@@ -44,7 +44,7 @@ var BetterAnnotations = {
   get PALETTES() {
     return [
       { key: "palZoteroPlus", fixed: true, colors: [...this.STOCK_COLORS, ...this.PLUS_COLORS] },
-      // beta.4: Pastel Bold second (decision of 2026-12-08); new profiles and the templates use it
+      // beta.4: Pastel Bold second (decision of 2026-12-08); Better Standard, empty profiles and the templates use it
       { key: "palPastelBold", colors: [...this.NEW_PROFILE_COLORS] },
       { key: "palPastel", colors: ["#ffe9a3", "#ffb8b8", "#bfe8b5", "#aedaf2", "#cfc2f5", "#f3bdf2", "#ffd0a6", "#d9d9d9", "#aeeadb", "#ffc6de", "#bcc6f7", "#dcefa6"] },
       { key: "palNeon", colors: ["#ffff33", "#ff4d4d", "#39ff14", "#00e5ff", "#bf5fff", "#ff3fd2", "#ff9f1c", "#c8c8c8", "#00ffc6", "#ff6ec7", "#6e7bff", "#c6ff00"] },
@@ -1301,7 +1301,7 @@ BetterAnnotations.Store = {
     // with the same ID, so document choices, rules and tags keep working
     if (!(input.version >= 4) && !out.profiles.some(p => p.id === "zoteroplus")) {
       // Zotero's colors: the annotations of these users have them
-      const plus = this.plusProfile(true);
+      const plus = this.plusProfile();
       let name = plus.name;
       let n = 2;
       while (names.has(name.toLowerCase())) {
@@ -1469,22 +1469,41 @@ BetterAnnotations.Store = {
   },
 
   /**
-   * Plugin default: twelve colors, the first eight labeled, four empty.
-   * Since beta.4 in the palette of new profiles (Pastel Bold); stock: in
-   * Zotero's colors, only for data from 1.0.0-beta.1, whose annotations
-   * have those colors.
+   * Plugin default “Zotero+”: Zotero's eight colors with labels for
+   * literature work, then four more colors without a label.
    */
-  plusPreset(stock) {
+  plusPreset() {
     const SB = this.SB;
     const labels = SB.S("plusLabels");
     return {
       id: "zoteroplus",
       name: SB.S("presetPlus"),
       preset: true,
-      colors: (stock ? [...SB.STOCK_COLORS, ...SB.PLUS_COLORS] : SB.NEW_PROFILE_COLORS).map((color, i) => ({
+      colors: [...SB.STOCK_COLORS, ...SB.PLUS_COLORS].map((color, i) => ({
         id: "plus" + i,
         color,
         label: labels[i] || "",
+        enabled: true,
+      })),
+    };
+  },
+
+  /**
+   * “Better Standard” (beta.4, decision of 2026-12-08): the eight labels of
+   * Zotero+ in the palette Pastel Bold, without the empty colors, so that a
+   * new profile shares no color with the annotations already in the library.
+   */
+  betterPreset() {
+    const SB = this.SB;
+    const labels = SB.S("plusLabels");
+    return {
+      id: "betterstandard",
+      name: SB.S("presetBetter"),
+      preset: true,
+      colors: labels.map((label, i) => ({
+        id: "better" + i,
+        color: SB.NEW_PROFILE_COLORS[i],
+        label,
         enabled: true,
       })),
     };
@@ -1494,9 +1513,9 @@ BetterAnnotations.Store = {
     return this.data.profiles;
   },
 
-  /** “Zotero+” as an ordinary profile (first start; stock: migration of data from 1.0.0-beta.1). */
-  plusProfile(stock) {
-    const p = this.plusPreset(stock);
+  /** “Zotero+” as an ordinary profile (first start; migration of data from 1.0.0-beta.1). */
+  plusProfile() {
+    const p = this.plusPreset();
     delete p.preset;
     p.modified = new Date().toISOString();
     return p;

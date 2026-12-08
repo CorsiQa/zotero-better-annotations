@@ -487,9 +487,10 @@ BetterAnnotations.PaneController = class {
     const SB = this.SB;
     if (t.builtin) {
       const labels = SB.S("plusLabels");
+      const better = t.id === "betterstandard";
       return {
-        name: SB.S("tplPlusName"),
-        description: SB.S("tplPlusDesc"),
+        name: SB.S(better ? "tplBetterName" : "tplPlusName"),
+        description: SB.S(better ? "tplBetterDesc" : "tplPlusDesc"),
         labels: t.colors.map((c, i) => labels[i] || ""),
       };
     }
@@ -3910,20 +3911,20 @@ BetterAnnotations.PaneController = class {
   }
 
   /**
-   * Create a profile: empty (one unnamed color, the first of the palette of
-   * new profiles), from Zotero+ or as a copy of the current palette
-   * (beta.4-test.6: a list instead of two buttons, empty first). The new
-   * profile is shown afterwards.
+   * Create a profile: empty (one unnamed color, the first of Pastel Bold),
+   * Better Standard, Zotero+ or a copy of the current palette (beta.4: a
+   * list instead of two buttons, empty first). The new profile is shown
+   * afterwards.
    */
   async newProfile() {
     const S = (k, a) => this.S(k, a);
-    const options = [S("dlgNewEmpty"), S("dlgNewFromPlus"), S("dlgNewFromCurrent")];
+    const options = [S("dlgNewEmpty"), S("dlgNewFromBetter"), S("dlgNewFromPlus"), S("dlgNewFromCurrent")];
     const picked = { value: 0 };
     if (!Services.prompt.select(this.win, S("dlgNewTitle"), S("dlgNewSourceText"), options, picked)) {
       return;
     }
     let source;
-    if (picked.value === 2) {
+    if (picked.value === 3) {
       // Current palette including unsaved changes; the old profile stays unchanged
       source = this.draft.colors;
     }
@@ -3931,8 +3932,9 @@ BetterAnnotations.PaneController = class {
       if (!(await this.resolveUnsaved())) {
         return;
       }
-      source = picked.value === 1 ? this.Store.plusPreset().colors
-        : [{ color: this.SB.NEW_PROFILE_COLORS[0], label: "", enabled: true }];
+      source = picked.value === 1 ? this.Store.betterPreset().colors
+        : picked.value === 2 ? this.Store.plusPreset().colors
+          : [{ color: this.SB.NEW_PROFILE_COLORS[0], label: "", enabled: true }];
     }
     const name = this.promptName(this.S("dlgNewTitle"), this.S("dlgNameText"), this.suggestName());
     if (!name) {

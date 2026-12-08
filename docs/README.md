@@ -2,7 +2,7 @@
 
 Better Annotations extends the annotation colors of the Zotero reader. You can name colors, change them, add more colors, reorder them and keep several palettes as profiles. A section next to the reader lists the labels with their number of annotations. Advanced functions add descriptions, subcategories on two levels, labels as tags and a profile per document; further tools adjust the annotation sidebar, recolor existing annotations, export them and undo every change.
 
-This documentation describes version 1.0.0-beta.3. Deutsch: [README.de.md](README.de.md)
+This documentation describes version 1.0.0-beta.4. Deutsch: [README.de.md](README.de.md)
 
 ## Contents
 
@@ -118,10 +118,10 @@ A profile stores a complete palette: colors, labels, order, visibility, descript
 | Profile | Description |
 |---|---|
 | **Standard** | Built in and active after the installation: Zotero without changes, 8 colors named after the color. It cannot be changed or deleted; when you save changes to it, the plugin asks for a name and creates a new profile. |
-| **Zotero+** | Example profile, created at the first start. 12 colors of the palette Pastel Bold, in the order of Zotero's 8 colors plus teal, pink, indigo and lime, so they do not share a color with the profile Standard and the annotations already in your library. The first 8 carry labels for literature work: Key Finding, Critique / Limitation, Method & Data, Theory & Definition, Research Question / Hypothesis, Implication, Research Gap, Background. The 4 extra colors are empty and therefore hidden until you name them. It can be changed or deleted like your own profiles. |
+| **Zotero+** | Example profile, created at the first start. 12 colors: Zotero's 8 colors plus teal, pink, indigo and lime, so the labels apply to the annotations already in your library. The first 8 carry labels for literature work: Key Finding, Critique / Limitation, Method & Data, Theory & Definition, Research Question / Hypothesis, Implication, Research Gap, Background. The 4 extra colors are empty and therefore hidden until you name them. It can be changed or deleted like your own profiles. |
 | Your profiles | Any number of own palettes. |
 
-- **New Profile…** asks how the profile starts: **Empty profile** (one color without a name, the first of Pastel Bold), **Zotero+** or **Copy of the current palette** (including unsaved changes). Then it asks for a name and shows the new profile. Profiles from Zotero+ and from the templates use the palette Pastel Bold. **+** suggests a free color of the palette the profile uses most.
+- **New Profile…** asks how the profile starts: **Empty profile** (one color without a name, the first of Pastel Bold), **Better Standard** (the 8 labels of Zotero+ in the palette Pastel Bold, so they do not share a color with the annotations already in your library), **Zotero+** or **Copy of the current palette** (including unsaved changes). Then it asks for a name and shows the new profile. Profiles from the templates also use the palette Pastel Bold. **+** suggests a free color of the palette the profile uses most.
 - **Rename…** and **Delete…** apply to your own profiles.
 - **Export Profile…** saves the profile shown as a JSON file of its own; the file name contains the profile name. **Import Profile…** adds such a profile and shows it. Use this to exchange profiles with colleagues, for example when you work together in a group library. If the name already exists, the imported profile gets a number.
 - **Browse Templates** opens the template library (see below).
@@ -134,7 +134,8 @@ The library offers ready-made profiles as starting points. Using a template (**U
 
 | Template | Based on | Labels |
 |---|---|---|
-| Zotero+ (plugin default) | default of this plugin | Key Finding, Critique / Limitation, Method & Data, Theory & Definition, Research Question / Hypothesis, Implication, Research Gap, Background; four empty colors |
+| Zotero+ (plugin default) | default of this plugin | Key Finding, Critique / Limitation, Method & Data, Theory & Definition, Research Question / Hypothesis, Implication, Research Gap, Background; four empty colors (Zotero's colors) |
+| Better Standard | default of this plugin | the same eight labels in the palette Pastel Bold, without empty colors |
 | Literature Review: TCCM | Paul & Rosado-Serrano (2019) | Theory, Context, Characteristics (Constructs), Methodology, Finding, Future Research |
 | Literature Review: ADO | Paul & Benito (2018) | Antecedents, Decisions, Outcomes, Moderators & Mediators, Theory, Method, Future Research |
 | Argument Analysis: Toulmin | Toulmin (1958) | Claim, Grounds / Evidence, Warrant, Backing, Qualifier, Rebuttal |

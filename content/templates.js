@@ -1,10 +1,11 @@
 /* Better Annotations – template library
  *
  * Ready-made profiles based on established frameworks and common reading workflows.
- * Using a template creates an own profile that can be edited freely. The first entry
- * (builtin) is the plugin default Zotero+; its strings come from the locale files.
- * Colors: palette Pastel Bold in the slots of Zotero+ (beta.4, decision of
- * 2026-12-08), so that a profile from a template does not share Zotero's colors.
+ * Using a template creates an own profile that can be edited freely. The first
+ * two entries (builtin) are the plugin's own Zotero+ (Zotero's colors) and Better
+ * Standard (its eight labels in Pastel Bold); their strings come from the locale files.
+ * Colors of the other templates: palette Pastel Bold in the slots of Zotero+ (beta.4,
+ * decision of 2026-12-08), so that a profile from a template does not share Zotero's colors.
  * descriptions: one sentence per label (same order), taken over as the
  * descriptions of the labels (phase 5 of beta.3).
  */
@@ -17,6 +18,26 @@ BetterAnnotations.TEMPLATES = [
     "builtin": true,
     "source": null,
     "colors": [
+      "#ffd400",
+      "#ff6666",
+      "#5fb236",
+      "#2ea8e5",
+      "#a28ae5",
+      "#e56eee",
+      "#f19837",
+      "#aaaaaa",
+      "#2bc4a9",
+      "#ff85b8",
+      "#6b7ff0",
+      "#b4d334"
+    ],
+    "text": {}
+  },
+  {
+    "id": "betterstandard",
+    "builtin": true,
+    "source": null,
+    "colors": [
       "#ffd966",
       "#ff8f8f",
       "#93d67f",
@@ -24,11 +45,7 @@ BetterAnnotations.TEMPLATES = [
       "#b29df2",
       "#eb8fe8",
       "#ffb26b",
-      "#bdbdbd",
-      "#73d9c1",
-      "#ff9fc8",
-      "#98a6f4",
-      "#c8e36a"
+      "#bdbdbd"
     ],
     "text": {}
   },

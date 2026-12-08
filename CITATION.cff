@@ -1,14 +1,14 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "Better Annotations for Zotero"
-abstract: "Zotero plugin to name, add and organize annotation colors, switch color profiles, turn labels into tags and export annotations to Excel, CSV and HTML."
+abstract: "Zotero plugin that gives every annotation color a meaning: name, add and organize colors, build a code system, switch profiles, turn labels into tags and export annotations to Excel, CSV and HTML."
 type: software
 authors:
   - alias: "CorsiQa."
 repository-code: "https://github.com/CorsiQa/zotero-better-annotations"
 license: AGPL-3.0-or-later
-version: "1.0.0-beta.3"
-date-released: "2026-12-07"
+version: "1.0.0-beta.4"
+date-released: "2026-12-08"
 keywords:
   - Zotero
   - Zotero plugin

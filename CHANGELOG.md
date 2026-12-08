@@ -7,10 +7,14 @@ The project uses [Semantic Versioning](https://semver.org/).
 
 Changes for the next release are collected here. The section is renamed to the version number when the release is published.
 
+## 1.0.0-beta.4 – 2026-12-08
+
+The main additions are hiding labels in the document, the new profile Better Standard, undo and redo for every change in the reader, a toolbar button whose width you can set, and many corrections to the reader's sidebar, the own area and the separate window.
+
 ### New
 - **Hide labels and subcategories:** a click on the square of a label or the dot of a subcategory in the section, its own area or the separate window hides its annotations in the document and in the reader's sidebar; the square or dot then shows a thin gray outline. A label hides its subcategories as well. Hidden entries belong to the profile and are kept across restarts; “Show All” below the totals shows everything, and a new annotation in a hidden entry shows it again
 - **Spacing and text size** of the list in the section, its own area and the separate window (Appearance → Section in the Item Pane): Spacing Small or Normal, Text size Small, Normal or Large
-- **Empty profile:** **New Profile…** offers an empty profile with one color without a name, besides Zotero+ and a copy of the current palette
+- **New Profile…** offers an empty profile with one color without a name and the new profile **Better Standard**, besides Zotero+ and a copy of the current palette. Better Standard has the eight labels of Zotero+ in the palette Pastel Bold, without the empty colors, and is also in the template library
 - **Settings window:** it now also opens in the middle of the screen; General → Settings Window turns fitting and centering off
 - **Width of the toolbar button:** Appearance → Reader toolbar offers the shape Button or Compact (icon and arrow) and the width Flexible or Fixed. Dragging the left edge of the button in the reader's toolbar sets Fixed and the width; narrower than the smallest width, the button becomes compact
 - **Redo:** Ctrl+Y (also Ctrl+Shift+Z; macOS: Cmd+Shift+Z) redoes a change to annotations in the reader
@@ -24,7 +28,8 @@ Changes for the next release are collected here. The section is renamed to the v
 - **Shades of subcategories:** always lighter, also for very light colors such as yellow
 - **Scroll only when needed:** a click on an annotation out of view scrolls just far enough that it appears at the nearer edge
 - **Export:** with annotations of several profiles, “Profile” is the second column
-- **New profiles in Pastel Bold:** new profiles from Zotero+, the example profile Zotero+ and all templates use the palette Pastel Bold, so they share no color with the profile Standard and the annotations already in your library. Pastel Bold is second among the palettes; **+** suggests a free color of the palette the profile uses most
+- **Description and About:** the line in the header of the settings and in Zotero's list of plugins now reads “Give every annotation color a meaning: name and extend colors, build a code system, switch profiles and export annotations.” The text on the page About describes the current functions
+- **Templates in Pastel Bold:** Better Standard, empty profiles and all templates use the palette Pastel Bold, so they share no color with the annotations already in your library; Zotero+ keeps Zotero's colors. Pastel Bold is second among the palettes; **+** suggests a free color of the palette the profile uses most
 - **Toolbar button:** shows the profile without the number of annotations; the number stays in the statistics. Flexible by default, so long profile names take less room
 - **Statistics** in the colors of Zotero's context menus (gray background, separators, hover of the buttons)
 - **Buttons in a row** stand flush in the section, its own area, the separate window and the statistics, like the buttons of Zotero's side pane; the gap between the profile choice and the buttons shrinks to nothing when the list gets narrow

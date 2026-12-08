@@ -2,7 +2,7 @@
 
 Better Annotations erweitert die Annotationsfarben des Zotero-Readers. Du kannst Farben benennen, ändern, weitere hinzufügen, umsortieren und mehrere Paletten als Profile speichern. Ein Abschnitt neben dem Reader zeigt die Labels mit der Zahl ihrer Annotationen. Erweiterte Funktionen ergänzen Beschreibungen, Unterkategorien auf zwei Ebenen, Labels als Tags und ein Profil je Dokument. Weitere Werkzeuge passen die Seitenleiste der Annotationen an, färben vorhandene Annotationen um, exportieren sie und machen jede Änderung rückgängig.
 
-Diese Dokumentation beschreibt Version 1.0.0-beta.3. English: [README.md](README.md)
+Diese Dokumentation beschreibt Version 1.0.0-beta.4. English: [README.md](README.md)
 
 ## Inhalt
 
@@ -118,10 +118,10 @@ Ein Profil speichert eine vollständige Palette: Farben, Labels, Reihenfolge, Si
 | Profil | Beschreibung |
 |---|---|
 | **Standard** | Eingebaut und nach der Installation aktiv: Zotero ohne Änderungen, 8 Farben mit ihren Farbnamen. Es lässt sich weder ändern noch löschen. Speicherst du Änderungen daran, fragt das Plugin nach einem Namen und legt ein neues Profil an. |
-| **Zotero+** | Beispielprofil, beim ersten Start angelegt. 12 Farben der Palette Pastell kräftig, in der Reihenfolge der 8 Zotero-Farben sowie Türkis, Rosa, Indigo und Limette. So teilt es keine Farbe mit dem Profil Standard und den Annotationen, die schon in deiner Bibliothek sind. Die ersten 8 tragen Labels für die Literaturarbeit: Kernaussage, Kritik / Limitation, Methode & Daten, Theorie & Definition, Forschungsfrage / Hypothese, Implikation, Forschungslücke, Hintergrund. Die 4 Zusatzfarben sind leer und deshalb ausgeblendet, bis du sie benennst. Es lässt sich wie eigene Profile ändern oder löschen. |
+| **Zotero+** | Beispielprofil, beim ersten Start angelegt. 12 Farben: die 8 Zotero-Farben sowie Türkis, Rosa, Indigo und Limette. So gelten die Labels für die Annotationen, die schon in deiner Bibliothek sind. Die ersten 8 tragen Labels für die Literaturarbeit: Kernaussage, Kritik / Limitation, Methode & Daten, Theorie & Definition, Forschungsfrage / Hypothese, Implikation, Forschungslücke, Hintergrund. Die 4 Zusatzfarben sind leer und deshalb ausgeblendet, bis du sie benennst. Es lässt sich wie eigene Profile ändern oder löschen. |
 | Deine Profile | Beliebig viele eigene Paletten. |
 
-- **Neues Profil…** fragt, womit das Profil beginnt: **Leeres Profil** (eine Farbe ohne Namen, die erste von Pastell kräftig), **Zotero+** oder **Kopie der aktuellen Palette** (einschließlich ungespeicherter Änderungen). Danach fragt es nach dem Namen und zeigt das neue Profil. Profile aus Zotero+ und aus den Vorlagen nutzen die Palette Pastell kräftig. **+** schlägt eine freie Farbe der Palette vor, die das Profil am meisten nutzt.
+- **Neues Profil…** fragt, womit das Profil beginnt: **Leeres Profil** (eine Farbe ohne Namen, die erste von Pastell kräftig), **Better Standard** (die 8 Labels von Zotero+ in der Palette Pastell kräftig, damit es keine Farbe mit den Annotationen teilt, die schon in deiner Bibliothek sind), **Zotero+** oder **Kopie der aktuellen Palette** (einschließlich ungespeicherter Änderungen). Danach fragt es nach dem Namen und zeigt das neue Profil. Profile aus den Vorlagen nutzen ebenfalls die Palette Pastell kräftig. **+** schlägt eine freie Farbe der Palette vor, die das Profil am meisten nutzt.
 - **Umbenennen…** und **Löschen…** gelten für deine eigenen Profile.
 - **Profil exportieren…** speichert das angezeigte Profil als eigene JSON-Datei; der Dateiname enthält den Profilnamen. **Profil importieren…** fügt ein solches Profil hinzu und zeigt es an. So tauschst du Profile mit Kollegen aus, etwa wenn ihr in einer Gruppenbibliothek arbeitet. Gibt es den Namen schon, erhält das importierte Profil eine Nummer.
 - **Vorlagen ansehen** öffnet die Vorlagenbibliothek (siehe unten).
@@ -134,7 +134,8 @@ Die Bibliothek bietet fertige Profile als Ausgangspunkt. **Als neues Profil übe
 
 | Vorlage | Grundlage | Labels |
 |---|---|---|
-| Zotero+ (Plugin-Standard) | Standard dieses Plugins | Kernaussage, Kritik / Limitation, Methode & Daten, Theorie & Definition, Forschungsfrage / Hypothese, Implikation, Forschungslücke, Hintergrund; vier leere Farben |
+| Zotero+ (Plugin-Standard) | Standard dieses Plugins | Kernaussage, Kritik / Limitation, Methode & Daten, Theorie & Definition, Forschungsfrage / Hypothese, Implikation, Forschungslücke, Hintergrund; vier leere Farben (Zoteros Farben) |
+| Better Standard | Standard dieses Plugins | dieselben acht Labels in der Palette Pastell kräftig, ohne leere Farben |
 | Literaturreview: TCCM | Paul & Rosado-Serrano (2019) | Theorie, Kontext, Merkmale (Konstrukte), Methodik, Ergebnis, Zukünftige Forschung |
 | Literaturreview: ADO | Paul & Benito (2018) | Antecedents, Entscheidungen, Outcomes, Moderatoren & Mediatoren, Theorie, Methode, Zukünftige Forschung |
 | Argumentationsanalyse: Toulmin | Toulmin (1958) | Behauptung, Daten / Belege, Schlussregel, Stützung, Einschränkung, Ausnahme / Einwand |

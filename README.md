@@ -169,11 +169,11 @@ Keep a color scheme for each kind of work.
 
 **Templates.** Start from ready-made schemes for reading, literature reviews, argument analysis and evidence extraction.
 
-**Your own schemes.** Start empty, from Zotero+ or from a copy of a profile, and share your profiles with colleagues as a file.
+**Your own schemes.** Start empty, from Better Standard, from Zotero+ or from a copy of a profile, and share your profiles with colleagues as a file.
 
 **A scheme per document.** If you like, every document keeps its own profile, and several schemes can live side by side.
 
-**No mix-ups.** New profiles and templates use colors of their own, so they never mix with annotations you made before.
+**No mix-ups.** Better Standard, empty profiles and templates use colors of their own, so they never mix with annotations you made before.
 
 </td>
 </tr>
@@ -271,7 +271,7 @@ To use subcategories and descriptions, turn them on under **Profiles → Code Sy
 
 #### How do I get more colors or my own colors?
 
-> Click **Add Label** and choose any color with the color picker, from a palette or by hex code. A profile holds up to 40 colors. Colors beyond the first eight appear in a submenu of the context menu and in further rows of the selection popup. Colors you do not need right now can be hidden. New profiles start with the palette Pastel Bold, so their colors do not collide with annotations you made before.
+> Click **Add Label** and choose any color with the color picker, from a palette or by hex code. A profile holds up to 40 colors. Colors beyond the first eight appear in a submenu of the context menu and in further rows of the selection popup. Colors you do not need right now can be hidden. Better Standard, empty profiles and templates use the palette Pastel Bold, so their colors do not collide with annotations you made before.
 
 #### Why are some annotations missing in the document?
 
