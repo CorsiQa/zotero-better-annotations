@@ -10,13 +10,14 @@ Changes for the next release are collected here. The section is renamed to the v
 ### New
 - **Hide labels and subcategories:** a click on the square of a label or the dot of a subcategory in the section, its own area or the separate window hides its annotations in the document and in the reader's sidebar; the square or dot then shows a thin gray outline. A label hides its subcategories as well. Hidden entries belong to the profile and are kept across restarts; “Show All” below the totals shows everything, and a new annotation in a hidden entry shows it again
 - **Spacing and text size** of the list in the section, its own area and the separate window (Appearance → Section in the Item Pane): Spacing Small or Normal, Text size Small, Normal or Large
+- **Empty profile:** **New Profile…** offers an empty profile with one color without a name, besides Zotero+ and a copy of the current palette
+- **Settings window:** it now also opens in the middle of the screen; General → Settings Window turns fitting and centering off
 - **Color filter hint:** while colors are chosen in Zotero's filter in the reader's sidebar, a hint below the totals of the section says so; folded, the strip of colors and tags shows a warning sign
 
 ### Changed
 - **Reader sidebar:** the number of lines follows Zotero (3) unless you choose “Custom”; then it is set separately for the text and for the comment (1 to 5 each). The button “List follows the document” shows by default next to “Hide comments” and “Hide tags”; following starts when you press it
 - **Own area and separate window:** the bar with the buttons stands fixed and only the list below it scrolls, with its scroll bar beside the list. In the section among Zotero's sections the bar stays at the top while you scroll through the section
 - **About:** the card “More Plugins” is called “Related Plugins” and links Better Tabs, which is now published. The card “Credits” (German now also “Credits”) names the projects the plugin builds on first and the developer second
-
 - **Narrower lists:** the own area and the separate window can get as narrow as their bar allows (about three characters of the profile name). The own area keeps its width; Zotero's item pane gets its usual width back
 - **Shades of subcategories:** always lighter, also for very light colors such as yellow
 - **Scroll only when needed:** a click on an annotation out of view scrolls just far enough that it appears at the nearer edge
@@ -25,6 +26,8 @@ Changes for the next release are collected here. The section is renamed to the v
 - **Below the list:** the hints on Zotero's color filter, hidden entries and annotations without a profile stand together below a line, with the same room above and below every line
 
 ### Fixed
+- **Add Color:** the new color did not appear in the list until you switched profiles
+- **New profile:** after the dialogs, the settings jumped back to the profile of the document; the new profile now stays shown
 - **Reader:** a click on an annotation in the sidebar did nothing (Zotero got no target from the plugin's scrolling, and the view did not move)
 - **Undo after dragging:** Ctrl+Z (macOS: Cmd+Z) right after dropping a label or subcategory on an annotation now undoes it, also while the annotation stays selected
 - **Section:** the total below the list was indented when subcategories are on

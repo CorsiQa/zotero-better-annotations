@@ -32,7 +32,7 @@
 /* global DESIGN_SHARED */
 
 FamilyHost.Kit = {
-  VERSION: "1.7.0",
+  VERSION: "1.8.0",
 
   /**
    * Developer of all plugins of the family. The card “Credits” of every
@@ -97,16 +97,20 @@ FamilyHost.Kit = {
   PAGE_MAX_WIDTH: 820,
 
   /**
-   * Size of Zotero's settings window (1.6.0, design system “Page layout”):
-   * call it when the settings page of the plugin is shown (inside the
-   * function given to whenShown). Once per settings window, the window grows
-   * until the page reaches its largest width (820 px) and to 3/4 of the
-   * height of the screen it is on. It only grows: a window that is larger,
-   * maximized or in full screen stays as it is. It stays on its screen: if
-   * it would reach beyond the right or lower edge, it moves left or up.
+   * Size and place of Zotero's settings window (1.6.0; centered since 1.8.0,
+   * design system “Page layout”): call it when the settings page of the
+   * plugin is shown (inside the function given to whenShown), and only while
+   * the plugin's setting for it is on (each plugin has one on its page
+   * General, texts optFitWindow and infoFitWindow). Once per settings window,
+   * the window grows until the page reaches its largest width (820 px) and
+   * to 3/4 of the height of the screen it is on, then it moves to the middle
+   * of that screen. It only grows: a larger window keeps its size and is
+   * only centered; a maximized window or full screen stays as it is.
    * root: the root element of the settings page (it has the max-width).
+   * options.center: false keeps the place (then the window only stays on
+   * its screen, as before 1.8.0).
    */
-  fitSettingsWindow(root, maxWidth = FamilyHost.Kit.PAGE_MAX_WIDTH) {
+  fitSettingsWindow(root, maxWidth = FamilyHost.Kit.PAGE_MAX_WIDTH, options = {}) {
     try {
       const win = root.ownerDocument.defaultView;
       if (!win || win.__betterForZoteroFitted) {
@@ -117,6 +121,7 @@ FamilyHost.Kit = {
       if (win.windowState === 1 || win.windowState === 4 || win.fullScreen) {
         return;
       }
+      const center = options.center !== false;
       const scr = win.screen;
       const availLeft = scr.availLeft || 0;
       const availTop = scr.availTop || 0;
@@ -125,13 +130,22 @@ FamilyHost.Kit = {
       const wantH = Math.min(scr.availHeight, Math.round(scr.availHeight * 0.75));
       const w = Math.max(win.outerWidth, wantW);
       const h = Math.max(win.outerHeight, wantH);
-      if (w === win.outerWidth && h === win.outerHeight) {
+      const resize = w !== win.outerWidth || h !== win.outerHeight;
+      if (!resize && !center) {
         return;
       }
-      const x = Math.max(availLeft, Math.min(win.screenX, availLeft + scr.availWidth - w));
-      const y = Math.max(availTop, Math.min(win.screenY, availTop + scr.availHeight - h));
+      // In the middle of its screen, or as before: only moved back onto the screen
+      const placeX = (ww) => center ? availLeft + Math.max(0, Math.round((scr.availWidth - ww) / 2))
+        : Math.max(availLeft, Math.min(win.screenX, availLeft + scr.availWidth - ww));
+      const placeY = (hh) => center ? availTop + Math.max(0, Math.round((scr.availHeight - hh) / 2))
+        : Math.max(availTop, Math.min(win.screenY, availTop + scr.availHeight - hh));
+      const x = placeX(w);
+      const y = placeY(h);
       if (x !== win.screenX || y !== win.screenY) {
         win.moveTo(x, y);
+      }
+      if (!resize) {
+        return;
       }
       const startW = win.outerWidth;
       win.resizeTo(w, h);
@@ -142,6 +156,9 @@ FamilyHost.Kit = {
           const extra = Math.round(Math.min(maxWidth, width + (win.outerWidth - startW)) - got);
           if (extra > 4 && win.outerWidth > startW) {
             win.resizeTo(Math.max(startW, win.outerWidth - extra), win.outerHeight);
+            if (center) {
+              win.moveTo(placeX(win.outerWidth), win.screenY);
+            }
           }
         }
         catch (e) {}

@@ -163,6 +163,8 @@ var BetterAnnotations = {
     statsDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
     hideDelay: { def: 250, type: "int", min: 0, max: 1000, advanced: true },
     animations: { def: true, type: "bool" },
+    // General → Settings Window (kit 1.8.0, design system 1.17): fit and center the window when the page is shown first
+    fitSettingsWindow: { def: true, type: "bool" },
     animationDuration: { def: 160, type: "int", min: 50, max: 400, advanced: true },
     // Waiting while dragging: a list opens after the pointer rests on its label (design system “Timing”, 2026-12-04)
     dragDelay: { def: 300, type: "int", min: 100, max: 1000, advanced: true },

@@ -676,6 +676,8 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
       this.timingCard(),
       // Only advanced settings: hidden while “Advanced settings” is off
       this.menusCard(),
+      // Size and place of this window (design system 1.17): after the other cards, before backups and Reset
+      this.windowCard(),
       // Everything that can be restored: settings and profiles, colors of the annotations, changes of the plugin (last on the page)
       this.card(S("secBackup"), S("infoBackupCard"), S("cardBackup"),
         this.subsection([S("subBackupSettings"), S("infoFullBackup")],
@@ -790,6 +792,14 @@ Object.assign(BetterAnnotations.PaneController.prototype, {
    * installation. An entry switched off disappears; a separator of the
    * plugin goes when all entries of its part go.
    */
+  /** Settings window: fit and center it when the page is shown first (kit 1.8.0, the same card in every plugin). */
+  windowCard() {
+    const S = (k, a) => this.S(k, a);
+    const card = this.card(S("secWindow"), null, S("cardWindow"),
+      this.h("div", { class: "bac-checks" }, this.check("fitSettingsWindow", "optFitWindow", { info: S("infoFitWindow") })));
+    return this.withReset(card, ["fitSettingsWindow"]);
+  },
+
   menusCard() {
     const S = (k, a) => this.S(k, a);
     const SB = this.SB;
