@@ -92,7 +92,7 @@ For coding texts and structured literature reviews, your labels can grow into a 
 
 A button in the reader toolbar shows the document's profile and how you have annotated it.
 
-<p align="center"><img src="docs/images/feature-toolbar.png" width="100%" alt="Profile button Literature Review in the reader toolbar with the statistics opened below it: the annotations per label of Literature Review, Theory, Context, Characteristics (Constructs), Methodology, Finding and Future Research, with counts and colored bars, then the labels of the profile Reading Workflow, and the total of annotations in the document."><br>
+<p align="center"><img src="docs/images/feature-toolbar.png" width="100%" alt="Zotero's reader on page 247 with the profile button Literature Review in the toolbar and the statistics opened below it: the annotations per label of Literature Review, Theory, Context, Characteristics (Constructs), Methodology, Finding and Future Research, with counts and colored bars, then the labels of the profile Reading Workflow and the total of annotations in the document. On the right, the section Better Annotations shows the same labels with their counts."><br>
 <sub>Pointing at the profile button shows how often each label of the document's profiles is used.</sub></p>
 
 - **Statistics.** Point at the button to see how often each label is used, and if you like each subcategory too. Drag the edge of the statistics if you need more room.
@@ -136,8 +136,8 @@ Keep a color scheme for each kind of work.
 
 Take your annotations out of Zotero, for writing, analysis or sharing.
 
-<p align="center"><img src="docs/images/feature-export.png" width="100%" alt="Exported Excel workbook, sheet Annotations: one row per annotation with colored number and label cells, the columns Label, Subcategory, Subcategory (level 3), Type, Extract and Comment. The rows shown belong to Characteristics (Constructs) with the subcategories Investor Types and Dimensions of Comparison; one row holds an image of Table 1 of the paper and a comment."><br>
-<sub>An Excel export ordered by label, with subcategories and an image annotation.</sub></p>
+<p align="center"><img src="docs/images/feature-export.png" width="100%" alt="Exported Excel workbook, sheet Annotations, ordered by label: one row per annotation with colored number and label cells and the columns Label, Subcategory, Subcategory (level 3), Type, Extract, Profile, Tags and Created. The rows shown belong to Characteristics (Constructs), Finding, Theory, Context and Future Research, with subcategories such as Performance › Innovation, Supply and Demand › Supply Side and Period › Dotcom Bubble. Below, the sheets Annotations, Labels and Info."><br>
+<sub>An Excel export with labels in their colors, subcategories on two levels, profile, tags and date.</sub></p>
 
 - **What you get.** One row per annotation with its label and subcategory, the highlighted text or image, your comment, tags, page, source and a link back to Zotero.
 - **Excel.** Labels in their colors, filters on every column, images, and a sheet with all labels and their descriptions.
