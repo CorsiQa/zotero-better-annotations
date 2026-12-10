@@ -52,12 +52,10 @@ Zotero offers eight annotation colors without names, so it is easy to forget whi
 
 ### 🏷️ Labels where you choose a color
 
-Every color carries its label wherever Zotero lets you pick one, so you always know what a color means.
+<img src="docs/images/mark.svg" width="4" height="21" align="top" alt="">&nbsp;*Every color carries its label wherever Zotero lets you pick one, so you always know what a color means.*
 
-**Menus and toolbar.** The context menu of an annotation and the color menu of the toolbar show each color with its label.
-
-**Selection popup.** Point at a color to see its label and, with descriptions turned on, what it stands for.
-
+**Menus and toolbar.** The context menu of an annotation and the color menu of the toolbar show each color with its label.<br>
+**Selection popup.** Point at a color to see its label and, with descriptions turned on, what it stands for.<br>
 **Subcategories at hand.** If a label has subcategories, they open right next to its color.
 
 </td></tr></table>
@@ -68,16 +66,12 @@ Every color carries its label wherever Zotero lets you pick one, so you always k
 
 ### 📌 A section next to the reader
 
-Your labels stand next to the document, together with how often you have used each of them.
+<img src="docs/images/mark.svg" width="4" height="21" align="top" alt="">&nbsp;*Your labels stand next to the document, together with how often you have used each of them.*
 
-**Annotate with one click.** Click a label and select text, or click it to color the text or annotations you have already selected.
-
-**Drag and drop.** Drag a label onto an annotation or onto selected text. Sorting passages into categories becomes as quick as sorting cards.
-
-**Counts at a glance.** See how often each label and subcategory occurs in the document, or in all files of an item in the library.
-
-**Show what matters.** Hide a label or subcategory with a click on its square or dot. Its annotations leave the document and the sidebar until you show them again.
-
+**Annotate with one click.** Click a label and select text, or click it to color the text or annotations you have already selected.<br>
+**Drag and drop.** Drag a label onto an annotation or onto selected text. Sorting passages into categories becomes as quick as sorting cards.<br>
+**Counts at a glance.** See how often each label and subcategory occurs in the document, or in all files of an item in the library.<br>
+**Show what matters.** Hide a label or subcategory with a click on its square or dot. Its annotations leave the document and the sidebar until you show them again.<br>
 **Where it suits you.** In the item pane, in a pane of its own or in a separate window, for example on a second screen.
 
 </td></tr></table>
@@ -88,14 +82,11 @@ Your labels stand next to the document, together with how often you have used ea
 
 ### 🌳 A code system for qualitative analysis
 
-For coding texts and structured literature reviews, your labels can grow into a code system. These functions stay hidden until you turn them on.
+<img src="docs/images/mark.svg" width="4" height="21" align="top" alt="">&nbsp;*For coding texts and structured literature reviews, your labels can grow into a code system. These functions stay hidden until you turn them on.*
 
-**Subcategories.** Divide a label into two further levels, for example Finding › Crowdfunding › Success.
-
-**Easy to reorganize.** Drag labels and subcategories to another place or level. After a question, your annotations follow.
-
-**Descriptions.** Write down what each code means and when to use it.
-
+**Subcategories.** Divide a label into two further levels, for example Finding › Crowdfunding › Success.<br>
+**Easy to reorganize.** Drag labels and subcategories to another place or level. After a question, your annotations follow.<br>
+**Descriptions.** Write down what each code means and when to use it.<br>
 **Labels as tags.** Coded passages carry their label as a tag, so you can search and filter them across your library.
 
 </td></tr></table>
@@ -106,14 +97,11 @@ For coding texts and structured literature reviews, your labels can grow into a 
 
 ### 📊 Statistics in the toolbar
 
-A button in the reader toolbar shows the document's profile and how you have annotated it.
+<img src="docs/images/mark.svg" width="4" height="21" align="top" alt="">&nbsp;*A button in the reader toolbar shows the document's profile and how you have annotated it.*
 
-**Statistics.** Point at the button to see how often each label is used, and if you like each subcategory too. Drag the edge of the statistics if you need more room.
-
-**Switch profiles.** A click on the button opens the profile menu.
-
-**Your width.** Drag the edge of the button to make it wider or narrower. Very narrow, it shrinks to an icon.
-
+**Statistics.** Point at the button to see how often each label is used, and if you like each subcategory too. Drag the edge of the statistics if you need more room.<br>
+**Switch profiles.** A click on the button opens the profile menu.<br>
+**Your width.** Drag the edge of the button to make it wider or narrower. Very narrow, it shrinks to an icon.<br>
 **Focus on one scheme.** With a scheme per document, show only the annotations of the current profile.
 
 </td></tr></table>
@@ -124,16 +112,12 @@ A button in the reader toolbar shows the document's profile and how you have ann
 
 ### 📑 An annotation sidebar to your liking
 
-Decide how much of your annotations the sidebar in the reader shows.
+<img src="docs/images/mark.svg" width="4" height="21" align="top" alt="">&nbsp;*Decide how much of your annotations the sidebar in the reader shows.*
 
-**Compact or detailed.** Show more or fewer lines of each annotation's text and comment. The selected annotation opens completely.
-
-**Preview.** Point at a shortened annotation to read all of it, including its comment and tags.
-
-**Less clutter.** Hide comments and tags with one click when you only need the passages.
-
-**Codes in view.** With subcategories or a scheme per document, each annotation shows its code or profile in its head.
-
+**Compact or detailed.** Show more or fewer lines of each annotation's text and comment. The selected annotation opens completely.<br>
+**Preview.** Point at a shortened annotation to read all of it, including its comment and tags.<br>
+**Less clutter.** Hide comments and tags with one click when you only need the passages.<br>
+**Codes in view.** With subcategories or a scheme per document, each annotation shows its code or profile in its head.<br>
 **Follows the document.** If you like, the list scrolls along with the PDF, so the annotations of the page you are reading stay in view.
 
 </td></tr></table>
@@ -144,16 +128,12 @@ Decide how much of your annotations the sidebar in the reader shows.
 
 ### 🗂️ Profiles and templates
 
-Keep a color scheme for each kind of work.
+<img src="docs/images/mark.svg" width="4" height="21" align="top" alt="">&nbsp;*Keep a color scheme for each kind of work.*
 
-**Profiles.** One scheme for reading, another for a review or a project. Switching changes the labels, never your annotations.
-
-**Templates.** Start from ready-made schemes for reading, literature reviews, argument analysis, grounded theory and evidence extraction.
-
-**Your own schemes.** Start empty, from Better Standard, from Zotero+ or from a copy of a profile, and share your profiles with colleagues as a file.
-
-**A scheme per document.** If you like, every document keeps its own profile, and several schemes can live side by side.
-
+**Profiles.** One scheme for reading, another for a review or a project. Switching changes the labels, never your annotations.<br>
+**Templates.** Start from ready-made schemes for reading, literature reviews, argument analysis, grounded theory and evidence extraction.<br>
+**Your own schemes.** Start empty, from Better Standard, from Zotero+ or from a copy of a profile, and share your profiles with colleagues as a file.<br>
+**A scheme per document.** If you like, every document keeps its own profile, and several schemes can live side by side.<br>
 **No mix-ups.** Better Standard, empty profiles and templates use colors other than Zotero's, so new annotations stay apart from those already in your library.
 
 </td></tr></table>
@@ -164,14 +144,11 @@ Keep a color scheme for each kind of work.
 
 ### 📤 Export
 
-Take your annotations out of Zotero, for writing, analysis or sharing.
+<img src="docs/images/mark.svg" width="4" height="21" align="top" alt="">&nbsp;*Take your annotations out of Zotero, for writing, analysis or sharing.*
 
-**What you get.** One row per annotation with its label and subcategory, the highlighted text or image, your comment, tags, page, source and a link back to Zotero.
-
-**Excel.** Labels in their colors, filters on every column, images, and a sheet with all labels and their descriptions.
-
-**CSV.** A plain table for R, Python, SPSS or other software.
-
+**What you get.** One row per annotation with its label and subcategory, the highlighted text or image, your comment, tags, page, source and a link back to Zotero.<br>
+**Excel.** Labels in their colors, filters on every column, images, and a sheet with all labels and their descriptions.<br>
+**CSV.** A plain table for R, Python, SPSS or other software.<br>
 **HTML.** A readable report, grouped by source or by label, to print or save as PDF.
 
 </td></tr></table>
