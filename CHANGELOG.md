@@ -10,6 +10,7 @@ Changes for the next release are collected here. The section is renamed to the v
 ### Changed
 - README: in each card under “Features”, the sentence below the heading stands in italics after a bar in Brand Violet (docs/images/mark.svg, light and dark mode), and the three to five items follow close together in one paragraph, one per line
 - README: the heading of each card under “Features” stands as H2 above its picture, and a little more room separates the bar from the sentence
+- README: the picture of the selection popup is cropped closer, so the popup and its list of subcategories appear larger
 
 ## 1.0.0-beta.4 – 2026-12-08
 
