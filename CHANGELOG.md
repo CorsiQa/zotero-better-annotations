@@ -7,6 +7,9 @@ The project uses [Semantic Versioning](https://semver.org/).
 
 Changes for the next release are collected here. The section is renamed to the version number when the release is published.
 
+### Changed
+- README: in each card under “Features”, the sentence below the heading stands in italics after a bar in Brand Violet (docs/images/mark.svg, light and dark mode), and the three to five items follow close together in one paragraph, one per line
+
 ## 1.0.0-beta.4 – 2026-12-08
 
 The main additions are hiding labels in the document, the new profile Better Standard, undo and redo for every change in the reader, a toolbar button whose width you can set, and many corrections to the reader's sidebar, the own area and the separate window.
